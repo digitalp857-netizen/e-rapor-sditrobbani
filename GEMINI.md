@@ -28,7 +28,11 @@ Panduan lengkap 11 standar tersedia di `.agents/skills/standar/SKILL.md` (panggi
 - Pakai `setButtonLoading()` (spinner `.btn-spin-xs`) pada tombol simpan untuk mencegah *double-submit*, serta `createRequestToken()` / `isLatestRequestToken()` dan blok `.catch()` pembersih state/tabel pada pemuatan data asinkron.
 - Pastikan seluruh endpoint mutasi memanggil `requireAuthSession()` + validasi peran (RBAC) dan dilindungi `LockService.getScriptLock()`, serta semua teks input pengguna di-render aman dengan `escapeHtmlClient()`.
 
-## 7. Verifikasi, Dokumentasi & Sinkronisasi GAS
-- Sebelum push, verifikasi sintaks `.gs` & inline `<script>`, `0` duplicate DOM ID, `0` missing inline handler, uji RBAC/keamanan, dan anggaran ukuran `css.html < 300 KB`.
-- Catat setiap rilis perubahan di `revisi.md`.
-- Unggah ke Google Apps Script menggunakan `clasp.cmd push --force` (jangan jalankan `clasp deploy` kecuali pengguna memintanya secara eksplisit).
+## 7. Verifikasi, Dokumentasi, Auto-Deploy GAS & Push GitHub
+- Sebelum rilis, verifikasi sintaks `.gs` & inline `<script>`, `0` duplicate DOM ID, `0` missing inline handler, uji RBAC/keamanan, dan anggaran ukuran `css.html < 300 KB`.
+- Jika ada perubahan berkas produksi GAS (`.gs`/`.html`/`appsscript.json`), jalankan rilis penuh secara berurutan agar `/exec` dan `https://e-rapor-sditrobbani.vercel.app` langsung terbarui:
+  1. `clasp.cmd push --force`
+  2. `clasp.cmd version "<Ringkasan Revisi>"`
+  3. `clasp.cmd deploy -i AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg -V <N> -d "<Ringkasan Revisi>"`
+- Catat tanggal, nomor versi GAS `@<N>`, ringkasan perubahan, dan hasil verifikasi aktual di `revisi.md`.
+- Commit & push perubahan ke GitHub (`origin/main` → `https://github.com/digitalp857-netizen/e-rapor-sditrobbani`), yang sekaligus memicu redeploy Vercel otomatis (`https://e-rapor-sditrobbani.vercel.app`) bila ada perubahan di `public/` atau `vercel.json`.
