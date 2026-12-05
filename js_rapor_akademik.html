@@ -177,8 +177,8 @@ function loadRaporAkademikWorkspace(forceReload) {
       applyRaWorkspacePayload(res);
     } else {
       RA_STATE.workspace = null;
-      if (tbody) tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat data Rapor Belajar & Diri.') + '</td></tr>';
-      showToast((res && res.message) ? res.message : 'Gagal memuat data Rapor Belajar & Diri.', 'error');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat data Rapor Hasil Belajar & Perkembangan Diri.') + '</td></tr>';
+      showToast((res && res.message) ? res.message : 'Gagal memuat data Rapor Hasil Belajar & Perkembangan Diri.', 'error');
     }
   }).catch(function () {
     if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('raporAkademik', reqToken)) return;

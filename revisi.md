@@ -117,3 +117,8 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 ### Pembaruan Ikon Web, PWA & Cover Preview WhatsApp (`2026-12-05`)
 - Menambahkan paket ikon lokal 1:1 berbasis logo baru `E-RAPOR SDIT ROBBANI`: `public/favicon-32x32.png` (`32×32`, sudut transparan), `public/icon-192.png` (`192×192`), `public/icon-512.png` (`512×512`), dan `public/apple-touch-icon.png` (`180×180`, latar solid iOS).
 - Menambahkan banner cover preview link WhatsApp/Open Graph `public/og-cover.jpg` (`1200×630`, ~98 KB) berpalet warna Robbani beserta meta tag `og:image` dan `twitter:card` (`summary_large_image`) di `public/index.html`, serta pembaruan `public/manifest.json` & `public/sw.js` (`v2`).
+
+### Pembaruan Label "Hasil Belajar & Perkembangan Diri" & Auto-Release GAS `@3` (`2026-12-05`)
+- Mengubah label singkat `Belajar & Diri` / `Hasil Belajar & Diri` menjadi **Hasil Belajar & Perkembangan Diri** (dan **Outstanding Student Profile** untuk chip 4) pada cover login (`index.html`), menu navigasi samping (`#navDesktopRaporAkademik`), akses cepat Dashboard (`view_dashboard.html`), pesan error (`js_rapor_akademik.html`), serta banner OG preview `public/og-cover.jpg` (`?v=3`, `101.907` byte) di `public/index.html`.
+- Verifikasi penuh `verify.js`: **18/18 pemeriksaan lolos** (`css.html` 31 KB < 300 KB).
+- Auto-release Google Apps Script ke versi **`@3`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
