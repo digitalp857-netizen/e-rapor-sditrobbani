@@ -75,7 +75,7 @@ Selalu periksa 4 zona perangkat nyata (bukan hanya HP vs Desktop):
 
 ---
 
-## Catatan Khusus Proyek E-Rapor SDIT Robbani
-- **Auto-Release GAS & GitHub:** Setelah verifikasi lolos untuk perubahan `.gs`/`.html`/`appsscript.json`, jalankan `clasp.cmd push --force` → `clasp.cmd version "<Ringkasan>"` → `clasp.cmd deploy -i AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg -V <N> -d "<Ringkasan>"` agar `/exec` & `https://e-rapor-sditrobbani.vercel.app` langsung mutakhir, lalu commit & push ke `origin/main` (`https://github.com/digitalp857-netizen/e-rapor-sditrobbani`).
-- **Dialog UI:** Dilarang keras memakai `alert()`, `confirm()`, atau `prompt()` bawaan browser; gunakan `showToast()` dan `showConfirmDialog()`.
-- **Rujukan Changelog & Verifikasi:** Catat setiap perubahan di `revisi.md` dan verifikasi skrip uji otomatis proyek (`verify.js`) sebelum rilis.
+## Aturan Eksekusi Umum
+- **Auto-Release Sesuai Konfigurasi Proyek:** Jika ada perubahan berkas produksi dan verifikasi pra-rilis lolos, jalankan rilis ke GAS (`clasp push` → `version` → `deploy` ke deployment aktif di workspace bila `.clasp.json` tersedia) dan push ke remote Git aktif (`origin/main`) untuk auto-deploy Vercel.
+- **Dialog UI:** Dilarang memakai `alert()`, `confirm()`, atau `prompt()` bawaan browser; gunakan komponen toast/dialog non-blocking aplikasi.
+- **Rujukan Changelog & Verifikasi:** Catat setiap perubahan di `revisi.md` (atau changelog proyek) dan jalankan uji otomatis/sintaks sebelum rilis.
