@@ -408,8 +408,16 @@ function setButtonLoading(btnOrId, isLoading, loadingText) {
 }
 
 /**
- * Jembatan pemanggilan backend dengan proteksi anti-deadlock tombol & sanitasi primitif
+ * Jembatan pemanggilan backend dengan proteksi anti-deadlock tombol, anti-unhandledrejection & sanitasi primitif
  */
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('unhandledrejection', function (ev) {
+    if (ev && ev.reason && ev.reason._handledByCallServer) {
+      ev.preventDefault();
+    }
+  });
+}
+
 function callServer(fnName, arg, opts) {
   opts = opts || {};
   var btnEl = opts.buttonId ? document.getElementById(opts.buttonId) : null;
@@ -431,7 +439,12 @@ function callServer(fnName, arg, opts) {
           if (btnEl) setButtonLoading(btnEl, false);
           var msg = (err && err.message) ? err.message : String(err || 'Gagal menghubungi server.');
           showToast(msg, 'error');
-          reject(err);
+          if (opts.rejectOnError === true) {
+            if (err && typeof err === 'object') { try { err._handledByCallServer = true; } catch (e2) {} }
+            reject(err);
+          } else {
+            resolve({ status: 'error', message: msg, _networkError: true });
+          }
         });
 
       if (cleanArg !== undefined) {
@@ -449,7 +462,8 @@ function callServer(fnName, arg, opts) {
         } catch (e) {
           if (btnEl) setButtonLoading(btnEl, false);
           showToast(String(e), 'error');
-          reject(e);
+          if (opts.rejectOnError === true) reject(e);
+          else resolve({ status: 'error', message: String(e), _networkError: true });
         }
       }, 150);
     }
@@ -729,7 +743,273 @@ function printHtmlInHiddenIframe(htmlContent) {
   }
 }
 
+var _excelJsLoadPromise = null;
+function ensureExcelJsLoaded() {
+  if (typeof ExcelJS !== 'undefined') return Promise.resolve(ExcelJS);
+  if (_excelJsLoadPromise) return _excelJsLoadPromise;
+  if (typeof document === 'undefined' || !document.head) {
+    return Promise.reject(new Error('DOM tidak mendukung lazy-load ExcelJS.'));
+  }
+  _excelJsLoadPromise = new Promise(function (resolve, reject) {
+    var done = false;
+    var timer = setTimeout(function () {
+      if (!done) {
+        done = true;
+        _excelJsLoadPromise = null;
+        reject(new Error('Waktu muat ExcelJS habis.'));
+      }
+    }, 10000);
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+    s.async = true;
+    s.onload = function () {
+      clearTimeout(timer);
+      if (!done) {
+        done = true;
+        if (typeof ExcelJS !== 'undefined') resolve(ExcelJS);
+        else reject(new Error('ExcelJS gagal terinisialisasi.'));
+      }
+    };
+    s.onerror = function () {
+      clearTimeout(timer);
+      if (!done) {
+        done = true;
+        _excelJsLoadPromise = null;
+        reject(new Error('Gagal mengunduh ExcelJS.'));
+      }
+    };
+    document.head.appendChild(s);
+  });
+  return _excelJsLoadPromise;
+}
+
+function resolveExcelTextColsMap(hdrList, opts) {
+  var textColsMap = {};
+  if (opts && Array.isArray(opts.textCols)) {
+    opts.textCols.forEach(function (ci) { textColsMap[ci] = true; });
+  }
+  (hdrList || []).forEach(function (h, idx) {
+    var hl = String(h || '').trim().toLowerCase();
+    if (/(^|\W)(nis|nisn|nik|hp|telp|wa|induk|kode)(\W|$)/i.test(hl) || hl.indexOf('no. induk') !== -1) {
+      textColsMap[idx] = true;
+    }
+  });
+  return textColsMap;
+}
+
+function buildAndDownloadNativeXlsx(ExcelJSLib, filename, sheetName, headers, rows, opts) {
+  opts = opts || {};
+  var hdrList = Array.isArray(headers) ? headers : [];
+  var colCount = Math.max(1, hdrList.length);
+  var safeSheet = String(sheetName || 'Data').replace(/[\\\/\?\*\[\]:]/g, '').slice(0, 31) || 'Data';
+  var set = APP_STATE.settings || {};
+  var schoolTitle = String(opts.schoolName || set.namaSekolah || 'SDIT Robbani').toUpperCase();
+  var textColsMap = resolveExcelTextColsMap(hdrList, opts);
+
+  var wb = new ExcelJSLib.Workbook();
+  wb.creator = 'E-Rapor Terpadu SDIT Robbani';
+  wb.created = new Date();
+  var ws = wb.addWorksheet(safeSheet, {
+    pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+  });
+
+  var thinGrid = {
+    top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+    left: { style: 'thin', color: { argb: 'FF94A3B8' } },
+    bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
+    right: { style: 'thin', color: { argb: 'FF94A3B8' } }
+  };
+
+  if (opts.title) {
+    var rSchool = ws.addRow([schoolTitle]);
+    rSchool.getCell(1).font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF004578' } };
+    rSchool.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+    if (colCount > 1) ws.mergeCells(rSchool.number, 1, rSchool.number, colCount);
+
+    var rTitle = ws.addRow([String(opts.title)]);
+    rTitle.getCell(1).font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF0F172A' } };
+    rTitle.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+    if (colCount > 1) ws.mergeCells(rTitle.number, 1, rTitle.number, colCount);
+
+    if (opts.subtitle) {
+      var rSub = ws.addRow([String(opts.subtitle)]);
+      rSub.getCell(1).font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF475569' } };
+      rSub.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+      if (colCount > 1) ws.mergeCells(rSub.number, 1, rSub.number, colCount);
+    }
+
+    if (Array.isArray(opts.metaRows)) {
+      var spanL = Math.min(2, colCount);
+      var spanR = Math.max(1, colCount - spanL);
+      opts.metaRows.forEach(function (mr) {
+        if (Array.isArray(mr) && mr.length >= 2) {
+          var metaVals = new Array(colCount).fill('');
+          metaVals[0] = String(mr[0]);
+          if (spanL < colCount) metaVals[spanL] = String(mr[1]);
+          else metaVals[0] = String(mr[0]) + ': ' + String(mr[1]);
+          var rm = ws.addRow(metaVals);
+          for (var c = 1; c <= colCount; c++) {
+            var mc = rm.getCell(c);
+            mc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+            mc.border = thinGrid;
+            mc.font = { name: 'Calibri', size: 10, bold: c <= spanL, color: { argb: 'FF1E293B' } };
+            mc.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+          }
+          if (spanL > 1) ws.mergeCells(rm.number, 1, rm.number, spanL);
+          if (spanR > 1 && spanL + 1 <= colCount) ws.mergeCells(rm.number, spanL + 1, rm.number, colCount);
+        }
+      });
+    }
+    ws.addRow([]);
+  }
+
+  var rHead = ws.addRow(hdrList.map(function (h) { return String(h); }));
+  rHead.height = 28;
+  for (var hc = 1; hc <= colCount; hc++) {
+    var hCell = rHead.getCell(hc);
+    hCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF004578' } };
+    hCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+    hCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    hCell.border = thinGrid;
+  }
+  if (ws.views) {
+    ws.views = [{ state: 'frozen', ySplit: rHead.number }];
+  }
+
+  (rows || []).forEach(function (r, rIdx) {
+    var vals = [];
+    for (var ci = 0; ci < colCount; ci++) {
+      var rawVal = (r && ci < r.length && r[ci] !== null && r[ci] !== undefined) ? r[ci] : '';
+      var s = String(rawVal);
+      var trimmed = s.trim();
+      var isForceText = Boolean(textColsMap[ci]) || /^0\d+$/.test(trimmed) || /^\d{5,}$/.test(trimmed);
+      if (isForceText) vals.push(s);
+      else if (trimmed !== '' && !isNaN(Number(trimmed))) vals.push(Number(trimmed));
+      else vals.push(s);
+    }
+    var dr = ws.addRow(vals);
+    var rowBg = (rIdx % 2 === 1) ? 'FFF0F9FF' : 'FFFFFFFF';
+    for (var cIdx = 0; cIdx < colCount; cIdx++) {
+      var cell = dr.getCell(cIdx + 1);
+      var sVal = (r && cIdx < r.length && r[cIdx] !== null && r[cIdx] !== undefined) ? String(r[cIdx]) : '';
+      var trVal = sVal.trim();
+      var forceTxt = Boolean(textColsMap[cIdx]) || /^0\d+$/.test(trVal) || /^\d{5,}$/.test(trVal);
+      if (forceTxt) {
+        cell.value = sVal;
+        cell.numFmt = '@';
+      }
+      var align = (Array.isArray(opts.alignCols) && opts.alignCols[cIdx])
+        ? opts.alignCols[cIdx]
+        : (cIdx === 0 ? 'center' : (forceTxt ? 'center' : ((!isNaN(Number(trVal)) && trVal !== '') ? 'center' : 'left')));
+      var fg = rowBg;
+      var fColor = 'FF0F172A';
+      var fBold = false;
+      if (opts.statusCol === cIdx) {
+        var sl = sVal.toLowerCase();
+        if (sl === 'tuntas' || sl === 'siap' || sl === 'sangat baik' || sl === 'm') {
+          fg = 'FFDCFCE7'; fColor = 'FF166534'; fBold = true;
+        } else if (sl.indexOf('remedial') !== -1 || sl === 's' || sl === 'belum tuntas') {
+          fg = 'FFFFE4E6'; fColor = 'FF9F1239'; fBold = true;
+        } else if (sl === 'sd' || sl === 'baik') {
+          fg = 'FFFEF3C7'; fColor = 'FF92400E'; fBold = true;
+        }
+      }
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fg } };
+      cell.font = { name: 'Calibri', size: 10, bold: fBold, color: { argb: fColor } };
+      cell.alignment = { horizontal: align, vertical: 'middle', wrapText: true };
+      cell.border = thinGrid;
+    }
+  });
+
+  if (Array.isArray(opts.footerRows) && opts.footerRows.length > 0) {
+    opts.footerRows.forEach(function (fr) {
+      var fVals = [];
+      for (var ci = 0; ci < colCount; ci++) {
+        fVals.push((fr && ci < fr.length && fr[ci] !== null && fr[ci] !== undefined) ? String(fr[ci]) : '');
+      }
+      var rFoot = ws.addRow(fVals);
+      for (var fc = 1; fc <= colCount; fc++) {
+        var fCell = rFoot.getCell(fc);
+        fCell.numFmt = '@';
+        fCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+        fCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF004578' } };
+        fCell.alignment = { horizontal: fc === 1 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+        fCell.border = thinGrid;
+      }
+    });
+  }
+
+  if (opts.signatureBlock) {
+    var sb = opts.signatureBlock;
+    var leftCol = Math.max(1, Math.floor(colCount / 2));
+    var rightColStart = leftCol + 1;
+    ws.addRow([]);
+    var sigTop = ws.addRow([]);
+    sigTop.height = 84;
+    var cLeft = sigTop.getCell(1);
+    cLeft.value = 'Mengetahui,\nKepala ' + (set.namaSekolah || 'SDIT Robbani') + '\n\n\n\n' +
+      (sb.kepsek || set.namaKepalaSekolah || '') + (sb.nipKepsek ? ('\nNIP. ' + sb.nipKepsek) : '');
+    cLeft.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+    cLeft.alignment = { horizontal: 'center', vertical: 'top', wrapText: true };
+    if (leftCol > 1) ws.mergeCells(sigTop.number, 1, sigTop.number, leftCol);
+
+    if (rightColStart <= colCount) {
+      var cRight = sigTop.getCell(rightColStart);
+      cRight.value = (sb.tempatTanggal || ((set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''))) +
+        '\n' + (sb.jabatanKanan || 'Guru / Wali Kelas') + '\n\n\n\n' + (sb.namaKanan || '');
+      cRight.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+      cRight.alignment = { horizontal: 'center', vertical: 'top', wrapText: true };
+      if (colCount > rightColStart) ws.mergeCells(sigTop.number, rightColStart, sigTop.number, colCount);
+    }
+  }
+
+  for (var colI = 0; colI < colCount; colI++) {
+    var colObj = ws.getColumn(colI + 1);
+    var px = (Array.isArray(opts.colWidths) && opts.colWidths[colI]) ? Number(opts.colWidths[colI]) : 0;
+    if (!px) {
+      var hl2 = String(hdrList[colI] || '').toLowerCase();
+      if (hl2 === 'no' || hl2 === 'no.') px = 42;
+      else if (hl2.indexOf('nama') !== -1) px = 220;
+      else if (hl2.indexOf('deskripsi') !== -1 || hl2.indexOf('catatan') !== -1) px = 260;
+      else if (textColsMap[colI]) px = 115;
+      else px = 88;
+    }
+    colObj.width = Math.max(7, Math.round(px / 7.2));
+  }
+
+  return wb.xlsx.writeBuffer().then(function (buffer) {
+    var blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = String(filename || 'export').replace(/\.(xlsx|xls)$/i, '') + '.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      if (a.parentNode) document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 500);
+    return true;
+  });
+}
+
 function downloadExcelWorkbookClient(filename, sheetName, headers, rows, opts) {
+  if (typeof ExcelJS !== 'undefined') {
+    return buildAndDownloadNativeXlsx(ExcelJS, filename, sheetName, headers, rows, opts).catch(function () {
+      downloadExcelHtmlFallback(filename, sheetName, headers, rows, opts);
+    });
+  }
+  if (typeof document !== 'undefined' && document.head) {
+    return ensureExcelJsLoaded().then(function (lib) {
+      return buildAndDownloadNativeXlsx(lib, filename, sheetName, headers, rows, opts);
+    }).catch(function () {
+      downloadExcelHtmlFallback(filename, sheetName, headers, rows, opts);
+    });
+  }
+  return downloadExcelHtmlFallback(filename, sheetName, headers, rows, opts);
+}
+
+function downloadExcelHtmlFallback(filename, sheetName, headers, rows, opts) {
   opts = opts || {};
   var hdrList = Array.isArray(headers) ? headers : [];
   var colCount = Math.max(1, hdrList.length);
@@ -738,16 +1018,7 @@ function downloadExcelWorkbookClient(filename, sheetName, headers, rows, opts) {
   var schoolTitle = String(opts.schoolName || set.namaSekolah || 'SDIT Robbani').toUpperCase();
 
   // Deteksi otomatis kolom NIS / NISN / Kode jika textCols belum diset eksplisit
-  var textColsMap = {};
-  if (Array.isArray(opts.textCols)) {
-    opts.textCols.forEach(function (ci) { textColsMap[ci] = true; });
-  }
-  hdrList.forEach(function (h, idx) {
-    var hl = String(h || '').trim().toLowerCase();
-    if (/(^|\W)(nis|nisn|nik|hp|telp|wa|induk|kode)(\W|$)/i.test(hl) || hl.indexOf('no. induk') !== -1) {
-      textColsMap[idx] = true;
-    }
-  });
+  var textColsMap = resolveExcelTextColsMap(hdrList, opts);
 
   var colGroupHtml = '';
   if (Array.isArray(opts.colWidths) && opts.colWidths.length > 0) {
@@ -952,7 +1223,7 @@ function initApplication() {
     bootstrapAuthenticatedWorkspace();
   } else {
     openLoginModal(true);
-    callServer('getLoginBootstrap').then(function (boot) {
+    callServer('getLoginBootstrap', undefined, { rejectOnError: true }).then(function (boot) {
       if (boot && boot.publicKelas) APP_STATE.publicKelas = boot.publicKelas;
       if (boot && boot.publicMapel) APP_STATE.publicMapel = boot.publicMapel;
       if (boot && boot.settings) {
@@ -1532,7 +1803,7 @@ function openRegisterAccountModal() {
   openModal('modalRegisterAccount');
 
   if ((!APP_STATE.publicKelas || APP_STATE.publicKelas.length === 0) && !APP_STATE.isPreviewMode) {
-    callServer('getLoginBootstrap').then(function (boot) {
+    callServer('getLoginBootstrap', undefined, { rejectOnError: true }).then(function (boot) {
       if (boot && boot.publicKelas) APP_STATE.publicKelas = boot.publicKelas;
       if (boot && boot.publicMapel) APP_STATE.publicMapel = boot.publicMapel;
       renderRegisterChoices();

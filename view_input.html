@@ -142,9 +142,14 @@
     <div class="card-surface overflow-hidden">
       <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="flex items-center gap-2 flex-1 max-w-md">
-          <input type="text" id="quickSearchInput" placeholder="Cari nama / NIS / NISN di backend..."
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); searchQuickFillBackend();}"
-            class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-xs bg-white">
+          <div class="relative flex-1 min-w-0">
+            <input type="text" id="quickSearchInput" placeholder="Cari nama / NIS / NISN di backend..."
+              oninput="onQuickSearchInput()"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); searchQuickFillBackend();}"
+              class="w-full min-w-0 border border-slate-200 rounded-xl pl-3 pr-8 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-robbaniBlue">
+            <button type="button" id="btnClearQuickSearch" onclick="resetQuickSearchFilter()" title="Hapus pencarian"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-extrabold leading-none cursor-pointer">&times;</button>
+          </div>
           <button type="button" onclick="searchQuickFillBackend()"
             class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
             Cari
@@ -155,6 +160,11 @@
           class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
           Simpan Semua Perubahan
         </button>
+      </div>
+
+      <div id="quickFilterStrip" data-contextual-strip="1" class="hidden px-4 py-2 bg-sky-50/90 border-b border-sky-200/70 flex flex-wrap items-center justify-between gap-2 text-xs text-robbaniNavy">
+        <span id="quickFilterStripText" class="font-semibold">Menampilkan hasil pencarian</span>
+        <button type="button" onclick="resetQuickSearchFilter()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-robbaniBlue font-bold text-[11px] cursor-pointer">Reset Filter</button>
       </div>
 
       <div class="overflow-x-auto">

@@ -440,6 +440,48 @@ function populateQuickProgramDropdown() {
   sel.innerHTML = html || '<option value="">Tidak ada program</option>';
 }
 
+var _quickSearchDebounceTimer = null;
+var _rekapSearchDebounceTimer = null;
+
+function onQuickSearchInput() {
+  var inp = document.getElementById('quickSearchInput');
+  var clr = document.getElementById('btnClearQuickSearch');
+  if (clr && inp) clr.classList.toggle('hidden', !inp.value.trim());
+  if (_quickSearchDebounceTimer) clearTimeout(_quickSearchDebounceTimer);
+  _quickSearchDebounceTimer = setTimeout(function () {
+    searchQuickFillBackend();
+  }, 300);
+}
+
+function resetQuickSearchFilter() {
+  var inp = document.getElementById('quickSearchInput');
+  var clr = document.getElementById('btnClearQuickSearch');
+  var strip = document.getElementById('quickFilterStrip');
+  if (inp) inp.value = '';
+  if (clr) clr.classList.add('hidden');
+  if (strip) strip.classList.add('hidden');
+  APP_STATE.workspaceSearch = '';
+  APP_STATE.workspacePage = 1;
+  loadWorkspaceData(true);
+}
+
+function updateQuickFilterStrip() {
+  var inp = document.getElementById('quickSearchInput');
+  var clr = document.getElementById('btnClearQuickSearch');
+  var strip = document.getElementById('quickFilterStrip');
+  var txt = document.getElementById('quickFilterStripText');
+  var q = String(APP_STATE.workspaceSearch || (inp ? inp.value : '') || '').trim();
+  if (clr) clr.classList.toggle('hidden', !q);
+  if (!strip || !txt) return;
+  if (q) {
+    var totalFound = (APP_STATE.workspace && APP_STATE.workspace.totalCount !== undefined) ? APP_STATE.workspace.totalCount : 0;
+    txt.textContent = 'Pencarian aktif: "' + q + '" — ' + totalFound + ' siswa ditemukan.';
+    strip.classList.remove('hidden');
+  } else {
+    strip.classList.add('hidden');
+  }
+}
+
 function searchQuickFillBackend() {
   APP_STATE.workspaceSearch = document.getElementById('quickSearchInput').value.trim();
   APP_STATE.workspacePage = 1;
@@ -479,6 +521,7 @@ function renderQuickFillTable() {
   var programs = (ws && ws.programs) ? ws.programs : [];
   var thead = document.getElementById('theadQuickFill');
   var tbody = document.getElementById('tbodyQuickFill');
+  if (typeof updateQuickFilterStrip === 'function') updateQuickFilterStrip();
 
   document.getElementById('quickPageInfo').textContent = 'Halaman ' + (ws ? ws.page : 1) + ' dari ' + (ws ? ws.totalPages : 1) + ' (' + (ws ? ws.totalCount : 0) + ' siswa)';
 
@@ -648,6 +691,61 @@ function saveQuickFillRapor() {
 // ============================================================================
 // TAB 2: REKAP KELENGKAPAN
 // ============================================================================
+function onRekapSearchInput() {
+  var inp = document.getElementById('rekapSearchInput');
+  var clr = document.getElementById('btnClearRekapSearch');
+  if (clr && inp) clr.classList.toggle('hidden', !inp.value.trim());
+  if (_rekapSearchDebounceTimer) clearTimeout(_rekapSearchDebounceTimer);
+  _rekapSearchDebounceTimer = setTimeout(function () {
+    searchRekapBackend();
+  }, 300);
+}
+
+function clearRekapSearchInput() {
+  var inp = document.getElementById('rekapSearchInput');
+  var clr = document.getElementById('btnClearRekapSearch');
+  if (inp) inp.value = '';
+  if (clr) clr.classList.add('hidden');
+  searchRekapBackend();
+}
+
+function resetRekapFilters() {
+  var inp = document.getElementById('rekapSearchInput');
+  var st = document.getElementById('rekapFilterStatus');
+  var clr = document.getElementById('btnClearRekapSearch');
+  var strip = document.getElementById('rekapFilterStrip');
+  if (inp) inp.value = '';
+  if (st) st.value = '';
+  if (clr) clr.classList.add('hidden');
+  if (strip) strip.classList.add('hidden');
+  APP_STATE.workspaceSearch = '';
+  APP_STATE.workspaceStatusFilter = '';
+  APP_STATE.workspacePage = 1;
+  loadWorkspaceData(true);
+}
+
+function updateRekapFilterStrip() {
+  var inp = document.getElementById('rekapSearchInput');
+  var st = document.getElementById('rekapFilterStatus');
+  var clr = document.getElementById('btnClearRekapSearch');
+  var strip = document.getElementById('rekapFilterStrip');
+  var txt = document.getElementById('rekapFilterStripText');
+  var q = String(APP_STATE.workspaceSearch || (inp ? inp.value : '') || '').trim();
+  var sf = String(APP_STATE.workspaceStatusFilter || (st ? st.value : '') || '').trim();
+  if (clr) clr.classList.toggle('hidden', !q);
+  if (!strip || !txt) return;
+  var parts = [];
+  if (q) parts.push('Pencarian: "' + q + '"');
+  if (sf) parts.push('Status: ' + sf);
+  if (parts.length > 0) {
+    var totalFound = (APP_STATE.workspace && APP_STATE.workspace.totalCount !== undefined) ? APP_STATE.workspace.totalCount : 0;
+    txt.textContent = 'Filter aktif (' + parts.join(' | ') + ') — ' + totalFound + ' siswa tampil (KPI kartu di atas tetap mengikuti seluruh kelas).';
+    strip.classList.remove('hidden');
+  } else {
+    strip.classList.add('hidden');
+  }
+}
+
 function searchRekapBackend() {
   APP_STATE.workspaceSearch = document.getElementById('rekapSearchInput').value.trim();
   APP_STATE.workspaceStatusFilter = document.getElementById('rekapFilterStatus').value;
@@ -657,6 +755,7 @@ function searchRekapBackend() {
 
 function renderRekapView() {
   var ws = APP_STATE.workspace;
+  if (typeof updateRekapFilterStrip === 'function') updateRekapFilterStrip();
   var sum = (ws && ws.summary) ? ws.summary : { totalSiswa: 0, lengkap: 0, sebagian: 0, kosong: 0 };
   document.getElementById('rekapCardTotal').textContent = String(sum.totalSiswa || 0);
   document.getElementById('rekapCardLengkap').textContent = String(sum.lengkap || 0);

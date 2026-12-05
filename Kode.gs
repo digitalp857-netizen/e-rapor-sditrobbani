@@ -34,7 +34,7 @@ function doGet(e) {
     tpl.ssrPreloadCoverUrl = ssrCover;
     return tpl.evaluate()
       .setTitle('E-Rapor Terpadu - SDIT Robbani')
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   } catch (err) {
     Logger.log('Error doGet: ' + err.toString());

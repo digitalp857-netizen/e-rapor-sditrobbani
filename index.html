@@ -3,52 +3,17 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E-Rapor Terpadu - SDIT Robbani</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
   <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
   <link rel="preconnect" href="https://drive.google.com" crossorigin>
   <? if (typeof ssrPreloadLogoUrl !== 'undefined' && ssrPreloadLogoUrl) { ?><link rel="preload" as="image" href="<?= ssrPreloadLogoUrl ?>" fetchpriority="high"><? } ?>
   <? if (typeof ssrPreloadCoverUrl !== 'undefined' && ssrPreloadCoverUrl) { ?><link rel="preload" as="image" href="<?= ssrPreloadCoverUrl ?>" fetchpriority="high"><? } ?>
   <meta id="ssrPublicMeta" name="ssr-public" content="<?= (typeof ssrPublicBootstrapJson !== 'undefined' ? ssrPublicBootstrapJson : '') ?>">
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script>
-    window._tailwindConfigObj = {
-      theme: {
-        extend: {
-          colors: {
-            robbaniBlue: '#0077C5',
-            robbaniBlueDark: '#005a96',
-            robbaniNavy: '#004578',
-            robbaniGreen: '#8EC63F',
-            robbaniGreenDark: '#72a32f'
-          },
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
-          }
-        }
-      }
-    };
-    window.tailwind = { config: window._tailwindConfigObj };
-    window._tailwindRetryCount = 0;
-    window._applyTailwindConfigSafe = function () {
-      if (typeof tailwind !== 'undefined') {
-        tailwind.config = window._tailwindConfigObj;
-      }
-    };
-    window._loadTailwindFallback = function () {
-      if (window._tailwindRetryCount >= 1) return;
-      window._tailwindRetryCount++;
-      var s = document.createElement('script');
-      s.src = 'https://cdn.tailwindcss.com?v=' + Date.now();
-      s.onload = window._applyTailwindConfigSafe;
-      document.head.appendChild(s);
-    };
-  </script>
-  <script src="https://cdn.tailwindcss.com" onload="window._applyTailwindConfigSafe()" onerror="window._loadTailwindFallback()"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <?!= include('css'); ?>
 </head>

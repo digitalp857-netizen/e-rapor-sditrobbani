@@ -1094,6 +1094,61 @@
     });
   }
 
+  var _masterSiswaSearchTimer = null;
+  function onMasterSiswaSearchInput() {
+    var inp = document.getElementById('masterSiswaSearch');
+    var clr = document.getElementById('btnClearMasterSiswaSearch');
+    if (clr && inp) clr.classList.toggle('hidden', !inp.value.trim());
+    if (_masterSiswaSearchTimer) clearTimeout(_masterSiswaSearchTimer);
+    _masterSiswaSearchTimer = setTimeout(function () {
+      masterSiswaPage = 1;
+      loadMasterSiswa();
+    }, 300);
+  }
+
+  function clearMasterSiswaSearch() {
+    var inp = document.getElementById('masterSiswaSearch');
+    var clr = document.getElementById('btnClearMasterSiswaSearch');
+    if (inp) inp.value = '';
+    if (clr) clr.classList.add('hidden');
+    masterSiswaPage = 1;
+    loadMasterSiswa();
+  }
+
+  function resetMasterSiswaFilters() {
+    var inp = document.getElementById('masterSiswaSearch');
+    var kls = document.getElementById('masterSiswaFilterKelas');
+    var clr = document.getElementById('btnClearMasterSiswaSearch');
+    var strip = document.getElementById('masterSiswaFilterStrip');
+    if (inp) inp.value = '';
+    if (kls) kls.value = '';
+    if (clr) clr.classList.add('hidden');
+    if (strip) strip.classList.add('hidden');
+    masterSiswaPage = 1;
+    loadMasterSiswa();
+  }
+
+  function updateMasterSiswaFilterStrip(totalFound) {
+    var inp = document.getElementById('masterSiswaSearch');
+    var kls = document.getElementById('masterSiswaFilterKelas');
+    var clr = document.getElementById('btnClearMasterSiswaSearch');
+    var strip = document.getElementById('masterSiswaFilterStrip');
+    var txt = document.getElementById('masterSiswaFilterStripText');
+    var q = inp ? inp.value.trim() : '';
+    var kVal = kls ? kls.value : '';
+    if (clr) clr.classList.toggle('hidden', !q);
+    if (!strip || !txt) return;
+    var parts = [];
+    if (q) parts.push('Pencarian: "' + q + '"');
+    if (kVal && kls && kls.selectedIndex >= 0) parts.push(kls.options[kls.selectedIndex].text);
+    if (parts.length > 0) {
+      txt.textContent = 'Filter aktif (' + parts.join(' | ') + ') — ' + (totalFound || 0) + ' siswa ditemukan.';
+      strip.classList.remove('hidden');
+    } else {
+      strip.classList.add('hidden');
+    }
+  }
+
   function loadMasterSiswa() {
     var search = document.getElementById('masterSiswaSearch').value.trim();
     var idKelas = document.getElementById('masterSiswaFilterKelas').value;
@@ -1109,12 +1164,14 @@
       if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('masterSiswa', reqToken)) return;
       if (!res || res.status !== 'success') {
         masterSiswaCache = [];
+        updateMasterSiswaFilterStrip(0);
         renderMasterSiswaTable();
         return;
       }
       masterSiswaCache = res.items || [];
       masterSiswaTotalPages = res.totalPages || 1;
       document.getElementById('masterSiswaPageInfo').textContent = 'Halaman ' + (res.page || 1) + ' dari ' + masterSiswaTotalPages + ' (' + (res.totalCount || 0) + ' siswa)';
+      updateMasterSiswaFilterStrip(res.totalCount || 0);
       renderMasterSiswaTable();
     }).catch(function () {
       if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('masterSiswa', reqToken)) return;
