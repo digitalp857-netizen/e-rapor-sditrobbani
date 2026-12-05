@@ -99,3 +99,17 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - Backend GAS: `Kode.gs`, `master.gs`, `rapor.gs`
 - Frontend & Tampilan: `index.html`, `css.html`, `view_dashboard.html`, `view_siswa_wali.html`, `js_core.html`, `js_dashboard.html`, `js_master.html`, `js_sas.html`, `js_rapor_akademik.html`, `js_qa.html`, `js_pusat_cetak.html`, `js_rapor.html`
 - Dokumentasi: `revisi.md`
+
+---
+
+## LOG RILIS HOSTING GITHUB & VERCEL
+**Tanggal Rilis:** 2026-12-05  
+**Repositori GitHub:** `https://github.com/digitalp857-netizen/e-rapor-sditrobbani` (`main`)  
+**Domain Vercel Live:** `https://e-rapor-sditrobbani.vercel.app` (Proyek `e-rapor-sditrobbani` / Tim `Digital Pedia`)  
+**Target Web App GAS (`<iframe>`):** `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` (`@1`)
+
+### Ringkasan Rilis
+- Menambahkan wrapper hosting Vercel (`vercel.json`, `public/index.html`, `public/manifest.json`, `public/sw.js`) dengan splash screen ringan, `preconnect`, Open Graph metadata, dan `<iframe>` layar penuh ke Web App GAS.
+- Menambahkan `.gitignore` (mengecualikan `.env`, `.clasprc.json`, `.vercel/`, `scratch/`, `node_modules/`) dan memperbarui `.claspignore` agar `public/`, `vercel.json`, `.gitignore`, dan `.vercel/` tidak terunggah ke Google Apps Script.
+- Inisialisasi repositori Git lokal, commit awal (`abf9ce1`), push ke GitHub, pembuatan & deployment produksi di Vercel (`dpl_CVELyoJWZrayWCAV4iuhNHP7VoVb`, status `READY`).
+- Hasil verifikasi URL live `https://e-rapor-sditrobbani.vercel.app`: HTTP `200`, judul `E-Rapor Terpadu` dan URL `/exec` `<iframe>` terkonfirmasi aktif tanpa pengalihan login Vercel.
