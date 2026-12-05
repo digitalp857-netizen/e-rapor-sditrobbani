@@ -1,0 +1,56 @@
+<!-- ======================================================================== -->
+<!-- VIEW 3: PRATINJAU & CETAK RAPOR (BROWSER PRINT & PDF SERVER)             -->
+<!-- ======================================================================== -->
+<section id="viewCetak" class="hidden space-y-4">
+
+  <!-- Toolbar Navigasi & Tombol Cetak/PDF -->
+  <div id="cetakToolbar" class="no-print card-surface p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="flex items-center gap-2 flex-1 min-w-0">
+      <div class="flex-1 min-w-0 max-w-md">
+        <label for="selCetakSiswa" class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Pratinjau Siswa</label>
+        <select id="selCetakSiswa" onchange="onCetakStudentChange()"
+          class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 bg-white cursor-pointer">
+        </select>
+      </div>
+      <div class="inline-flex rounded-xl p-0.5 bg-slate-100 border border-slate-200 mt-4 shrink-0">
+        <button type="button" onclick="navigateCetakSiswa(-1)" class="px-2.5 py-2 rounded-lg hover:bg-white text-xs font-bold text-slate-700 cursor-pointer" title="Siswa Sebelumnya">Prev</button>
+        <button type="button" onclick="navigateCetakSiswa(1)" class="px-2.5 py-2 rounded-lg hover:bg-white text-xs font-bold text-slate-700 cursor-pointer" title="Siswa Berikutnya">Next</button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <span id="cetakPaperBadge" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold border border-slate-200">Kertas: F4</span>
+      <button type="button" onclick="togglePaperFitMobile('singlePrintWrapper', this)"
+        class="md:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+        Fit Layar
+      </button>
+      <button type="button" onclick="openPrintActionModal('print')"
+        class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        <span>Cetak Browser</span>
+      </button>
+      <button type="button" onclick="openPrintActionModal('pdf')"
+        class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Unduh PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Wadah Pratinjau 1 Lembar -->
+  <div id="singlePrintWrapper" class="paper-preview-scroll flex justify-center py-2">
+    <div id="raporPaperPreview" class="paper-preview-frame"></div>
+  </div>
+
+  <!-- Wadah Tersembunyi Cetak Massal Browser -->
+  <div id="bulkPrintContainer" class="hidden"></div>
+
+</section>

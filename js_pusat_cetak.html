@@ -1,0 +1,214 @@
+<script>
+// ============================================================================
+// PUSAT CETAK PAKET RAPOR SISWA & PREVIEW INTEGRASI BULANAN
+// ============================================================================
+var PC_STATE = {
+  tahunAjaran: '',
+  semester: '',
+  idKelas: '',
+  data: null
+};
+
+function initPusatCetakView(focusMonthly) {
+  if (!APP_STATE.sessionToken) return;
+  if (typeof populateAllTahunAjaranSelects === 'function') populateAllTahunAjaranSelects(APP_STATE.settings);
+
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isWaliKelas: false };
+  var thEl = document.getElementById('pcFilterTahun');
+  var smEl = document.getElementById('pcFilterSemester');
+  var klEl = document.getElementById('pcFilterKelas');
+
+  if (!PC_STATE.tahunAjaran) PC_STATE.tahunAjaran = APP_STATE.selectedTahun || '2025/2026';
+  if (!PC_STATE.semester) PC_STATE.semester = APP_STATE.selectedSemester || 'Ganjil';
+  if (thEl) thEl.value = PC_STATE.tahunAjaran;
+  if (smEl) smEl.value = PC_STATE.semester;
+
+  if (klEl) {
+    var activeKelas = (APP_STATE.kelasList || []).filter(function (k) { return String(k.status || 'Aktif').toLowerCase() === 'aktif'; });
+    var kh = '';
+    for (var i = 0; i < activeKelas.length; i++) {
+      kh += '<option value="' + escapeHtmlClient(activeKelas[i].idKelas) + '">Kelas ' + escapeHtmlClient(activeKelas[i].namaKelas) + '</option>';
+    }
+    klEl.innerHTML = kh || '<option value="">Belum ada kelas</option>';
+    if (roles.isWaliKelas && APP_STATE.user && APP_STATE.user.idKelas) {
+      PC_STATE.idKelas = APP_STATE.user.idKelas;
+      klEl.value = PC_STATE.idKelas;
+      klEl.disabled = true;
+    } else {
+      klEl.disabled = false;
+      if (!PC_STATE.idKelas || !klEl.querySelector('option[value="' + PC_STATE.idKelas + '"]')) {
+        PC_STATE.idKelas = APP_STATE.selectedKelasId || (activeKelas[0] ? activeKelas[0].idKelas : '');
+      }
+      if (PC_STATE.idKelas) klEl.value = PC_STATE.idKelas;
+    }
+  }
+
+  loadPusatCetakReadiness(false);
+  if (focusMonthly) {
+    var card = document.getElementById('pcMonthlyPreviewCard');
+    if (card && typeof card.scrollIntoView === 'function') {
+      setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
+    }
+  }
+}
+
+function onPusatCetakFilterChange() {
+  var thEl = document.getElementById('pcFilterTahun');
+  var smEl = document.getElementById('pcFilterSemester');
+  var klEl = document.getElementById('pcFilterKelas');
+  if (thEl) PC_STATE.tahunAjaran = thEl.value;
+  if (smEl) PC_STATE.semester = smEl.value;
+  if (klEl) PC_STATE.idKelas = klEl.value;
+  if (typeof setGlobalAcademicPeriod === 'function') {
+    setGlobalAcademicPeriod(PC_STATE.tahunAjaran, PC_STATE.semester);
+  }
+  loadPusatCetakReadiness(true);
+}
+
+function loadPusatCetakReadiness(forceReload) {
+  if (!APP_STATE.sessionToken || !PC_STATE.idKelas) return;
+  var reqToken = (typeof createRequestToken === 'function') ? createRequestToken('pusatCetak') : 0;
+  callServer('getPusatCetakReadiness', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: PC_STATE.tahunAjaran,
+    semester: PC_STATE.semester,
+    idKelas: PC_STATE.idKelas
+  }).then(function (res) {
+    if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('pusatCetak', reqToken)) return;
+    if (!res || res.status !== 'success') {
+      PC_STATE.data = null;
+      var tbodyErr = document.getElementById('tbodyPusatCetak');
+      if (tbodyErr) tbodyErr.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat Pusat Cetak.') + '</td></tr>';
+      if (res && res.message) showToast(res.message, 'error');
+      return;
+    }
+    PC_STATE.data = res;
+    renderPusatCetakTable(res);
+  }).catch(function () {
+    if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('pusatCetak', reqToken)) return;
+    PC_STATE.data = null;
+    var tbodyErr = document.getElementById('tbodyPusatCetak');
+    if (tbodyErr) tbodyErr.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-xs text-rose-600 font-semibold">Koneksi terganggu saat memuat data Pusat Cetak.</td></tr>';
+  });
+}
+
+function pcStatusBadgeHtml(ready, partialLabel) {
+  if (ready) {
+    return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Siap</span>';
+  }
+  if (partialLabel) {
+    return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">' + escapeHtmlClient(partialLabel) + '</span>';
+  }
+  return '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">Belum</span>';
+}
+
+function renderPusatCetakTable(res) {
+  var tbody = document.getElementById('tbodyPusatCetak');
+  if (!tbody) return;
+  var students = res.students || [];
+
+  var mp = res.monthlyPreview || {};
+  var mBadge = document.getElementById('pcMonthlyStatusBadge');
+  if (mBadge) {
+    var months = Array.isArray(mp.activeMonths) ? mp.activeMonths.join(', ') : '-';
+    mBadge.textContent = 'Bulan QA Aktif: ' + months + ' (' + (mp.qaFilledStudents || 0) + '/' + (mp.totalStudents || 0) + ' siswa)';
+  }
+
+  if (students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-xs text-slate-500">Belum ada siswa aktif pada kelas ini.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = students.map(function (st, idx) {
+    var hbPartial = (!st.hasilBelajarReady && st.hasilBelajarPartial)
+      ? (st.akademikMapelCount + '/' + st.akademikMapelTotal + ' Mapel')
+      : '';
+    return '<tr class="hover:bg-slate-50">' +
+      '<td class="col-no-cell text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
+      '<td><div class="font-bold text-slate-900">' + escapeHtmlClient(formatNamaTitleCase(st.namaSiswa)) + '</div><div class="text-[10px] text-slate-400">NIS: ' + escapeHtmlClient(st.nis || '-') + ' | NISN: ' + escapeHtmlClient(st.nisn || '-') + '</div></td>' +
+      '<td class="text-center">' + pcStatusBadgeHtml(st.hasilBelajarReady, hbPartial) + '</td>' +
+      '<td class="text-center">' + pcStatusBadgeHtml(st.pdReady, '') + '</td>' +
+      '<td class="text-center">' + pcStatusBadgeHtml(st.qa1Ready, '') + '</td>' +
+      '<td class="text-center">' + pcStatusBadgeHtml(st.qa2Ready, '') + '</td>' +
+      '<td class="text-center">' + pcStatusBadgeHtml(st.outstandingReady, '') + '</td>' +
+      '<td class="text-center"><button type="button" id="btnPcPdf_' + escapeHtmlClient(st.idSiswa) + '" onclick="downloadPaketRaporSiswaPdf(\'' + escapeHtmlClient(st.idSiswa) + '\')" class="px-3 py-1.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-[11px] font-extrabold cursor-pointer">Unduh 1 Paket PDF</button></td>' +
+    '</tr>';
+  }).join('');
+}
+
+function downloadPaketRaporSiswaPdf(idSiswa) {
+  if (!APP_STATE.sessionToken || !idSiswa) return;
+  var docs = {
+    hasilBelajar: Boolean(document.getElementById('pcChkHasil') && document.getElementById('pcChkHasil').checked),
+    pd: Boolean(document.getElementById('pcChkPd') && document.getElementById('pcChkPd').checked),
+    qa1: Boolean(document.getElementById('pcChkQa1') && document.getElementById('pcChkQa1').checked),
+    qa2: Boolean(document.getElementById('pcChkQa2') && document.getElementById('pcChkQa2').checked),
+    outstanding: Boolean(document.getElementById('pcChkOut') && document.getElementById('pcChkOut').checked)
+  };
+  if (!docs.hasilBelajar && !docs.pd && !docs.qa1 && !docs.qa2 && !docs.outstanding) {
+    showToast('Centang minimal 1 komponen rapor yang akan digabungkan.', 'warning');
+    return;
+  }
+
+  callServer('generatePaketRaporSiswaPDFServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: PC_STATE.tahunAjaran,
+    semester: PC_STATE.semester,
+    idKelas: PC_STATE.idKelas,
+    idSiswa: idSiswa,
+    docs: docs
+  }, { buttonId: 'btnPcPdf_' + idSiswa, loadingText: 'Membuat PDF...' }).then(function (res) {
+    if (res && res.status === 'success' && res.base64) {
+      if (typeof downloadBase64PdfClient === 'function') downloadBase64PdfClient(res.base64, res.filename);
+      else if (typeof downloadBase64Pdf === 'function') downloadBase64Pdf(res.base64, res.filename);
+      showToast('Paket PDF Rapor siswa berhasil diunduh.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal membuat Paket PDF Rapor.', 'error');
+    }
+  });
+}
+
+function exportPusatCetakExcel() {
+  if (!PC_STATE.data || !Array.isArray(PC_STATE.data.students) || typeof downloadExcelWorkbookClient !== 'function') {
+    showToast('Data Pusat Cetak belum dimuat.', 'warning');
+    return;
+  }
+  var set = APP_STATE.settings || {};
+  var headers = ['No', 'Nama Siswa', 'NIS', 'NISN', 'Kelas', 'Hasil Belajar', 'Pengembangan Diri', 'QA 1', 'QA 2', 'Outstanding'];
+  var rows = PC_STATE.data.students.map(function (st, idx) {
+    return [
+      idx + 1,
+      st.namaSiswa || '',
+      st.nis || '',
+      st.nisn || '',
+      st.namaKelas || '',
+      st.hasilBelajarReady ? 'Siap' : (st.hasilBelajarPartial ? (st.akademikMapelCount + '/' + st.akademikMapelTotal) : 'Belum'),
+      st.pdReady ? 'Siap' : 'Belum',
+      st.qa1Ready ? 'Siap' : 'Belum',
+      st.qa2Ready ? 'Siap' : 'Belum',
+      st.outstandingReady ? 'Siap' : 'Belum'
+    ];
+  });
+  var klsName = (PC_STATE.data.kelasInfo && PC_STATE.data.kelasInfo.namaKelas) ? PC_STATE.data.kelasInfo.namaKelas : 'Kelas';
+  var waliName = (PC_STATE.data.kelasInfo && PC_STATE.data.kelasInfo.namaWaliKelas) ? PC_STATE.data.kelasInfo.namaWaliKelas : '-';
+  downloadExcelWorkbookClient('Checklist_Kesiapan_Rapor_' + klsName, 'KesiapanRapor', headers, rows, {
+    title: 'CHECKLIST KESIAPAN CETAK PAKET E-RAPOR TERPADU',
+    subtitle: 'Tahun Pelajaran ' + (PC_STATE.tahunAjaran || '-') + ' | Semester ' + (PC_STATE.semester || '-'),
+    schoolName: set.namaSekolah || 'SDIT Robbani',
+    metaRows: [
+      ['Kelas', 'Kelas ' + klsName, 'Wali Kelas', waliName]
+    ],
+    colWidths: [36, 195, 88, 110, 66, 92, 110, 68, 68, 92],
+    textCols: [2, 3],
+    alignCols: ['center', 'left', 'center', 'center', 'center', 'center', 'center', 'center', 'center', 'center'],
+    signatureBlock: {
+      kepsek: set.namaKepalaSekolah || '',
+      nipKepsek: set.nipKepalaSekolah || '',
+      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''),
+      jabatanKanan: 'Wali Kelas ' + klsName,
+      namaKanan: waliName
+    }
+  });
+  showToast('Excel Checklist Pusat Cetak berhasil diunduh.', 'success');
+}
+</script>

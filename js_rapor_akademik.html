@@ -1,0 +1,1402 @@
+<script>
+/**
+ * ============================================================================
+ * E-RAPOR TERPADU SDIT ROBBANI
+ * File: js_rapor_akademik.html (Controller Rapor Hasil Belajar & Pengembangan Diri)
+ * ============================================================================
+ */
+
+var RA_STATE = {
+  subTab: 'leger',
+  pdMode: 'single',
+  tahunAjaran: '2025/2026',
+  semester: 'Ganjil',
+  idKelas: '',
+  workspace: null,
+  pdStudentIdx: 0,
+  cetakStudentIdx: 0,
+  editNilaiStuIdx: -1,
+  draftEkskulMaster: [],
+  draftPdBySiswa: {}
+};
+
+var RA_CATATAN_TEMPLATES = [
+  'Ananda {nama} merupakan pribadi yang santun dan ramah kepada orang lain, serta penuh tanggung jawab. Mohon bantuan Ayah dan Bunda untuk senantiasa memotivasi ananda agar semangat dan giat belajar pada semester berikutnya.',
+  'Ananda {nama} memiliki potensi yang sangat baik di bidang akademik dan selalu antusias mengikuti pembelajaran. Pertahankan semangat belajarnya di semester mendatang.',
+  'Ananda {nama} menunjukkan perkembangan karakter yang positif, disiplin, dan senang bekerja sama dengan teman di kelas. Terus dukung kebiasaan belajar mandiri di rumah.',
+  'Ananda {nama} aktif dan percaya diri dalam kegiatan kelas. Dengan latihan membaca dan kedisiplinan waktu belajar di rumah, prestasi ananda akan semakin optimal.',
+  'Alhamdulillah ananda {nama} tekun menjalankan pembiasaan ibadah dan berakhlak baik terhadap guru serta teman. Tetap jaga kesehatan dan semangat belajar.',
+  'Ananda {nama} perlu pendampingan lebih lanjut dalam menjaga fokus dan ketelitian saat menyelesaikan tugas. Kami yakin dengan kerja sama orang tua dan guru ananda akan terus berkembang.'
+];
+
+function raShortName(fullName) {
+  var parts = String(fullName || '').trim().split(/\s+/);
+  if (parts.length === 0 || !parts[0]) return '';
+  var firstLow = parts[0].toLowerCase();
+  if ((firstLow === 'ahmad' || firstLow === 'muhammad' || firstLow === 'muhamad' || firstLow === 'mohammad') && parts.length > 1) {
+    return parts[1];
+  }
+  return parts[0];
+}
+
+function raFormatDecimalIndo(val, unit) {
+  var s = String(val === null || val === undefined ? '' : val).trim();
+  if (!s || s === '-') return '-';
+  return escapeHtmlClient(s.replace('.', ',')) + (unit ? ' ' + unit : '');
+}
+
+function raFormatAbsen(val) {
+  var s = String(val === null || val === undefined ? '' : val).trim();
+  if (!s || s === '0' || s === '-') return '-';
+  return escapeHtmlClient(s);
+}
+
+function initRaporAkademikView() {
+  if (!APP_STATE.sessionToken) return;
+  RA_STATE.tahunAjaran = APP_STATE.selectedTahun || (APP_STATE.settings && APP_STATE.settings.tahunAjaran) || '2025/2026';
+  RA_STATE.semester = APP_STATE.selectedSemester || (APP_STATE.settings && APP_STATE.settings.semester) || 'Ganjil';
+  populateRaFilters();
+  switchRaSubTab(RA_STATE.subTab || 'leger', true);
+  loadRaporAkademikWorkspace(false);
+}
+
+function populateRaFilters() {
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
+  var selThn = document.getElementById('raFilterTahun');
+  var selSem = document.getElementById('raFilterSemester');
+  var selKls = document.getElementById('raFilterKelas');
+
+  if (selThn) {
+    if (!selThn.querySelector('option[value="' + RA_STATE.tahunAjaran + '"]')) {
+      var opt = document.createElement('option');
+      opt.value = RA_STATE.tahunAjaran;
+      opt.textContent = RA_STATE.tahunAjaran;
+      selThn.appendChild(opt);
+    }
+    selThn.value = RA_STATE.tahunAjaran;
+  }
+  if (selSem) selSem.value = RA_STATE.semester;
+
+  var activeKelas = (APP_STATE.kelasList || []).filter(function (k) {
+    return String(k.status || 'Aktif').toLowerCase() === 'aktif';
+  });
+  if (selKls) {
+    var kh = '';
+    for (var i = 0; i < activeKelas.length; i++) {
+      var k = activeKelas[i];
+      if (roles.isWaliKelas && APP_STATE.user.idKelas && k.idKelas !== APP_STATE.user.idKelas) continue;
+      kh += '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' - ' + escapeHtmlClient(k.namaWaliKelas || '') + '</option>';
+    }
+    selKls.innerHTML = kh;
+    if (roles.isWaliKelas && APP_STATE.user.idKelas) {
+      RA_STATE.idKelas = APP_STATE.user.idKelas;
+      selKls.disabled = true;
+    } else {
+      selKls.disabled = false;
+      if (!RA_STATE.idKelas || !selKls.querySelector('option[value="' + RA_STATE.idKelas + '"]')) {
+        RA_STATE.idKelas = APP_STATE.selectedKelasId || (activeKelas[0] ? activeKelas[0].idKelas : '');
+      }
+    }
+    if (RA_STATE.idKelas) selKls.value = RA_STATE.idKelas;
+  }
+
+  var badge = document.getElementById('raRoleBadge');
+  if (badge) {
+    if (roles.isAdmin) badge.textContent = 'Mode Pantau & Cetak Admin';
+    else badge.textContent = 'Wali Kelas';
+  }
+}
+
+function onRaFilterChange() {
+  var thn = document.getElementById('raFilterTahun');
+  var sem = document.getElementById('raFilterSemester');
+  var kls = document.getElementById('raFilterKelas');
+  if (thn) RA_STATE.tahunAjaran = thn.value;
+  if (sem) RA_STATE.semester = sem.value;
+  if (kls) RA_STATE.idKelas = kls.value;
+  if (typeof setGlobalAcademicPeriod === 'function') {
+    setGlobalAcademicPeriod(RA_STATE.tahunAjaran, RA_STATE.semester);
+  }
+  RA_STATE.pdStudentIdx = 0;
+  RA_STATE.cetakStudentIdx = 0;
+  loadRaporAkademikWorkspace(false);
+}
+
+function switchRaSubTab(tab, silent) {
+  RA_STATE.subTab = tab;
+  var panels = { leger: 'raPanelLeger', pd: 'raPanelPd', cetak: 'raPanelCetak' };
+  var btns = { leger: 'btnRaTabLeger', pd: 'btnRaTabPd', cetak: 'btnRaTabCetak' };
+  Object.keys(panels).forEach(function (k) {
+    var p = document.getElementById(panels[k]);
+    var b = document.getElementById(btns[k]);
+    if (p) p.classList.toggle('hidden', k !== tab);
+    if (b) {
+      if (k === tab) {
+        b.classList.add('bg-robbaniBlue', 'text-white', 'font-extrabold', 'shadow-xs');
+        b.classList.remove('text-slate-700', 'font-bold');
+      } else {
+        b.classList.remove('bg-robbaniBlue', 'text-white', 'font-extrabold', 'shadow-xs');
+        b.classList.add('text-slate-700', 'font-bold');
+      }
+    }
+  });
+  if (!silent && RA_STATE.workspace) {
+    if (tab === 'leger') renderRaLeger();
+    else if (tab === 'pd') renderRaPdWorkspace();
+    else if (tab === 'cetak') renderRaCetakSection();
+  }
+}
+
+function getRaCacheKey() {
+  return RA_STATE.tahunAjaran + '|' + RA_STATE.semester + '|' + RA_STATE.idKelas;
+}
+
+function loadRaporAkademikWorkspace(forceReload) {
+  if (!RA_STATE.idKelas) return;
+  var key = getRaCacheKey();
+  if (!forceReload && CLIENT_CACHE.raporAkademik && CLIENT_CACHE.raporAkademik[key]) {
+    applyRaWorkspacePayload(CLIENT_CACHE.raporAkademik[key]);
+    return;
+  }
+
+  var tbody = document.getElementById('raLegerTbody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-slate-500">Memuat data Leger &amp; Pengembangan Diri...</td></tr>';
+
+  var reqToken = (typeof createRequestToken === 'function') ? createRequestToken('raporAkademik') : 0;
+  callServer('getRaporAkademikWorkspace', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: RA_STATE.tahunAjaran,
+    semester: RA_STATE.semester,
+    idKelas: RA_STATE.idKelas
+  }).then(function (res) {
+    if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('raporAkademik', reqToken)) return;
+    if (res && res.status === 'success') {
+      if (typeof syncCacheVersionFromResult === 'function') syncCacheVersionFromResult(res);
+      if (!CLIENT_CACHE.raporAkademik) CLIENT_CACHE.raporAkademik = {};
+      CLIENT_CACHE.raporAkademik[key] = res;
+      applyRaWorkspacePayload(res);
+    } else {
+      RA_STATE.workspace = null;
+      if (tbody) tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat data Rapor Belajar & Diri.') + '</td></tr>';
+      showToast((res && res.message) ? res.message : 'Gagal memuat data Rapor Belajar & Diri.', 'error');
+    }
+  }).catch(function () {
+    if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('raporAkademik', reqToken)) return;
+    RA_STATE.workspace = null;
+    if (tbody) tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-xs text-rose-600 font-semibold">Koneksi terganggu saat memuat Leger &amp; Pengembangan Diri.</td></tr>';
+  });
+}
+
+function applyRaWorkspacePayload(res) {
+  RA_STATE.workspace = res;
+  var defPram = (res.pdConfig && res.pdConfig.keterampilanPramukaDefault) ? res.pdConfig.keterampilanPramukaDefault : '';
+  var mapDraft = {};
+  (res.students || []).forEach(function (st) {
+    var existing = (res.pdBySiswa && res.pdBySiswa[st.idSiswa]) ? JSON.parse(JSON.stringify(res.pdBySiswa[st.idSiswa])) : {};
+    mapDraft[st.idSiswa] = {
+      idSiswa: st.idSiswa,
+      icbNilai: existing.icbNilai || '',
+      literasiNilai: existing.literasiNilai || '',
+      literasiBuku: Array.isArray(existing.literasiBuku) ? existing.literasiBuku.slice(0, 6) : ['', '', '', '', '', ''],
+      ekskulNilai: existing.ekskulNilai || '',
+      ekskulNama: existing.ekskulNama || '',
+      ekskulKeterampilan: existing.ekskulKeterampilan || '',
+      pramukaNilai: existing.pramukaNilai || '',
+      pramukaJabatan: existing.pramukaJabatan || 'Anggota',
+      pramukaKeterampilan: existing.pramukaKeterampilan || defPram,
+      sikap: existing.sikap || '',
+      kedisiplinan: existing.kedisiplinan || '',
+      kebersihan: existing.kebersihan || '',
+      sakit: existing.sakit || '',
+      izin: existing.izin || '',
+      alpha: existing.alpha || '',
+      tinggiBadan: existing.tinggiBadan || '',
+      beratBadan: existing.beratBadan || '',
+      pendengaran: existing.pendengaran || 'Normal',
+      penglihatan: existing.penglihatan || 'Normal',
+      gigi: existing.gigi || 'Bersih',
+      kesehatanLainnya: existing.kesehatanLainnya || '-',
+      catatanGuru: existing.catatanGuru || ''
+    };
+    while (mapDraft[st.idSiswa].literasiBuku.length < 6) mapDraft[st.idSiswa].literasiBuku.push('');
+  });
+  RA_STATE.draftPdBySiswa = mapDraft;
+
+  var canEdit = !!res.canEdit;
+  ['btnRaOpenKonfigPd', 'btnRaCopyKonfigPd', 'btnRaApplyDefaultMassal', 'btnRaSavePd'].forEach(function (bid) {
+    var b = document.getElementById(bid);
+    if (b) b.disabled = !canEdit;
+    if (b) b.classList.toggle('opacity-50', !canEdit);
+  });
+
+  renderRaLeger();
+  renderRaPdWorkspace();
+  renderRaCetakSection();
+}
+
+// ============================================================================
+// SUB-TAB 1: LEGER & NILAI RAPOR PER MAPEL
+// ============================================================================
+function makeShortMapelAbbr(nama) {
+  var map = {
+    'Pendidikan Agama Islam': 'PAI',
+    'Pendidikan Pancasila': 'PPKn',
+    'Bahasa Indonesia': 'B.Ind',
+    'Matematika': 'MTK',
+    'Ilmu Pengetahuan Alam dan Sosial': 'IPAS',
+    'Seni dan Budaya': 'SBdP',
+    'Pendidikan Jasmani, Olahraga, dan Kesehatan': 'PJOK',
+    'Bahasa Inggris': 'B.Ing',
+    'Bahasa Arab': 'B.Arab',
+    'Budaya dan Bahasa Banjar': 'B.Bjr',
+    'Teknologi Informasi dan Komunikasi': 'TIK'
+  };
+  return map[nama] || String(nama || '').slice(0, 7);
+}
+
+function renderRaLeger() {
+  var ws = RA_STATE.workspace;
+  if (!ws) return;
+  var students = ws.students || [];
+  var mapelList = ws.mapelList || [];
+  var canEdit = !!ws.canEdit;
+
+  var thHtml = '<tr>' +
+    '<th class="p-2 border border-slate-200 w-9 text-center">No</th>' +
+    '<th class="p-2 border border-slate-200 min-w-[170px] text-left">Nama Peserta Didik</th>';
+  for (var m = 0; m < mapelList.length; m++) {
+    thHtml += '<th class="p-1.5 border border-slate-200 text-center min-w-[56px]" title="' + escapeHtmlClient(mapelList[m].namaMapel) + '">' + escapeHtmlClient(makeShortMapelAbbr(mapelList[m].namaMapel)) + '</th>';
+  }
+  thHtml += '<th class="p-2 border border-slate-200 w-20 text-center">Rata2</th>' +
+    '<th class="p-2 border border-slate-200 w-24 text-center">Status</th>' +
+    '<th class="p-2 border border-slate-200 w-24 text-center">Aksi</th></tr>';
+  document.getElementById('raLegerThead').innerHTML = thHtml;
+
+  var completeStudents = 0;
+  var totalSumAll = 0;
+  var totalCountAll = 0;
+  var tbHtml = '';
+
+  if (students.length === 0) {
+    tbHtml = '<tr><td colspan="' + (mapelList.length + 5) + '" class="p-6 text-center text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
+  } else {
+    for (var i = 0; i < students.length; i++) {
+      var st = students[i];
+      var nMap = (ws.nilaiAkademikBySiswa && ws.nilaiAkademikBySiswa[st.idSiswa]) ? ws.nilaiAkademikBySiswa[st.idSiswa] : {};
+      var filled = 0;
+      var stuSum = 0;
+      var tds = '';
+
+      for (var j = 0; j < mapelList.length; j++) {
+        var mp = mapelList[j];
+        var item = nMap[mp.idMapel] || {};
+        var val = (item.nilaiRaporBulat !== '' && item.nilaiRaporBulat !== undefined && item.nilaiRaporBulat !== null) ? Number(item.nilaiRaporBulat) : '';
+        if (val !== '' && !isNaN(val)) {
+          filled++;
+          stuSum += val;
+          totalSumAll += val;
+          totalCountAll++;
+          var hasDesk = Boolean(item.deskripsi1 || item.deskripsi2);
+          var badgeCls = val < (mp.kkmDefault || 80) ? 'text-rose-700 font-extrabold bg-rose-50/60' : 'text-slate-900 font-bold';
+          tds += '<td class="p-1.5 border border-slate-200 text-center ' + badgeCls + '" title="' + (hasDesk ? 'Nilai & deskripsi terisi' : 'Deskripsi belum diisi') + '">' +
+            val + (hasDesk ? '' : '<span class="text-amber-500 ml-0.5">*</span>') +
+          '</td>';
+        } else {
+          tds += '<td class="p-1.5 border border-slate-200 text-center text-slate-300">-</td>';
+        }
+      }
+
+      if (mapelList.length > 0 && filled === mapelList.length) completeStudents++;
+      var avgStu = filled > 0 ? Math.round((stuSum / filled) * 10) / 10 : '-';
+      var stBadge = (mapelList.length > 0 && filled === mapelList.length)
+        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Lengkap</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">' + filled + '/' + mapelList.length + '</span>';
+
+      tbHtml += '<tr class="hover:bg-slate-50/70">' +
+        '<td class="p-2 border border-slate-200 text-center font-bold text-slate-500">' + (i + 1) + '</td>' +
+        '<td class="p-2 border border-slate-200 font-bold text-slate-800">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+        tds +
+        '<td class="p-2 border border-slate-200 text-center font-extrabold text-robbaniBlueDark">' + avgStu + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center">' + stBadge + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center">' +
+          '<button type="button" data-ra-edit-nilai="' + i + '" class="px-2.5 py-1 rounded-lg ' + (canEdit ? 'bg-sky-50 hover:bg-sky-100 text-robbaniBlue' : 'bg-slate-100 text-slate-600') + ' font-bold text-[11px] cursor-pointer">' +
+            (canEdit ? 'Edit Nilai' : 'Lihat') +
+          '</button>' +
+        '</td>' +
+      '</tr>';
+    }
+  }
+  document.getElementById('raLegerTbody').innerHTML = tbHtml;
+
+  document.getElementById('raKpiSiswa').textContent = String(students.length);
+  document.getElementById('raKpiKelasSub').textContent = 'Kelas ' + (ws.kelasInfo ? ws.kelasInfo.namaKelas : '-');
+  document.getElementById('raKpiMapel').textContent = String(mapelList.length);
+  document.getElementById('raKpiLengkap').textContent = completeStudents + ' / ' + students.length;
+  document.getElementById('raKpiAvg').textContent = totalCountAll > 0 ? String(Math.round((totalSumAll / totalCountAll) * 10) / 10) : '0';
+}
+
+function openRaEditNilaiModal(stuIdx) {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || !ws.students[stuIdx]) return;
+  RA_STATE.editNilaiStuIdx = stuIdx;
+  var stu = ws.students[stuIdx];
+  var canEdit = !!ws.canEdit;
+  document.getElementById('raEditNilaiTitle').textContent = (canEdit ? 'Edit' : 'Lihat') + ' Nilai & Deskripsi: ' + stu.namaSiswa;
+  var btnSave = document.getElementById('btnSubmitRaEditNilai');
+  if (btnSave) btnSave.classList.toggle('hidden', !canEdit);
+
+  var nMap = (ws.nilaiAkademikBySiswa && ws.nilaiAkademikBySiswa[stu.idSiswa]) ? ws.nilaiAkademikBySiswa[stu.idSiswa] : {};
+  var mapelList = ws.mapelList || [];
+  var html = '';
+  for (var i = 0; i < mapelList.length; i++) {
+    var mp = mapelList[i];
+    var cur = nMap[mp.idMapel] || {};
+    var roAttr = canEdit ? '' : ' readonly';
+    html += '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2" data-ra-edit-mapel="' + escapeHtmlClient(mp.idMapel) + '">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<span class="font-extrabold text-slate-900">' + (i + 1) + '. ' + escapeHtmlClient(mp.namaMapel) + ' <span class="text-[10px] font-bold text-slate-500">(' + escapeHtmlClient(mp.kelompok) + ')</span></span>' +
+        '<div class="flex items-center gap-1.5">' +
+          '<span class="text-[11px] font-bold text-slate-600">Nilai Akhir:</span>' +
+          '<input type="number" min="0" max="100" step="1" class="ra-en-nilai w-20 border border-slate-300 rounded-lg px-2 py-1 text-center font-extrabold bg-white" value="' + (cur.nilaiRaporBulat !== '' && cur.nilaiRaporBulat !== undefined ? cur.nilaiRaporBulat : '') + '"' + roAttr + '>' +
+        '</div>' +
+      '</div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+        '<div><label class="block text-[10px] font-bold text-emerald-700 mb-0.5">Deskripsi 1 (Penguasaan Baik)</label>' +
+          '<textarea rows="2" class="ra-en-d1 w-full border border-slate-200 rounded-lg p-2 text-[11px] bg-white"' + roAttr + '>' + escapeHtmlClient(cur.deskripsi1 || '') + '</textarea></div>' +
+        '<div><label class="block text-[10px] font-bold text-amber-700 mb-0.5">Deskripsi 2 (Perlu Penguatan)</label>' +
+          '<textarea rows="2" class="ra-en-d2 w-full border border-slate-200 rounded-lg p-2 text-[11px] bg-white"' + roAttr + '>' + escapeHtmlClient(cur.deskripsi2 || '') + '</textarea></div>' +
+      '</div>' +
+    '</div>';
+  }
+  document.getElementById('raEditNilaiList').innerHTML = html;
+  openModal('modalRaEditNilai');
+}
+
+function submitRaEditNilaiForm() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.canEdit || RA_STATE.editNilaiStuIdx < 0) return;
+  var stu = ws.students[RA_STATE.editNilaiStuIdx];
+  var blocks = document.querySelectorAll('#raEditNilaiList [data-ra-edit-mapel]');
+  var items = [];
+  for (var i = 0; i < blocks.length; i++) {
+    var b = blocks[i];
+    var idMapel = b.getAttribute('data-ra-edit-mapel');
+    var nVal = b.querySelector('.ra-en-nilai').value.trim();
+    var d1 = b.querySelector('.ra-en-d1').value.trim();
+    var d2 = b.querySelector('.ra-en-d2').value.trim();
+    items.push({
+      idMapel: idMapel,
+      nilaiRaporBulat: nVal === '' ? '' : Math.round(Number(nVal)),
+      deskripsi1: d1,
+      deskripsi2: d2
+    });
+  }
+
+  callServer('saveNilaiAkademikDirectWali', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idSiswa: stu.idSiswa,
+    items: items
+  }, { buttonId: 'btnSubmitRaEditNilai', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      if (typeof syncCacheVersionFromResult === 'function') syncCacheVersionFromResult(res);
+      invalidateClientCache('raporAkademik');
+      invalidateClientCache('sas');
+      closeModal('modalRaEditNilai');
+      loadRaporAkademikWorkspace(true);
+      showToast(res.message || 'Nilai siswa berhasil disimpan.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan nilai.', 'error');
+    }
+  });
+}
+
+// ============================================================================
+// SUB-TAB 2: PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN & KESEHATAN
+// ============================================================================
+function switchRaPdMode(mode) {
+  if (RA_STATE.pdMode === 'single') collectRaPdSingleFormToDraft();
+  else collectRaPdMassalToDraft();
+
+  RA_STATE.pdMode = mode;
+  var bSingle = document.getElementById('btnRaPdModeSingle');
+  var bMassal = document.getElementById('btnRaPdModeMassal');
+  if (bSingle && bMassal) {
+    if (mode === 'single') {
+      bSingle.classList.add('bg-robbaniBlue', 'text-white', 'font-extrabold');
+      bSingle.classList.remove('text-slate-700', 'font-bold');
+      bMassal.classList.remove('bg-robbaniBlue', 'text-white', 'font-extrabold');
+      bMassal.classList.add('text-slate-700', 'font-bold');
+    } else {
+      bMassal.classList.add('bg-robbaniBlue', 'text-white', 'font-extrabold');
+      bMassal.classList.remove('text-slate-700', 'font-bold');
+      bSingle.classList.remove('bg-robbaniBlue', 'text-white', 'font-extrabold');
+      bSingle.classList.add('text-slate-700', 'font-bold');
+    }
+  }
+  document.getElementById('raPdSingleWrap').classList.toggle('hidden', mode !== 'single');
+  document.getElementById('raPdMassalWrap').classList.toggle('hidden', mode !== 'massal');
+  var btnDef = document.getElementById('btnRaApplyDefaultMassal');
+  if (btnDef) btnDef.classList.toggle('hidden', mode !== 'massal');
+
+  if (mode === 'single') renderRaPdSingleForm();
+  else renderRaPdMassalTable();
+}
+
+function renderRaPdWorkspace() {
+  var ws = RA_STATE.workspace;
+  if (!ws) return;
+  var students = ws.students || [];
+  var sel = document.getElementById('raPdSelSiswa');
+  if (sel) {
+    var optH = '';
+    for (var i = 0; i < students.length; i++) {
+      optH += '<option value="' + i + '">' + (i + 1) + '. ' + escapeHtmlClient(students[i].namaSiswa) + '</option>';
+    }
+    sel.innerHTML = optH;
+    if (RA_STATE.pdStudentIdx >= students.length) RA_STATE.pdStudentIdx = 0;
+    sel.value = String(RA_STATE.pdStudentIdx);
+  }
+
+  var icbCount = (ws.pdConfig && Array.isArray(ws.pdConfig.materiIcb)) ? ws.pdConfig.materiIcb.length : 7;
+  var icbBadge = document.getElementById('raPdIcbCountInfo');
+  if (icbBadge) icbBadge.textContent = icbCount + ' Poin Materi ICB Kelas';
+
+  var eksSel = document.getElementById('raPdEkskulNama');
+  if (eksSel) {
+    var eksList = (ws.pdConfig && Array.isArray(ws.pdConfig.daftarEkskul)) ? ws.pdConfig.daftarEkskul : [];
+    var eh = '<option value="">- Pilih Ekstrakurikuler -</option>';
+    for (var e = 0; e < eksList.length; e++) {
+      eh += '<option value="' + escapeHtmlClient(eksList[e].nama) + '">' + escapeHtmlClient(eksList[e].nama) + '</option>';
+    }
+    eksSel.innerHTML = eh;
+  }
+
+  if (RA_STATE.pdMode === 'single') renderRaPdSingleForm();
+  else renderRaPdMassalTable();
+}
+
+function populateSelectWithFallbackOption(sel, val) {
+  if (!sel) return;
+  if (val && !sel.querySelector('option[value="' + val.replace(/"/g, '\\"') + '"]')) {
+    var opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = val;
+    sel.appendChild(opt);
+  }
+  sel.value = val || '';
+}
+
+function renderRaPdSingleForm() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  var st = ws.students[RA_STATE.pdStudentIdx] || ws.students[0];
+  var d = RA_STATE.draftPdBySiswa[st.idSiswa] || {};
+
+  document.getElementById('raPdIcbNilai').value = d.icbNilai || '';
+  document.getElementById('raPdLitNilai').value = d.literasiNilai || '';
+  var books = d.literasiBuku || [];
+  for (var b = 1; b <= 6; b++) {
+    document.getElementById('raPdBuku' + b).value = books[b - 1] || '';
+  }
+
+  document.getElementById('raPdEkskulNilai').value = d.ekskulNilai || '';
+  populateSelectWithFallbackOption(document.getElementById('raPdEkskulNama'), d.ekskulNama || '');
+  document.getElementById('raPdEkskulKet').value = d.ekskulKeterampilan || '';
+
+  document.getElementById('raPdPramukaNilai').value = d.pramukaNilai || '';
+  document.getElementById('raPdPramukaJab').value = d.pramukaJabatan || 'Anggota';
+  document.getElementById('raPdPramukaKet').value = d.pramukaKeterampilan || (ws.pdConfig ? ws.pdConfig.keterampilanPramukaDefault : '');
+
+  document.getElementById('raPdSikap').value = d.sikap || '';
+  document.getElementById('raPdDisiplin').value = d.kedisiplinan || '';
+  document.getElementById('raPdKebersihan').value = d.kebersihan || '';
+
+  document.getElementById('raPdSakit').value = d.sakit || '';
+  document.getElementById('raPdIzin').value = d.izin || '';
+  document.getElementById('raPdAlpha').value = d.alpha || '';
+
+  document.getElementById('raPdTinggi').value = d.tinggiBadan || '';
+  document.getElementById('raPdBerat').value = d.beratBadan || '';
+  document.getElementById('raPdPendengaran').value = d.pendengaran || 'Normal';
+  document.getElementById('raPdPenglihatan').value = d.penglihatan || 'Normal';
+  document.getElementById('raPdGigi').value = d.gigi || 'Bersih';
+  document.getElementById('raPdLainnya').value = d.kesehatanLainnya || '-';
+  document.getElementById('raPdCatatanGuru').value = d.catatanGuru || '';
+}
+
+function collectRaPdSingleFormToDraft() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  var st = ws.students[RA_STATE.pdStudentIdx];
+  if (!st) return;
+  var books = [];
+  for (var b = 1; b <= 6; b++) {
+    books.push(document.getElementById('raPdBuku' + b).value.trim());
+  }
+  RA_STATE.draftPdBySiswa[st.idSiswa] = {
+    idSiswa: st.idSiswa,
+    icbNilai: document.getElementById('raPdIcbNilai').value,
+    literasiNilai: document.getElementById('raPdLitNilai').value,
+    literasiBuku: books,
+    ekskulNilai: document.getElementById('raPdEkskulNilai').value,
+    ekskulNama: document.getElementById('raPdEkskulNama').value,
+    ekskulKeterampilan: document.getElementById('raPdEkskulKet').value.trim(),
+    pramukaNilai: document.getElementById('raPdPramukaNilai').value,
+    pramukaJabatan: document.getElementById('raPdPramukaJab').value.trim(),
+    pramukaKeterampilan: document.getElementById('raPdPramukaKet').value.trim(),
+    sikap: document.getElementById('raPdSikap').value,
+    kedisiplinan: document.getElementById('raPdDisiplin').value,
+    kebersihan: document.getElementById('raPdKebersihan').value,
+    sakit: document.getElementById('raPdSakit').value.trim(),
+    izin: document.getElementById('raPdIzin').value.trim(),
+    alpha: document.getElementById('raPdAlpha').value.trim(),
+    tinggiBadan: document.getElementById('raPdTinggi').value.trim(),
+    beratBadan: document.getElementById('raPdBerat').value.trim(),
+    pendengaran: document.getElementById('raPdPendengaran').value.trim() || 'Normal',
+    penglihatan: document.getElementById('raPdPenglihatan').value.trim() || 'Normal',
+    gigi: document.getElementById('raPdGigi').value.trim() || 'Bersih',
+    kesehatanLainnya: document.getElementById('raPdLainnya').value.trim() || '-',
+    catatanGuru: document.getElementById('raPdCatatanGuru').value.trim()
+  };
+}
+
+function onRaPdStudentChange() {
+  collectRaPdSingleFormToDraft();
+  var idx = parseInt(document.getElementById('raPdSelSiswa').value, 10);
+  if (!isNaN(idx)) {
+    RA_STATE.pdStudentIdx = idx;
+    renderRaPdSingleForm();
+  }
+}
+
+function navigateRaPdStudent(delta) {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  collectRaPdSingleFormToDraft();
+  var next = RA_STATE.pdStudentIdx + delta;
+  if (next < 0) next = ws.students.length - 1;
+  if (next >= ws.students.length) next = 0;
+  RA_STATE.pdStudentIdx = next;
+  document.getElementById('raPdSelSiswa').value = String(next);
+  renderRaPdSingleForm();
+}
+
+function onRaEkskulPresetChange() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.pdConfig) return;
+  var nama = document.getElementById('raPdEkskulNama').value;
+  var list = ws.pdConfig.daftarEkskul || [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].nama === nama) {
+      document.getElementById('raPdEkskulKet').value = list[i].keterampilan || '';
+      return;
+    }
+  }
+}
+
+function applyRaPramukaDefault() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.pdConfig) return;
+  document.getElementById('raPdPramukaKet').value = ws.pdConfig.keterampilanPramukaDefault || '';
+}
+
+function buildAbcOptionsHtml(val) {
+  var opts = ['', 'A', 'B', 'C'];
+  var out = '';
+  for (var i = 0; i < opts.length; i++) {
+    var sel = (opts[i] === val) ? ' selected' : '';
+    out += '<option value="' + opts[i] + '"' + sel + '>' + (opts[i] || '-') + '</option>';
+  }
+  return out;
+}
+
+function renderRaPdMassalTable() {
+  var ws = RA_STATE.workspace;
+  if (!ws) return;
+  var students = ws.students || [];
+  var eksList = (ws.pdConfig && Array.isArray(ws.pdConfig.daftarEkskul)) ? ws.pdConfig.daftarEkskul : [];
+  var tbHtml = '';
+
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var d = RA_STATE.draftPdBySiswa[st.idSiswa] || {};
+    var eksOpts = '<option value="">-</option>';
+    var foundEks = false;
+    for (var e = 0; e < eksList.length; e++) {
+      var sel = (eksList[e].nama === d.ekskulNama) ? ' selected' : '';
+      if (sel) foundEks = true;
+      eksOpts += '<option value="' + escapeHtmlClient(eksList[e].nama) + '"' + sel + '>' + escapeHtmlClient(eksList[e].nama) + '</option>';
+    }
+    if (d.ekskulNama && !foundEks) {
+      eksOpts += '<option value="' + escapeHtmlClient(d.ekskulNama) + '" selected>' + escapeHtmlClient(d.ekskulNama) + '</option>';
+    }
+
+    tbHtml += '<tr data-ra-massal-stu="' + escapeHtmlClient(st.idSiswa) + '">' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500">' + (i + 1) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 font-bold text-slate-800">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      '<td class="p-1 border border-slate-200"><select class="ra-m-icb w-full border border-slate-200 rounded p-1 text-center font-bold">' + buildAbcOptionsHtml(d.icbNilai) + '</select></td>' +
+      '<td class="p-1 border border-slate-200"><select class="ra-m-lit w-full border border-slate-200 rounded p-1 text-center font-bold">' + buildAbcOptionsHtml(d.literasiNilai) + '</select></td>' +
+      '<td class="p-1 border border-slate-200"><select class="ra-m-eks-nama w-full border border-slate-200 rounded p-1">' + eksOpts + '</select></td>' +
+      '<td class="p-1 border border-slate-200"><select class="ra-m-eks-val w-full border border-slate-200 rounded p-1 text-center font-bold">' + buildAbcOptionsHtml(d.ekskulNilai) + '</select></td>' +
+      '<td class="p-1 border border-slate-200"><select class="ra-m-pram w-full border border-slate-200 rounded p-1 text-center font-bold">' + buildAbcOptionsHtml(d.pramukaNilai) + '</select></td>' +
+      '<td class="p-1 border border-slate-200"><div class="flex gap-1">' +
+        '<select class="ra-m-sik w-1/3 border border-slate-200 rounded p-0.5 text-center font-bold">' + buildAbcOptionsHtml(d.sikap) + '</select>' +
+        '<select class="ra-m-dis w-1/3 border border-slate-200 rounded p-0.5 text-center font-bold">' + buildAbcOptionsHtml(d.kedisiplinan) + '</select>' +
+        '<select class="ra-m-keb w-1/3 border border-slate-200 rounded p-0.5 text-center font-bold">' + buildAbcOptionsHtml(d.kebersihan) + '</select>' +
+      '</div></td>' +
+      '<td class="p-1 border border-slate-200"><div class="flex gap-1">' +
+        '<input type="text" class="ra-m-sakit w-1/3 border border-slate-200 rounded p-1 text-center" placeholder="-" value="' + escapeHtmlClient(d.sakit || '') + '">' +
+        '<input type="text" class="ra-m-izin w-1/3 border border-slate-200 rounded p-1 text-center" placeholder="-" value="' + escapeHtmlClient(d.izin || '') + '">' +
+        '<input type="text" class="ra-m-alpha w-1/3 border border-slate-200 rounded p-1 text-center" placeholder="-" value="' + escapeHtmlClient(d.alpha || '') + '">' +
+      '</div></td>' +
+      '<td class="p-1 border border-slate-200"><div class="flex gap-1">' +
+        '<input type="text" class="ra-m-tb w-1/2 border border-slate-200 rounded p-1 text-center" placeholder="TB" value="' + escapeHtmlClient(d.tinggiBadan || '') + '">' +
+        '<input type="text" class="ra-m-bb w-1/2 border border-slate-200 rounded p-1 text-center" placeholder="BB" value="' + escapeHtmlClient(d.beratBadan || '') + '">' +
+      '</div></td>' +
+      '<td class="p-1 border border-slate-200"><input type="text" class="ra-m-gigi w-full border border-slate-200 rounded p-1 text-center" value="' + escapeHtmlClient(d.gigi || 'Bersih') + '"></td>' +
+    '</tr>';
+  }
+  document.getElementById('raPdMassalTbody').innerHTML = tbHtml;
+}
+
+function collectRaPdMassalToDraft() {
+  var ws = RA_STATE.workspace;
+  if (!ws) return;
+  var eksList = (ws.pdConfig && Array.isArray(ws.pdConfig.daftarEkskul)) ? ws.pdConfig.daftarEkskul : [];
+  var eksLookup = {};
+  for (var e = 0; e < eksList.length; e++) eksLookup[eksList[e].nama] = eksList[e].keterampilan;
+
+  var rows = document.querySelectorAll('#raPdMassalTbody tr[data-ra-massal-stu]');
+  for (var i = 0; i < rows.length; i++) {
+    var tr = rows[i];
+    var sid = tr.getAttribute('data-ra-massal-stu');
+    var d = RA_STATE.draftPdBySiswa[sid] || { idSiswa: sid, literasiBuku: ['', '', '', '', '', ''] };
+    var newEksNama = tr.querySelector('.ra-m-eks-nama').value;
+    if (newEksNama !== d.ekskulNama && eksLookup[newEksNama]) {
+      d.ekskulKeterampilan = eksLookup[newEksNama];
+    }
+    d.icbNilai = tr.querySelector('.ra-m-icb').value;
+    d.literasiNilai = tr.querySelector('.ra-m-lit').value;
+    d.ekskulNama = newEksNama;
+    d.ekskulNilai = tr.querySelector('.ra-m-eks-val').value;
+    d.pramukaNilai = tr.querySelector('.ra-m-pram').value;
+    d.sikap = tr.querySelector('.ra-m-sik').value;
+    d.kedisiplinan = tr.querySelector('.ra-m-dis').value;
+    d.kebersihan = tr.querySelector('.ra-m-keb').value;
+    d.sakit = tr.querySelector('.ra-m-sakit').value.trim();
+    d.izin = tr.querySelector('.ra-m-izin').value.trim();
+    d.alpha = tr.querySelector('.ra-m-alpha').value.trim();
+    d.tinggiBadan = tr.querySelector('.ra-m-tb').value.trim();
+    d.beratBadan = tr.querySelector('.ra-m-bb').value.trim();
+    d.gigi = tr.querySelector('.ra-m-gigi').value.trim() || 'Bersih';
+    RA_STATE.draftPdBySiswa[sid] = d;
+  }
+}
+
+function applyRaPdDefaultsAll() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  collectRaPdMassalToDraft();
+  var defPram = (ws.pdConfig && ws.pdConfig.keterampilanPramukaDefault) ? ws.pdConfig.keterampilanPramukaDefault : '';
+  Object.keys(RA_STATE.draftPdBySiswa).forEach(function (sid) {
+    var d = RA_STATE.draftPdBySiswa[sid];
+    if (!d.icbNilai) d.icbNilai = 'A';
+    if (!d.literasiNilai) d.literasiNilai = 'B';
+    if (!d.ekskulNilai && d.ekskulNama) d.ekskulNilai = 'B';
+    if (!d.pramukaNilai) d.pramukaNilai = 'B';
+    if (!d.pramukaJabatan) d.pramukaJabatan = 'Anggota';
+    if (!d.pramukaKeterampilan) d.pramukaKeterampilan = defPram;
+    if (!d.sikap) d.sikap = 'B';
+    if (!d.kedisiplinan) d.kedisiplinan = 'B';
+    if (!d.kebersihan) d.kebersihan = 'B';
+    if (!d.pendengaran) d.pendengaran = 'Normal';
+    if (!d.penglihatan) d.penglihatan = 'Normal';
+    if (!d.gigi) d.gigi = 'Bersih';
+    if (!d.kesehatanLainnya) d.kesehatanLainnya = '-';
+  });
+  renderRaPdMassalTable();
+  showToast('Nilai bawaan diterapkan pada kolom kosong. Klik Simpan untuk menyimpan permanen.', 'success');
+}
+
+function saveRaPdCurrentMode() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var entries = [];
+  if (RA_STATE.pdMode === 'single') {
+    collectRaPdSingleFormToDraft();
+    var st = ws.students[RA_STATE.pdStudentIdx];
+    if (st && RA_STATE.draftPdBySiswa[st.idSiswa]) {
+      entries.push(RA_STATE.draftPdBySiswa[st.idSiswa]);
+    }
+  } else {
+    collectRaPdMassalToDraft();
+    (ws.students || []).forEach(function (st) {
+      if (RA_STATE.draftPdBySiswa[st.idSiswa]) entries.push(RA_STATE.draftPdBySiswa[st.idSiswa]);
+    });
+  }
+  if (entries.length === 0) return;
+
+  callServer('savePengembanganDiriBatch', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    entries: entries
+  }, { buttonId: 'btnRaSavePd', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      if (typeof syncCacheVersionFromResult === 'function') syncCacheVersionFromResult(res);
+      if (typeof setModuleDirty === 'function') setModuleDirty('pd', false);
+      invalidateClientCache('raporAkademik');
+      loadRaporAkademikWorkspace(true);
+      showToast(res.message || 'Data Pengembangan Diri tersimpan.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan data Pengembangan Diri.', 'error');
+    }
+  });
+}
+
+// ============================================================================
+// MODAL PENGATURAN ICB, PRAMUKA, EKSKUL & TEMPLATE CATATAN
+// ============================================================================
+function openRaKonfigPdModal() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.pdConfig) return;
+  document.getElementById('raCfgIcbTextarea').value = (ws.pdConfig.materiIcb || []).join('\n');
+  document.getElementById('raCfgPramukaDef').value = ws.pdConfig.keterampilanPramukaDefault || '';
+  RA_STATE.draftEkskulMaster = JSON.parse(JSON.stringify(ws.pdConfig.daftarEkskul || []));
+  renderRaEkskulConfigRows();
+  openModal('modalRaKonfigPd');
+}
+
+function renderRaEkskulConfigRows() {
+  var wrap = document.getElementById('raCfgEkskulList');
+  if (!wrap) return;
+  var html = '';
+  for (var i = 0; i < RA_STATE.draftEkskulMaster.length; i++) {
+    var ex = RA_STATE.draftEkskulMaster[i];
+    html += '<div class="grid grid-cols-12 gap-2 items-start p-2 rounded-xl border border-slate-200 bg-slate-50" data-ra-ek-idx="' + i + '">' +
+      '<input type="text" class="ra-ek-nama col-span-4 border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white" placeholder="Nama Ekskul" value="' + escapeHtmlClient(ex.nama || '') + '">' +
+      '<input type="text" class="ra-ek-ket col-span-7 border border-slate-200 rounded-lg px-2 py-1.5 bg-white" placeholder="Keterampilan dicapai" value="' + escapeHtmlClient(ex.keterampilan || '') + '">' +
+      '<button type="button" data-ra-rm-ek="' + i + '" class="col-span-1 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-center cursor-pointer">&times;</button>' +
+    '</div>';
+  }
+  wrap.innerHTML = html;
+}
+
+function collectRaEkskulConfigRows() {
+  var rows = document.querySelectorAll('#raCfgEkskulList [data-ra-ek-idx]');
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var nm = rows[i].querySelector('.ra-ek-nama').value.trim();
+    var kt = rows[i].querySelector('.ra-ek-ket').value.trim();
+    out.push({ nama: nm, keterampilan: kt });
+  }
+  RA_STATE.draftEkskulMaster = out;
+}
+
+function addRaEkskulRow() {
+  collectRaEkskulConfigRows();
+  RA_STATE.draftEkskulMaster.push({ nama: '', keterampilan: '' });
+  renderRaEkskulConfigRows();
+}
+
+function submitRaKonfigPdForm() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  collectRaEkskulConfigRows();
+  var icbLines = document.getElementById('raCfgIcbTextarea').value.split(/\r?\n/).map(function (s) {
+    return s.trim().replace(/^\d+\.\s*/, '');
+  }).filter(function (s) { return s.length > 0; });
+  var pramDef = document.getElementById('raCfgPramukaDef').value.trim();
+  var cleanEks = RA_STATE.draftEkskulMaster.filter(function (e) { return e.nama.length > 0; });
+
+  callServer('saveKonfigurasiPd', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    materiIcb: icbLines,
+    keterampilanPramukaDefault: pramDef,
+    daftarEkskul: cleanEks
+  }, { buttonId: 'btnSubmitRaKonfigPd', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      if (typeof syncCacheVersionFromResult === 'function') syncCacheVersionFromResult(res);
+      invalidateClientCache('raporAkademik');
+      closeModal('modalRaKonfigPd');
+      loadRaporAkademikWorkspace(true);
+      showToast(res.message || 'Pengaturan kelas tersimpan.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan pengaturan.', 'error');
+    }
+  });
+}
+
+function openRaCopyKonfigPdModal() {
+  var ws = RA_STATE.workspace;
+  if (!ws) return;
+  var sources = ws.availableCopySources || [];
+  if (sources.length === 0) {
+    showToast('Belum ada kelas atau semester lain yang memiliki pengaturan ICB & Ekskul.', 'warning');
+    return;
+  }
+  var sel = document.getElementById('raCopySrcSelect');
+  var h = '';
+  for (var i = 0; i < sources.length; i++) {
+    var s = sources[i];
+    var val = s.tahunAjaran + '|' + s.semester + '|' + s.idKelas;
+    h += '<option value="' + escapeHtmlClient(val) + '">Kelas ' + escapeHtmlClient(s.namaKelas) + ' - ' + escapeHtmlClient(s.tahunAjaran) + ' (' + escapeHtmlClient(s.semester) + ')</option>';
+  }
+  sel.innerHTML = h;
+  openModal('modalRaCopyKonfigPd');
+}
+
+function submitRaCopyKonfigPd() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var raw = document.getElementById('raCopySrcSelect').value;
+  var pts = raw.split('|');
+  if (pts.length < 3) return;
+  callServer('copyKonfigurasiPdFromSource', {
+    sessionToken: APP_STATE.sessionToken,
+    srcTahun: pts[0],
+    srcSemester: pts[1],
+    srcIdKelas: pts[2],
+    dstTahun: ws.tahunAjaran,
+    dstSemester: ws.semester,
+    dstIdKelas: ws.kelasInfo.idKelas
+  }, { buttonId: 'btnSubmitRaCopyPd', loadingText: 'Menyalin...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      if (typeof syncCacheVersionFromResult === 'function') syncCacheVersionFromResult(res);
+      invalidateClientCache('raporAkademik');
+      closeModal('modalRaCopyKonfigPd');
+      loadRaporAkademikWorkspace(true);
+      showToast(res.message || 'Pengaturan disalin.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyalin pengaturan.', 'error');
+    }
+  });
+}
+
+function openRaCatatanTplModal() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  var stu = ws.students[RA_STATE.pdStudentIdx] || ws.students[0];
+  var panggilan = raShortName(stu.namaSiswa) || 'siswa';
+  var wrap = document.getElementById('raCatatanTplList');
+  var h = '';
+  for (var i = 0; i < RA_CATATAN_TEMPLATES.length; i++) {
+    var txt = RA_CATATAN_TEMPLATES[i].replace(/\{nama\}/g, panggilan);
+    h += '<button type="button" data-ra-pick-tpl="' + i + '" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-robbaniBlue hover:bg-sky-50/40 text-slate-700 leading-relaxed cursor-pointer">' +
+      escapeHtmlClient(txt) +
+    '</button>';
+  }
+  wrap.innerHTML = h;
+  openModal('modalRaCatatanTpl');
+}
+
+// ============================================================================
+// SUB-TAB 3: PRATINJAU, CETAK BROWSER & PDF (SERAGAM KOP ATAS/WATERMARK/KOP BAWAH)
+// ============================================================================
+function renderRaCetakSection() {
+  var ws = RA_STATE.workspace;
+  if (!ws) return;
+  var students = ws.students || [];
+  var sel = document.getElementById('raCetakSelSiswa');
+  if (sel) {
+    var h = '';
+    for (var i = 0; i < students.length; i++) {
+      h += '<option value="' + i + '">' + (i + 1) + '. ' + escapeHtmlClient(students[i].namaSiswa) + '</option>';
+    }
+    sel.innerHTML = h;
+    if (RA_STATE.cetakStudentIdx >= students.length) RA_STATE.cetakStudentIdx = 0;
+    sel.value = String(RA_STATE.cetakStudentIdx);
+  }
+  renderRaCetakPreview();
+}
+
+function navigateRaCetakStudent(delta) {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  var next = RA_STATE.cetakStudentIdx + delta;
+  if (next < 0) next = ws.students.length - 1;
+  if (next >= ws.students.length) next = 0;
+  RA_STATE.cetakStudentIdx = next;
+  document.getElementById('raCetakSelSiswa').value = String(next);
+  renderRaCetakPreview();
+}
+
+function buildRaIdentityBlockClient(stu, set, tahun, sem) {
+  return '<table style="width:100%;border-collapse:collapse;margin-bottom:6px;font-size:10.5pt;line-height:1.22;font-family:\'Arial Narrow\',\'Archivo Narrow\',Arial,sans-serif;">' +
+    '<tr>' +
+      '<td style="width:118px;padding:1px 4px 1px 0;white-space:nowrap;">Nama Peserta Didik</td><td style="width:10px;">:</td><td style="width:260px;padding:1px 10px 1px 2px;">' + escapeHtmlClient(formatNamaTitleCase(stu.namaSiswa || '-')) + '</td>' +
+      '<td style="width:82px;padding:1px 4px 1px 10px;white-space:nowrap;">Kelas</td><td style="width:10px;">:</td><td>' + escapeHtmlClient(stu.kelasFormal || '-') + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td style="padding:1px 4px 1px 0;">No. Induk</td><td>:</td><td style="padding:1px 10px 1px 2px;">' + escapeHtmlClient(stu.nis || '-') + '</td>' +
+      '<td style="padding:1px 4px 1px 10px;">Fase</td><td>:</td><td>' + escapeHtmlClient(stu.fase || 'A') + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td style="padding:1px 4px 1px 0;">NISN</td><td>:</td><td style="padding:1px 10px 1px 2px;">' + escapeHtmlClient(stu.nisn || '-') + '</td>' +
+      '<td style="padding:1px 4px 1px 10px;">Semester</td><td>:</td><td>' + escapeHtmlClient(sem) + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td style="padding:1px 4px 1px 0;">Sekolah</td><td>:</td><td style="padding:1px 10px 1px 2px;">' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '</td>' +
+      '<td style="padding:1px 4px 1px 10px;white-space:nowrap;">Tahun Ajaran</td><td>:</td><td>' + escapeHtmlClient(tahun) + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td style="padding:1px 4px 1px 0;">Alamat</td><td>:</td><td colspan="4">' + escapeHtmlClient(set.alamatSekolah || '') + '</td>' +
+    '</tr>' +
+  '</table>';
+}
+
+function wrapRaSheetClientHtml(innerHtml, titleText, set, extraStyle) {
+  var isA4 = String(set.ukuranKertas || '').toUpperCase() === 'A4';
+  var sheetClass = isA4 ? 'raport-f4-sheet raport-a4-sheet' : 'raport-f4-sheet';
+  var kopHtml = '';
+  if (set.tampilkanLogoKop && set.logoSekolahUrl) {
+    kopHtml += '<div style="text-align:left;margin-bottom:2px;"><img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:56px;width:auto;max-width:250px;object-fit:contain;display:block;" alt="Logo" referrerpolicy="no-referrer"></div>';
+  }
+  kopHtml += '<div style="text-align:center;font-size:12.5pt;font-weight:bold;margin:2px 0 8px 0;line-height:1.2;">' + escapeHtmlClient(titleText) + '</div>';
+
+  var wmHtml = '';
+  if (set.tampilkanWatermark && set.watermarkRaporUrl) {
+    wmHtml = '<div class="raport-f4-watermark"><img src="' + escapeHtmlClient(set.watermarkRaporUrl) + '" alt="Watermark" referrerpolicy="no-referrer"></div>';
+  }
+  var footerHtml = '';
+  if (set.tampilkanLogoKopBawah && set.logoKopBawahUrl) {
+    footerHtml = '<div class="raport-f4-footer"><img src="' + escapeHtmlClient(set.logoKopBawahUrl) + '" alt="Kop Bawah" referrerpolicy="no-referrer"></div>';
+  }
+
+  return '<div class="paper-preview-frame" style="' + (extraStyle || '') + '">' +
+    '<div class="' + sheetClass + '">' +
+      wmHtml +
+      '<div class="raport-f4-inner">' + kopHtml + innerHtml + '</div>' +
+      footerHtml +
+    '</div>' +
+  '</div>';
+}
+
+function buildRaHasilBelajarSheetHtml(stu, mapelList, nMap, set, tahun, sem, extraStyle) {
+  var nas = [];
+  var lok = [];
+  for (var i = 0; i < mapelList.length; i++) {
+    if (String(mapelList[i].kelompok || '').toLowerCase().indexOf('lokal') !== -1) lok.push(mapelList[i]);
+    else nas.push(mapelList[i]);
+  }
+  function renderGroup(code, title, list) {
+    var h = '<tr><td style="border:1pt solid #000;padding:2px 4px;text-align:center;font-weight:bold;">' + code + '</td><td colspan="3" style="border:1pt solid #000;padding:2px 6px;font-weight:bold;">' + title + '</td></tr>';
+    for (var k = 0; k < list.length; k++) {
+      var m = list[k];
+      var nv = nMap[m.idMapel] || {};
+      var valStr = (nv.nilaiRaporBulat !== '' && nv.nilaiRaporBulat !== undefined && nv.nilaiRaporBulat !== null) ? String(nv.nilaiRaporBulat) : '-';
+      var cap = '';
+      if (nv.deskripsi1) cap += '<div style="margin-bottom:2px;">' + escapeHtmlClient(nv.deskripsi1) + '</div>';
+      if (nv.deskripsi2) cap += '<div>' + escapeHtmlClient(nv.deskripsi2) + '</div>';
+      if (!cap) cap = '&nbsp;';
+      h += '<tr>' +
+        '<td style="border:1pt solid #000;padding:2.5px 4px;text-align:center;vertical-align:middle;">' + (k + 1) + '</td>' +
+        '<td style="border:1pt solid #000;padding:2.5px 6px;vertical-align:middle;">' + escapeHtmlClient(m.namaMapel) + '</td>' +
+        '<td style="border:1pt solid #000;padding:2.5px 4px;text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlClient(valStr) + '</td>' +
+        '<td style="border:1pt solid #000;padding:2.5px 6px;vertical-align:middle;line-height:1.18;font-size:8.5pt;">' + cap + '</td>' +
+      '</tr>';
+    }
+    return h;
+  }
+
+  var inner = buildRaIdentityBlockClient(stu, set, tahun, sem) +
+    '<table style="width:100%;border-collapse:collapse;font-size:9pt;line-height:1.18;font-family:\'Arial Narrow\',\'Archivo Narrow\',Arial,sans-serif;">' +
+      '<thead><tr style="background-color:#f8fafc;">' +
+        '<th style="width:6%;border:1pt solid #000;padding:4px 3px;text-align:center;">No.</th>' +
+        '<th style="width:27%;border:1pt solid #000;padding:4px 6px;text-align:center;">Mata Pelajaran</th>' +
+        '<th style="width:10%;border:1pt solid #000;padding:4px 3px;text-align:center;">Nilai Akhir</th>' +
+        '<th style="width:57%;border:1pt solid #000;padding:4px 6px;text-align:center;">Capaian Kompetensi</th>' +
+      '</tr></thead>' +
+      '<tbody>' + renderGroup('A.', 'Muatan Nasional', nas) + renderGroup('B.', 'Muatan Lokal', lok) + '</tbody>' +
+    '</table>';
+
+  return wrapRaSheetClientHtml(inner, 'LAPORAN HASIL BELAJAR', set, extraStyle);
+}
+
+function buildRaPengembanganDiriSheetHtml(stu, pdConfig, pd, set, tahun, sem, extraStyle) {
+  var icbList = (pdConfig && Array.isArray(pdConfig.materiIcb)) ? pdConfig.materiIcb : [];
+  var icbHtml = '';
+  for (var i = 0; i < icbList.length; i++) icbHtml += '<div>' + (i + 1) + '. ' + escapeHtmlClient(icbList[i]) + '</div>';
+
+  var nonEmptyBooks = (pd.literasiBuku || []).filter(function (x) { return String(x || '').trim().length > 0; });
+  var litHtml = '<div style="font-weight:bold;">Judul buku yang telah dibaca:</div>';
+  if (nonEmptyBooks.length === 0) litHtml += '<div>-</div>';
+  else {
+    for (var b = 0; b < nonEmptyBooks.length; b++) litHtml += '<div>' + (b + 1) + '. ' + escapeHtmlClient(nonEmptyBooks[b]) + '</div>';
+  }
+
+  var eksHtml = '<div style="font-weight:bold;">Ekstrakurikuler yang diikuti:</div>' +
+    '<div style="margin-bottom:2px;">' + escapeHtmlClient(pd.ekskulNama || '-') + '</div>' +
+    '<div style="font-weight:bold;">Keterampilan yang dicapai:</div>' +
+    '<div>' + escapeHtmlClient(pd.ekskulKeterampilan || '-') + '</div>';
+
+  var pramKet = pd.pramukaKeterampilan || (pdConfig ? pdConfig.keterampilanPramukaDefault : '');
+  var pramHtml = '<div style="font-weight:bold;">Jabatan di Pramuka sebagai:</div>' +
+    '<div style="margin-bottom:2px;">' + escapeHtmlClient(pd.pramukaJabatan || 'Anggota') + '</div>' +
+    '<div style="font-weight:bold;">Keterampilan yang dicapai:</div>' +
+    '<div>' + escapeHtmlClient(pramKet || '-') + '</div>';
+
+  var rawWali = String(stu.namaWaliKelas || '-').trim();
+  var rawKepsek = String(set.namaKepalaSekolah || '-').trim();
+  var maxLen = Math.max(rawWali.length, rawKepsek.length);
+  var waliHtml = (typeof formatSigneeNameHtml === 'function') ? formatSigneeNameHtml(rawWali, maxLen) : escapeHtmlClient(rawWali);
+  var kepsekHtml = (typeof formatSigneeNameHtml === 'function') ? formatSigneeNameHtml(rawKepsek, maxLen) : escapeHtmlClient(rawKepsek);
+
+  var inner = buildRaIdentityBlockClient(stu, set, tahun, sem) +
+    '<div style="font-weight:bold;font-size:9.5pt;margin-bottom:2px;">PENGEMBANGAN DIRI</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:8.5pt;line-height:1.18;margin-bottom:6px;">' +
+      '<thead><tr>' +
+        '<th style="width:5%;border:1pt solid #000;padding:2.5px;text-align:center;">No.</th>' +
+        '<th style="width:27%;border:1pt solid #000;padding:2.5px 5px;text-align:center;">Keterangan<br>Pengembangan Diri</th>' +
+        '<th style="width:8%;border:1pt solid #000;padding:2.5px;text-align:center;">Nilai</th>' +
+        '<th style="width:60%;border:1pt solid #000;padding:2.5px 5px;text-align:center;">Materi yang Dipelajari</th>' +
+      '</tr></thead>' +
+      '<tbody>' +
+        '<tr><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:middle;">1</td><td style="border:1pt solid #000;padding:2.5px 5px;vertical-align:middle;">Islamic Character Building (ICB)</td><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlClient(pd.icbNilai || '-') + '</td><td style="border:1pt solid #000;padding:2.5px 5px;vertical-align:top;">' + icbHtml + '</td></tr>' +
+        '<tr><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:middle;">2</td><td style="border:1pt solid #000;padding:2.5px 5px;vertical-align:middle;">Literasi</td><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlClient(pd.literasiNilai || '-') + '</td><td style="border:1pt solid #000;padding:2.5px 5px;vertical-align:top;">' + litHtml + '</td></tr>' +
+        '<tr><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:middle;">3</td><td style="border:1pt solid #000;padding:2.5px 5px;vertical-align:middle;">Ekstrakurikuler</td><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlClient(pd.ekskulNilai || '-') + '</td><td style="border:1pt solid #000;padding:2.5px 5px;vertical-align:top;">' + eksHtml + '</td></tr>' +
+        '<tr><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:middle;">4</td><td style="border:1pt solid #000;padding:2.5px 5px;vertical-align:middle;">Pramuka SIT Robbani</td><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlClient(pd.pramukaNilai || '-') + '</td><td style="border:1pt solid #000;padding:2.5px 5px;vertical-align:top;">' + pramHtml + '</td></tr>' +
+      '</tbody>' +
+    '</table>' +
+
+    '<div style="font-weight:bold;font-size:9.5pt;margin-bottom:2px;">KEPRIBADIAN DAN KETIDAKHADIRAN</div>' +
+    '<table style="width:100%;border-collapse:collapse;margin-bottom:6px;"><tr>' +
+      '<td style="width:48%;vertical-align:top;padding-right:10px;"><div style="text-align:center;font-weight:bold;font-size:8.5pt;margin-bottom:1px;">Kepribadian</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:8.5pt;">' +
+          '<tr><th style="width:12%;border:1pt solid #000;padding:2px;text-align:center;">No.</th><th style="width:68%;border:1pt solid #000;padding:2px 5px;text-align:center;">Keterangan</th><th style="width:20%;border:1pt solid #000;padding:2px;text-align:center;">Nilai</th></tr>' +
+          '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">1</td><td style="border:1pt solid #000;padding:2px 5px;">Sikap</td><td style="border:1pt solid #000;padding:2px;text-align:center;font-weight:bold;">' + escapeHtmlClient(pd.sikap || '-') + '</td></tr>' +
+          '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">2</td><td style="border:1pt solid #000;padding:2px 5px;">Kedisiplinan</td><td style="border:1pt solid #000;padding:2px;text-align:center;font-weight:bold;">' + escapeHtmlClient(pd.kedisiplinan || '-') + '</td></tr>' +
+          '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">3</td><td style="border:1pt solid #000;padding:2px 5px;">Kebersihan dan Kerapian</td><td style="border:1pt solid #000;padding:2px;text-align:center;font-weight:bold;">' + escapeHtmlClient(pd.kebersihan || '-') + '</td></tr>' +
+        '</table></td>' +
+      '<td style="width:52%;vertical-align:top;padding-left:10px;"><div style="text-align:center;font-weight:bold;font-size:8.5pt;margin-bottom:1px;">Ketidakhadiran</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:8.5pt;">' +
+          '<tr><th style="width:12%;border:1pt solid #000;padding:2px;text-align:center;">No.</th><th style="width:58%;border:1pt solid #000;padding:2px 5px;text-align:center;">Keterangan</th><th style="width:30%;border:1pt solid #000;padding:2px;text-align:center;">Jumlah Hari</th></tr>' +
+          '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">1</td><td style="border:1pt solid #000;padding:2px 5px;">Sakit</td><td style="border:1pt solid #000;padding:2px;text-align:center;">' + raFormatAbsen(pd.sakit) + '</td></tr>' +
+          '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">2</td><td style="border:1pt solid #000;padding:2px 5px;">Izin</td><td style="border:1pt solid #000;padding:2px;text-align:center;">' + raFormatAbsen(pd.izin) + '</td></tr>' +
+          '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">3</td><td style="border:1pt solid #000;padding:2px 5px;">Tanpa Keterangan</td><td style="border:1pt solid #000;padding:2px;text-align:center;">' + raFormatAbsen(pd.alpha) + '</td></tr>' +
+        '</table></td>' +
+    '</tr></table>' +
+
+    '<div style="font-weight:bold;font-size:9.5pt;margin-bottom:2px;">PERKEMBANGAN FISIK DAN KESEHATAN</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:8.5pt;margin-bottom:6px;">' +
+      '<tr><td style="width:5%;border:1pt solid #000;padding:2px;text-align:center;font-weight:bold;">A</td><td colspan="2" style="border:1pt solid #000;padding:2px 5px;font-weight:bold;">Perkembangan Fisik :</td></tr>' +
+      '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">1</td><td style="width:32%;border:1pt solid #000;padding:2px 5px;">Tinggi Badan</td><td style="border:1pt solid #000;padding:2px 6px;">' + raFormatDecimalIndo(pd.tinggiBadan, 'cm') + '</td></tr>' +
+      '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">2</td><td style="border:1pt solid #000;padding:2px 5px;">Berat Badan</td><td style="border:1pt solid #000;padding:2px 6px;">' + raFormatDecimalIndo(pd.beratBadan, 'kg') + '</td></tr>' +
+      '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;font-weight:bold;">B</td><td colspan="2" style="border:1pt solid #000;padding:2px 5px;font-weight:bold;">Perkembangan Kesehatan :</td></tr>' +
+      '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">1</td><td style="border:1pt solid #000;padding:2px 5px;">Pendengaran</td><td style="border:1pt solid #000;padding:2px 6px;">' + escapeHtmlClient(pd.pendengaran || 'Normal') + '</td></tr>' +
+      '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">2</td><td style="border:1pt solid #000;padding:2px 5px;">Penglihatan</td><td style="border:1pt solid #000;padding:2px 6px;">' + escapeHtmlClient(pd.penglihatan || 'Normal') + '</td></tr>' +
+      '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">3</td><td style="border:1pt solid #000;padding:2px 5px;">Gigi</td><td style="border:1pt solid #000;padding:2px 6px;">' + escapeHtmlClient(pd.gigi || 'Bersih') + '</td></tr>' +
+      '<tr><td style="border:1pt solid #000;padding:2px;text-align:center;">4</td><td style="border:1pt solid #000;padding:2px 5px;">Lainnya &#8230;.</td><td style="border:1pt solid #000;padding:2px 6px;">' + escapeHtmlClient(pd.kesehatanLainnya || '-') + '</td></tr>' +
+    '</table>' +
+
+    '<div style="font-weight:bold;font-size:9pt;margin-bottom:2px;">CATATAN GURU DAN ORANG TUA / WALI MURID</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:8.5pt;margin-bottom:8px;">' +
+      '<tr><td style="width:5%;border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:top;">1</td><td style="border:1pt solid #000;padding:2.5px 6px;"><div style="font-weight:bold;">Catatan Guru :</div><div style="margin-top:2px;line-height:1.25;">' + (escapeHtmlClient(pd.catatanGuru || '').replace(/\n/g, '<br>') || '&nbsp;') + '</div></td></tr>' +
+      '<tr><td style="border:1pt solid #000;padding:2.5px;text-align:center;vertical-align:top;">2</td><td style="border:1pt solid #000;padding:2.5px 6px;"><div style="font-weight:bold;">Catatan Orang Tua / Wali Murid :</div><div style="margin-top:4px;font-style:italic;font-size:8pt;">*Harap mengisi setelah menerima rapor</div></td></tr>' +
+    '</table>' +
+
+    '<div style="font-size:9.5pt;line-height:1.25;">' +
+      '<table style="width:100%;border-collapse:collapse;"><tr><td style="width:54%;"></td><td style="width:46%;padding-left:20px;">' +
+        '<table style="border-collapse:collapse;font-size:9.5pt;">' +
+          '<tr><td style="width:80px;padding:1px 4px 1px 0;">Diberikan di</td><td style="width:8px;">:</td><td>' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + '</td></tr>' +
+          '<tr><td style="padding:1px 4px 1px 0;">Tanggal</td><td>:</td><td>' + escapeHtmlClient(set.tanggalRapor || '') + '</td></tr>' +
+        '</table></td></tr></table>' +
+      '<table style="width:100%;border-collapse:collapse;margin-top:8px;text-align:center;font-size:9.5pt;">' +
+        '<tr><td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:40px;"></div>(..........................................)</td><td style="width:12%;"></td><td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:40px;"></div>' + waliHtml + '</td></tr>' +
+      '</table>' +
+      '<div style="text-align:center;margin-top:6px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<div style="height:40px;"></div>' + kepsekHtml + '</div>' +
+    '</div>';
+
+  return wrapRaSheetClientHtml(inner, 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN', set, extraStyle);
+}
+
+function buildRaPagesForStudentList(studentList, docType, isPrint) {
+  var ws = RA_STATE.workspace;
+  var set = ws.settings || {};
+  var html = '';
+  for (var i = 0; i < studentList.length; i++) {
+    var st = studentList[i];
+    var isLast = (i === studentList.length - 1);
+    var nMap = (ws.nilaiAkademikBySiswa && ws.nilaiAkademikBySiswa[st.idSiswa]) ? ws.nilaiAkademikBySiswa[st.idSiswa] : {};
+    var pd = RA_STATE.draftPdBySiswa[st.idSiswa] || (ws.pdBySiswa && ws.pdBySiswa[st.idSiswa]) || {};
+    var brk = isPrint ? 'page-break-after:always;break-after:page;' : '';
+    var brkLast = (isPrint && !isLast) ? 'page-break-after:always;break-after:page;' : '';
+
+    if (docType === 'hasil_belajar') {
+      html += buildRaHasilBelajarSheetHtml(st, ws.mapelList || [], nMap, set, ws.tahunAjaran, ws.semester, brkLast);
+    } else if (docType === 'pengembangan_diri') {
+      html += buildRaPengembanganDiriSheetHtml(st, ws.pdConfig, pd, set, ws.tahunAjaran, ws.semester, brkLast);
+    } else {
+      html += buildRaHasilBelajarSheetHtml(st, ws.mapelList || [], nMap, set, ws.tahunAjaran, ws.semester, brk);
+      html += buildRaPengembanganDiriSheetHtml(st, ws.pdConfig, pd, set, ws.tahunAjaran, ws.semester, brkLast);
+    }
+  }
+  return html;
+}
+
+function renderRaCetakPreview() {
+  var ws = RA_STATE.workspace;
+  var area = document.getElementById('raCetakPreviewArea');
+  if (!ws || !area) return;
+  var students = ws.students || [];
+  if (students.length === 0) {
+    area.innerHTML = '<div class="p-8 text-center text-slate-500 text-xs">Tidak ada siswa untuk dipratinjau.</div>';
+    return;
+  }
+  var idx = parseInt(document.getElementById('raCetakSelSiswa').value, 10);
+  if (isNaN(idx) || !students[idx]) idx = 0;
+  RA_STATE.cetakStudentIdx = idx;
+  var docType = document.getElementById('raCetakDocType').value || 'both';
+  area.innerHTML = buildRaPagesForStudentList([students[idx]], docType, false);
+}
+
+function openRaPrintWindow(pagesHtml, title, ukuranKertas) {
+  var isA4 = String(ukuranKertas || '').toUpperCase() === 'A4';
+  var pageSize = isA4 ? '210mm 297mm portrait' : '215mm 330mm portrait';
+  var sheetH = isA4 ? '294.5mm' : '327.5mm';
+  var doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + escapeHtmlClient(title) + '</title>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">' +
+    '<style>' +
+      '@page { size: ' + pageSize + '; margin: 0 !important; }' +
+      'html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: "Arial Narrow", "Archivo Narrow", Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '.paper-preview-frame { width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }' +
+      '.raport-f4-sheet { position: relative; width: 100%; height: ' + sheetH + '; max-height: ' + sheetH + '; overflow: hidden; box-sizing: border-box; page-break-inside: avoid; }' +
+      '.raport-f4-inner { position: relative; z-index: 2; padding: 5mm 12mm 24mm 12mm; width: 100%; box-sizing: border-box; }' +
+      '.raport-f4-watermark { position: absolute; inset: 0; z-index: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; overflow: hidden; }' +
+      '.raport-f4-watermark img { width: 68%; max-width: 152mm; height: auto; opacity: 0.11; margin-top: 18mm; margin-left: 16mm; display: block; }' +
+      '.raport-f4-footer { position: absolute; bottom: 0; left: 0; right: 0; z-index: 2; width: 100%; margin: 0; padding: 0; }' +
+      '.raport-f4-footer img { width: 100%; height: auto; display: block; }' +
+    '</style></head><body>' + pagesHtml + '</body></html>';
+  if (typeof printHtmlInHiddenIframe === 'function') {
+    printHtmlInHiddenIframe(doc);
+  } else {
+    showToast('Komponen cetak inline belum siap. Gunakan Unduh PDF.', 'warning');
+  }
+}
+
+function printRaSingleBrowser() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  var st = ws.students[RA_STATE.cetakStudentIdx] || ws.students[0];
+  var docType = document.getElementById('raCetakDocType').value || 'both';
+  var pages = buildRaPagesForStudentList([st], docType, true);
+  openRaPrintWindow(pages, 'Rapor - ' + st.namaSiswa, ws.settings && ws.settings.ukuranKertas);
+}
+
+function printRaBulkBrowser() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  var docType = document.getElementById('raCetakDocType').value || 'both';
+  var pages = buildRaPagesForStudentList(ws.students, docType, true);
+  openRaPrintWindow(pages, 'Rapor Kelas ' + ws.kelasInfo.namaKelas, ws.settings && ws.settings.ukuranKertas);
+}
+
+function exportRaSinglePdf() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  var st = ws.students[RA_STATE.cetakStudentIdx] || ws.students[0];
+  var docType = document.getElementById('raCetakDocType').value || 'both';
+  callServer('generateRaporAkademikSinglePDFServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idSiswa: st.idSiswa,
+    docType: docType
+  }, { buttonId: 'btnRaPdfSingle', loadingText: 'Membuat PDF...' }).then(function (res) {
+    if (res && res.status === 'success' && res.base64) {
+      downloadBase64PdfClient(res.base64, res.filename);
+      showToast('PDF rapor siswa berhasil diunduh.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal membuat PDF rapor.', 'error');
+    }
+  });
+}
+
+function exportRaBulkPdf() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.students || ws.students.length === 0) return;
+  var docType = document.getElementById('raCetakDocType').value || 'both';
+  callServer('generateRaporAkademikBulkPDFServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    docType: docType
+  }, { buttonId: 'btnRaPdfBulk', loadingText: 'Membuat PDF...' }).then(function (res) {
+    if (res && res.status === 'success' && res.base64) {
+      downloadBase64PdfClient(res.base64, res.filename);
+      showToast('PDF rapor 1 kelas berhasil diunduh.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal membuat PDF massal.', 'error');
+    }
+  });
+}
+
+// Event delegation aman untuk aksi dinamis
+document.addEventListener('click', function (ev) {
+  var editBtn = ev.target.closest('[data-ra-edit-nilai]');
+  if (editBtn) {
+    var idx = parseInt(editBtn.getAttribute('data-ra-edit-nilai'), 10);
+    if (!isNaN(idx)) openRaEditNilaiModal(idx);
+    return;
+  }
+
+  var rmEk = ev.target.closest('[data-ra-rm-ek]');
+  if (rmEk) {
+    var idxEk = parseInt(rmEk.getAttribute('data-ra-rm-ek'), 10);
+    collectRaEkskulConfigRows();
+    if (RA_STATE.draftEkskulMaster.length <= 1) {
+      showToast('Minimal harus ada 1 ekskul preset.', 'warning');
+      return;
+    }
+    RA_STATE.draftEkskulMaster.splice(idxEk, 1);
+    renderRaEkskulConfigRows();
+    return;
+  }
+
+  var tplBtn = ev.target.closest('[data-ra-pick-tpl]');
+  if (tplBtn) {
+    var tIdx = parseInt(tplBtn.getAttribute('data-ra-pick-tpl'), 10);
+    var ws = RA_STATE.workspace;
+    var stu = (ws && ws.students && ws.students[RA_STATE.pdStudentIdx]) ? ws.students[RA_STATE.pdStudentIdx] : null;
+    var panggilan = raShortName(stu ? stu.namaSiswa : '') || 'siswa';
+    var txt = (RA_CATATAN_TEMPLATES[tIdx] || '').replace(/\{nama\}/g, panggilan);
+    document.getElementById('raPdCatatanGuru').value = txt;
+    closeModal('modalRaCatatanTpl');
+  }
+});
+
+document.addEventListener('input', function (ev) {
+  if (ev.target && ev.target.closest('#raPanelPd')) {
+    if (typeof setModuleDirty === 'function') setModuleDirty('pd', true, saveRaPdCurrentMode, 'Perubahan Pengembangan Diri belum disimpan');
+  }
+});
+
+function exportRaLegerExcel() {
+  var ws = RA_STATE.workspace;
+  if (!ws || typeof downloadExcelWorkbookClient !== 'function') return;
+  var set = ws.settings || APP_STATE.settings || {};
+  var mapels = ws.mapelList || [];
+  var headers = ['No', 'Nama Siswa', 'NIS'].concat(mapels.map(function (m) { return m.namaMapel; })).concat(['Jumlah', 'Rata-rata']);
+  var rows = (ws.students || []).map(function (st, idx) {
+    var nMap = (ws.nilaiAkademikBySiswa && ws.nilaiAkademikBySiswa[st.idSiswa]) ? ws.nilaiAkademikBySiswa[st.idSiswa] : {};
+    var cols = [idx + 1, st.namaSiswa || '', st.nis || ''];
+    var sum = 0;
+    var cnt = 0;
+    mapels.forEach(function (m) {
+      var v = (nMap[m.idMapel] && nMap[m.idMapel].nilaiRaporBulat !== '' && nMap[m.idMapel].nilaiRaporBulat !== undefined) ? Number(nMap[m.idMapel].nilaiRaporBulat) : '';
+      if (v !== '') { sum += v; cnt++; }
+      cols.push(v);
+    });
+    cols.push(cnt > 0 ? sum : '', cnt > 0 ? (Math.round((sum / cnt) * 100) / 100) : '');
+    return cols;
+  });
+  var colWidths = [36, 195, 88].concat(mapels.map(function () { return 68; })).concat([66, 72]);
+  var alignCols = ['center', 'left', 'center'].concat(mapels.map(function () { return 'center'; })).concat(['center', 'center']);
+  downloadExcelWorkbookClient('Leger_Nilai_Kelas_' + ws.kelasInfo.namaKelas, 'LegerNilai', headers, rows, {
+    title: 'LEGER NILAI HASIL BELAJAR SISWA',
+    subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Semester ' + (ws.semester || '-'),
+    schoolName: set.namaSekolah || 'SDIT Robbani',
+    metaRows: [
+      ['Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')', 'Wali Kelas', ws.kelasInfo.namaWaliKelas || '-']
+    ],
+    colWidths: colWidths,
+    textCols: [2],
+    alignCols: alignCols,
+    signatureBlock: {
+      kepsek: set.namaKepalaSekolah || '',
+      nipKepsek: set.nipKepalaSekolah || '',
+      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''),
+      jabatanKanan: 'Wali Kelas ' + ws.kelasInfo.namaKelas,
+      namaKanan: ws.kelasInfo.namaWaliKelas || ''
+    }
+  });
+  showToast('Excel Leger Nilai berhasil diunduh.', 'success');
+}
+
+function printRaLegerBrowser() {
+  var ws = RA_STATE.workspace;
+  var tbl = document.getElementById('raLegerTable');
+  if (!ws || !tbl) return;
+  var set = ws.settings || APP_STATE.settings || {};
+  var showKop = (set.tampilkanKopAnalisis !== false);
+  var logoUrl = (typeof normalizeDriveImageUrl === 'function')
+    ? normalizeDriveImageUrl(set.logoSekolahUrl || set.logoHeaderUrl || '')
+    : (set.logoSekolahUrl || set.logoHeaderUrl || '');
+  var wmUrl = (showKop && set.tampilkanWatermark !== false && set.watermarkRaporUrl)
+    ? ((typeof normalizeDriveImageUrl === 'function') ? normalizeDriveImageUrl(set.watermarkRaporUrl) : set.watermarkRaporUrl)
+    : '';
+  var kopBawahUrl = (showKop && set.tampilkanLogoKopBawah !== false && set.logoKopBawahUrl)
+    ? ((typeof normalizeDriveImageUrl === 'function') ? normalizeDriveImageUrl(set.logoKopBawahUrl) : set.logoKopBawahUrl)
+    : '';
+  var kopHtml = showKop
+    ? '<table style="width:100%;border-collapse:collapse;border-bottom:3px double #004578;margin-bottom:8px;"><tr>' +
+      (logoUrl && set.tampilkanLogoKop !== false ? '<td style="width:66px;vertical-align:middle;padding:0 8px 5px 0;"><img src="' + escapeHtmlClient(logoUrl) + '" style="height:50px;width:auto;object-fit:contain;" referrerpolicy="no-referrer"></td>' : '') +
+      '<td style="text-align:center;vertical-align:middle;padding-bottom:5px;">' +
+        '<div style="font-size:11.5pt;font-weight:bold;color:#004578;text-transform:uppercase;">' + escapeHtmlClient(set.namaSekolah || 'SDIT ROBBANI') + '</div>' +
+        (set.alamatSekolah ? '<div style="font-size:7.8pt;color:#475569;margin-top:2px;">' + escapeHtmlClient(set.alamatSekolah) + '</div>' : '') +
+        '<div style="font-size:10pt;font-weight:bold;color:#0f172a;margin-top:3px;">LEGER NILAI HASIL BELAJAR — KELAS ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + '</div>' +
+      '</td>' +
+      (logoUrl && set.tampilkanLogoKop !== false ? '<td style="width:66px;"></td>' : '') +
+      '</tr></table>'
+    : '<h3 style="margin:0 0 4px 0;text-align:center;color:#004578;">LEGER NILAI HASIL BELAJAR — KELAS ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + '</h3>';
+
+  var metaHtml = '<table style="width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:7px;background:#f8fafc;border:1px solid #cbd5e1;">' +
+    '<tr><td style="padding:3px 7px;width:16%;font-weight:bold;color:#004578;">Kelas / Fase</td><td style="padding:3px 7px;width:34%;">: Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + ' (Fase ' + escapeHtmlClient(ws.kelasInfo.fase || '-') + ')</td>' +
+    '<td style="padding:3px 7px;width:18%;font-weight:bold;color:#004578;">Tahun Pelajaran</td><td style="padding:3px 7px;width:32%;">: ' + escapeHtmlClient(ws.tahunAjaran) + ' (' + escapeHtmlClient(ws.semester) + ')</td></tr>' +
+    '<tr><td style="padding:3px 7px;font-weight:bold;color:#004578;">Wali Kelas</td><td style="padding:3px 7px;">: ' + escapeHtmlClient(ws.kelasInfo.namaWaliKelas || '-') + '</td>' +
+    '<td style="padding:3px 7px;font-weight:bold;color:#004578;">Jumlah Siswa</td><td style="padding:3px 7px;">: ' + (ws.students ? ws.students.length : 0) + ' peserta didik</td></tr></table>';
+  var wmDiv = wmUrl ? '<div style="position:fixed;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;"><img src="' + escapeHtmlClient(wmUrl) + '" style="width:45%;opacity:0.08;" referrerpolicy="no-referrer"></div>' : '';
+  var footerKop = kopBawahUrl ? '<div style="margin-top:10px;text-align:center;"><img src="' + escapeHtmlClient(kopBawahUrl) + '" style="width:100%;max-height:15mm;object-fit:contain;" referrerpolicy="no-referrer"></div>' : '';
+
+  var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Leger Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + '</title>' +
+    '<style>@page{size:330mm 215mm landscape;margin:8mm;}body{font-family:Arial,sans-serif;font-size:8pt;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact;}table{width:100%;border-collapse:collapse;}#raLegerTable th,#raLegerTable td{border:1px solid #64748b;padding:3px 4px;}#raLegerTable th{background:#004578 !important;color:#fff !important;}</style></head><body>' +
+    wmDiv + '<div style="position:relative;z-index:2;">' + kopHtml + metaHtml + tbl.outerHTML +
+    '<table style="width:100%;margin-top:12px;font-size:8.2pt;"><tr>' +
+    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
+    '<td style="width:50%;text-align:center;">' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlClient(set.tanggalRapor || '') + '<br>Wali Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + '<br><br><br><br><b><u>' + escapeHtmlClient(ws.kelasInfo.namaWaliKelas || '') + '</u></b></td></tr></table>' +
+    footerKop + '</div></body></html>';
+  if (typeof printHtmlInHiddenIframe === 'function') printHtmlInHiddenIframe(html);
+  else showToast('Komponen cetak inline belum siap.', 'warning');
+}
+
+function exportRaPdExcel() {
+  var ws = RA_STATE.workspace;
+  if (!ws || typeof downloadExcelWorkbookClient !== 'function') return;
+  var set = ws.settings || APP_STATE.settings || {};
+  var headers = ['No', 'Nama Siswa', 'NIS', 'Nilai ICB', 'Nilai Literasi', 'Ekskul', 'Nilai Ekskul', 'Nilai Pramuka', 'Sikap', 'Disiplin', 'Kebersihan', 'Sakit', 'Izin', 'Alpha', 'TB (cm)', 'BB (kg)', 'Pendengaran', 'Penglihatan', 'Gigi'];
+  var rows = (ws.students || []).map(function (st, idx) {
+    var pd = RA_STATE.draftPdBySiswa[st.idSiswa] || (ws.pdBySiswa && ws.pdBySiswa[st.idSiswa]) || {};
+    return [idx + 1, st.namaSiswa || '', st.nis || '', pd.icbNilai || '', pd.literasiNilai || '', pd.ekskulNama || '', pd.ekskulNilai || '', pd.pramukaNilai || '', pd.sikap || '', pd.kedisiplinan || '', pd.kebersihan || '', pd.sakit || '', pd.izin || '', pd.alpha || '', pd.tinggiBadan || '', pd.beratBadan || '', pd.pendengaran || '', pd.penglihatan || '', pd.gigi || ''];
+  });
+  var colWidths = [34, 185, 86, 62, 68, 105, 65, 68, 52, 55, 65, 45, 45, 45, 55, 55, 78, 78, 68];
+  var alignCols = ['center', 'left', 'center', 'center', 'center', 'left', 'center', 'center', 'center', 'center', 'center', 'center', 'center', 'center', 'center', 'center', 'center', 'center', 'center'];
+  downloadExcelWorkbookClient('Pengembangan_Diri_Kelas_' + ws.kelasInfo.namaKelas, 'PengembanganDiri', headers, rows, {
+    title: 'REKAPITULASI DATA PENGEMBANGAN DIRI & KESEHATAN SISWA',
+    subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Semester ' + (ws.semester || '-'),
+    schoolName: set.namaSekolah || 'SDIT Robbani',
+    metaRows: [
+      ['Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')', 'Wali Kelas', ws.kelasInfo.namaWaliKelas || '-']
+    ],
+    colWidths: colWidths,
+    textCols: [2],
+    alignCols: alignCols,
+    signatureBlock: {
+      kepsek: set.namaKepalaSekolah || '',
+      nipKepsek: set.nipKepalaSekolah || '',
+      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''),
+      jabatanKanan: 'Wali Kelas ' + ws.kelasInfo.namaKelas,
+      namaKanan: ws.kelasInfo.namaWaliKelas || ''
+    }
+  });
+  showToast('Excel Pengembangan Diri berhasil diunduh.', 'success');
+}
+</script>

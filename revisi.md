@@ -1,0 +1,101 @@
+# RENCANA PENGEMBANGAN BERTAHAP: E-RAPOR TERPADU SDIT ROBBANI
+> **Status Tahap 1:** **SELESAI** & tersinkronisasi ke `prd.md` (Revisi 23).
+> **Status Tahap 2:** **SELESAI** & tersinkronisasi ke `prd.md` (Revisi 24) — Modul Guru Mapel & Wali Kelas: **Analisis Butir Soal SAS Custom & Daftar Nilai Rapor**.
+> **Status Tahap 3:** **SELESAI** & tersinkronisasi ke `prd.md` (Revisi 25) — **Rapor Laporan Hasil Belajar & Rapor Pengembangan Diri, Kepribadian, Ketidakhadiran & Kesehatan** (Logo Kop Atas, Watermark, Kop Bawah seragam).
+> **Status Tahap 4:** **SELESAI** & tersinkronisasi ke `prd.md` (Revisi 26) — **Rapor QA 1 (44 Indikator) & QA 2 (2 Grafik Batang Inline SVG)** + penilaian 5 bulanan siap integrasi Laporan Bulanan.
+
+---
+
+## RENCANA IMPLEMENTASI TAHAP 2: ANALISIS BUTIR SOAL SAS CUSTOM & DAFTAR NILAI RAPOR
+
+### A. Hak Akses & Alur Kerja Pengguna
+1. **Guru Mapel:** Bebas memilih `Tahun Ajaran`, `Semester`, `Kelas` (sesuai `kelasAmpu`, atau semua kelas aktif bila tidak dibatasi), dan `Mata Pelajaran` (sesuai `mapelAmpu`). Memiliki akses penuh menyusun struktur soal, input skor butir SAS, mengelola Lingkup Materi (LM), input nilai remedial manual, membuat deskripsi, serta mencetak/mengunduh PDF.
+2. **Wali Kelas:** Terkunci ke kelas binaannya (`idKelas`), bebas memilih Mata Pelajaran apa saja pada kelas tersebut untuk mengisi Analisis Butir Soal SAS dan Daftar Nilai Rapor.
+3. **Admin:** Memiliki akses pantau seluruh kelas & mata pelajaran, melihat rekap nilai & analisis guru, serta mencetak/mengunduh PDF laporan tanpa mengubah kepemilikan data guru.
+
+---
+
+### B. Desain Database Baru Non-Destruktif (`setup.gs`) — Anti-Bengkak Baris & Tanpa Underscore
+Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `COL_*` berbasis indeks 0-based, dan menggunakan `Safe Migration` (tidak menghapus sheet/data lama):
+
+1. **Sheet `KonfigurasiSas`** (1 baris per kombinasi `TahunAjaran + Semester + IDKelas + IDMapel`):
+   - Kolom: `IDConfig`, `TahunAjaran`, `Semester`, `IDKelas`, `IDMapel`, `TanggalUjian`, `KKM`, `NamaGuru`, `StrukturSoalJson`, `LingkupMateriJson`, `UpdatedAt`, `UpdatedBy`.
+2. **Sheet `SkorSas`** (1 baris per siswa per mapel per periode — skor seluruh nomor soal disimpan sebagai JSON ringkas agar ~30 baris/kelas, bukan ratusan/ribuan baris):
+   - Kolom: `IDSkor`, `Timestamp`, `TahunAjaran`, `Semester`, `IDKelas`, `IDMapel`, `IDSiswa`, `SkorButirJson`, `JumlahSkor`, `NilaiAkhirSas`, `StatusTuntas`, `DiisiOleh`.
+3. **Sheet `NilaiAkademik`** (1 baris per siswa per mapel per periode — **Single Source of Truth** untuk Daftar Nilai Guru Mapel sekaligus **Rapor Laporan Hasil Belajar Tahap 3**):
+   - Kolom: `IDNilaiAkad`, `Timestamp`, `TahunAjaran`, `Semester`, `IDKelas`, `IDMapel`, `IDSiswa`, `NilaiLmJson`, `RataLm`, `NilaiSasAsli`, `NilaiSasFinal`, `NilaiRaporAsli`, `NilaiRaporBulat`, `Deskripsi1`, `Deskripsi2`, `DiisiOleh`.
+4. **Strategi Performa (`CacheService` & On-Demand):**
+   - Ketiga sheet dimuat **on-demand** per kunci `(TahunAjaran, Semester, IDKelas, IDMapel)` di `sas.gs` (tidak membebani `getCachedDatabaseSnapshot()` awal) dan di-cache di memori klien (`CLIENT_CACHE.sas`).
+
+---
+
+### C. Fitur Utama Sub-Tab 1 — Analisis Butir Soal SAS (100% Custom oleh Guru)
+1. **Builder Struktur Soal Fleksibel (Mandiri Tanpa Admin):**
+   - Bawaan awal siap pakai mengikuti contoh Excel: `PG` (10 soal, bobot 1), `Isian` (4 soal, bobot 2), `B/S` (3 soal, bobot 2), `Menjodohkan` (2 soal, bobot 4), `Uraian` (1 soal, bobot 5) → total 20 soal, skor maksimal 37.
+   - Guru bebas menambah/menghapus/mengurutkan kelompok jenis soal, mengubah jumlah soal per jenis, mengubah bobot per jenis maupun **override bobot per nomor soal individual**, mengatur `KKM`, `Tanggal Ujian`, dan `Nama Guru`.
+   - Tombol **"Salin Struktur Soal dari Kelas Lain"** agar guru yang mengampu banyak kelas (misal 1A, 1B, 1C) cukup menyusun format soal satu kali.
+2. **Grid Input Skor Cepat Mirip Excel:**
+   - Mendukung skor desimal (misal `1.5`, `0.5`) dengan validasi batas `0 .. bobot`.
+   - Navigasi keyboard cepat: `Enter` turun ke siswa berikutnya, `Tab` geser ke nomor soal berikutnya.
+   - Tombol bantu **Skor Penuh 1 Baris** (untuk siswa yang menjawab benar semua, lalu tinggal kurangi yang salah) dan **Tempel Matriks Skor dari Excel**.
+3. **Kalkulasi Real-Time Akurat (Memperbaiki Bug Rumus Excel `0 / NaN`):**
+   - **Per Siswa:** `Jumlah Skor`, `NA = (Jumlah / SkorMaks) * 100`, `KKM`, `Keterangan` (`Tuntas` / `Belum Tuntas`), dan `Remedial` (`Tidak Remedial` / `Remedial`).
+   - **Per Butir Soal (Akurat di Seluruh Nomor Soal):** `Jumlah Skor`, `Jumlah Siswa × Bobot`, `Tingkat Kesukaran (TK)`, dan `Kriteria TK` (`0.00–0.30 = S [Sukar]`, `0.31–0.70 = SD [Sedang]`, `0.71–1.00 = M [Mudah]`).
+   - **4 Kartu Metrik Grid:** `Rata-rata Kelas`, `Nilai Tertinggi`, `Nilai Terendah`, `Ketuntasan Klasikal (%)`.
+4. **Cetak Browser & Unduh PDF Lembar Analisis Butir Soal SAS (Landscape):**
+   - Tata letak mengikuti format Excel lengkap dengan judul asesmen, kelas, mapel, tabel skor per nomor soal, baris TK & Kriteria, keterangan S/SD/M, serta blok TTD Kepala Sekolah dan Guru Mata Pelajaran.
+
+---
+
+### D. Fitur Utama Sub-Tab 2 — Daftar Nilai Untuk Rapor & Deskripsi Otomatis
+1. **Atur Lingkup Materi (LM) Fleksibel:**
+   - Guru bebas menentukan jumlah kolom Sumatif Lingkup Materi (`LM 1` s.d. `LM 8`) lengkap dengan **judul/uraian materi tiap LM** (misal: `memahami materi rumah`, `memahami materi buah-buahan`, `memahami materi warna`) serta rasio bobot `LM : SAS` (bawaan `50% : 50%` sesuai Excel).
+2. **Tarik Otomatis SAS + Input Manual Nilai Remedial:**
+   - Siswa **Tuntas** (`NA SAS ≥ KKM`) otomatis memakai nilai asli SAS.
+   - Siswa **Remedial** (`NA SAS < KKM`) diberi penanda visual lembut agar guru dapat mengisi **Nilai SAS Setelah Remedial secara manual** (disediakan tombol bantu *"Isi Nilai Remedial Masal"* misal `79` atau `80` untuk mempercepat).
+   - Mapel yang belum memakai Analisis Butir Soal tetap dapat mengisi kolom nilai SAS secara langsung di tabel Daftar Nilai.
+3. **Hitung Otomatis Nilai Rapor (Asli & Bulat):**
+   - Menghitung `Rata-rata LM`, `Nilai Rapor Asli`, dan **`Nilai Rapor Bulat` (`Math.round`)** yang langsung dipakai oleh Rapor Laporan Hasil Belajar pada Tahap 3.
+4. **Generator Otomatis `Deskripsi 1 (Tuntas)` & `Deskripsi 2 (Perlu Penguatan)`:**
+   - Tombol **"Buat Deskripsi Otomatis"** membaca LM dengan nilai tertinggi → `"Ananda menunjukkan penguasaan yang baik dalam [materi LM tertinggi]."` dan LM dengan nilai terendah → `"Ananda perlu penguatan dalam [materi LM terendah]."` (guru tetap bebas menyunting deskripsi per siswa sebelum disimpan).
+5. **Simpan ke `NilaiAkademik` & Cetak/PDF Daftar Nilai Untuk Rapor:**
+   - Data tersimpan langsung siap ditarik ke Rapor Hasil Belajar, disertai fasilitas **Cetak Browser & Unduh PDF Daftar Nilai Untuk Rapor** (lengkap dengan baris `Max`, `Min`, `Rata-rata`, dan TTD Guru Pengajar).
+
+---
+
+### E. Daftar File Baru & Perubahan pada Tahap 2
+1. **File Baru:**
+   - `sas.gs` (API load/save konfigurasi SAS, skor butir, daftar nilai rapor, salin struktur antar kelas, dan PDF Analisis SAS / Daftar Nilai Rapor).
+   - `view_sas.html` (antarmuka filter Tahun/Semester/Kelas/Mapel, 2 sub-tab Analisis SAS & Daftar Nilai Rapor, modal Builder Struktur Soal, modal Atur Lingkup Materi, dan modal Tempel Matriks Skor Excel).
+   - `js_sas.html` (controller frontend, kalkulasi real-time, navigasi keyboard grid, generator deskripsi otomatis, dan preview/cetak browser).
+2. **File Diubah (Surgical Edit):**
+   - `setup.gs`: menambahkan 3 sheet (`KonfigurasiSas`, `SkorSas`, `NilaiAkademik`), konstanta `COL_*`, dan pengecekan `ensureDatabaseReady()`.
+   - `index.html`: menambahkan `include('view_sas')` dan `include('js_sas')` serta mengaktifkan menu `Analisis SAS & Nilai` (menghapus badge `Tahap 2`).
+   - `js_core.html`: routing tab `sas_analisis`, penambahan `CLIENT_CACHE.sas`, dan Safe Preview Mock untuk Analisis SAS & Daftar Nilai Rapor.
+3. **Estimasi Dampak:**
+   - Nol perubahan terhadap alur & cetak **Rapor Outstanding** yang sudah berjalan.
+
+---
+
+> **Seluruh Tahap 1 s.d. Tahap 4 E-Rapor Terpadu SDIT Robbani telah selesai diimplementasikan dan terverifikasi.** Aplikasi siap diuji menyeluruh dan disambungkan dengan project **Integrasi Laporan Bulanan** pada fase berikutnya.
+
+---
+
+## LOG RILIS STANDAR ENGINEERING (`/standar` Poin 1, 2, 3, 6, 7, 8, 9, 11)
+**Tanggal Rilis:** 2026-12-04  
+**Target:** Proyek Google Apps Script (`clasp push --force`, tanpa `clasp deploy`)  
+
+### Ringkasan Perubahan Per Standar
+1. **Poin 1 (Alur Kerja Anti-Regresi):** Audit silang `.gs` dan `.html` memastikan nol duplikasi ID DOM, nol handler inline hilang, dan edit bedah presisi per modul.
+2. **Poin 2 (Audit Responsif 4 Zona Layar):** Penambahan aturan `@media screen` di `css.html` (`.grid select/input/textarea { min-width: 0; max-width: 100%; }`, `white-space: nowrap` untuk badge/tombol tabel, `.filter-label-wrap` `container-type: inline-size` + `clamp()`, dan pengaman `.popover-safe` untuk layar `< 640px`).
+3. **Poin 3 (Optimasi Kecepatan Buka Awal & Anti-FOUC):** Suntikan data publik non-sensitif SSR (`getSsrPublicBootstrapJson()`, `#ssrPublicMeta`, dan `preload` logo/cover + `preconnect` `drive.google.com`) di `Kode.gs` + `index.html`, hidrasi awal instan di `js_core.html`, serta pembaruan versi cache server (`ROS_SH_V3_v`).
+4. **Poin 6 (Pencarian Ternormalisasi, Strip Kontekstual & Toggle Minimalis):** Penambahan `normalizeSearchTextServer` / `matchesNormalizedSearchServer` & `normalizeSearchTextClient` / `matchesNormalizedSearchClient` (tahan apostrof/tanda baca/spasi ganda/kata tak berurutan), tombol hapus cepat (`×`), strip ringkasan kontekstual (`[data-contextual-strip="1"]` + tombol `Reset Filter`) di `view_dashboard.html` dan `view_siswa_wali.html`, serta toggle chevron minimalis `toggleCollapsibleCard()` untuk kartu tabel panjang di Dashboard.
+5. **Poin 7 (Dokumen Resmi PDF & Excel):** Penguatan deteksi otomatis kolom teks (`nis`, `nisn`, `nik`, `hp`, `telp`, `wa`, `induk`, `kode`, angka diawali `0`, angka `>= 5` digit) dan class `.xl-text` dengan `mso-number-format:'\@'` di `downloadExcelWorkbookClient()` agar nol depan dan digit panjang (NIK 16 digit, No HP, NISN, NIS) tidak berubah menjadi notasi ilmiah (`E+`).
+6. **Poin 8 (Pengaman UX & Anti-Race Condition):** Spinner anti-*double-submit* `.btn-spin-xs` di `setButtonLoading()`, token permintaan `createRequestToken()` / `isLatestRequestToken()` dan handler `.catch()` pembersih tabel lama pada `js_dashboard.html`, `js_master.html`, `js_sas.html`, `js_rapor_akademik.html`, `js_qa.html`, `js_pusat_cetak.html`, dan `js_rapor.html`.
+7. **Poin 9 (RBAC, Anti-Leak, Konkurensi & Uji Otomatis):** Penambahan `LockService.getScriptLock()` pada `saveRaporSettings` di `master.gs`, verifikasi 0 kebocoran kredensial di `getSsrPublicBootstrapJson()` dan `getPublicUserList()`, serta lulus **18/18 pemeriksaan** pada skrip verifikasi otomatis `verify.js` (sintaks, skema, RBAC, pencarian, presisi Excel, anggaran CSS `29 KB < 300 KB`).
+8. **Poin 11 (Disiplin Dokumentasi):** Pencatatan rilis di `revisi.md`.
+
+### Daftar File Diubah
+- Backend GAS: `Kode.gs`, `master.gs`, `rapor.gs`
+- Frontend & Tampilan: `index.html`, `css.html`, `view_dashboard.html`, `view_siswa_wali.html`, `js_core.html`, `js_dashboard.html`, `js_master.html`, `js_sas.html`, `js_rapor_akademik.html`, `js_qa.html`, `js_pusat_cetak.html`, `js_rapor.html`
+- Dokumentasi: `revisi.md`

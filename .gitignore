@@ -1,0 +1,10 @@
+.env
+.env.*
+.clasprc.json
+.vercel/
+node_modules/
+scratch/
+*.log
+preview_*.html
+.DS_Store
+Thumbs.db

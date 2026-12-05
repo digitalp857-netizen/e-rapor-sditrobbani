@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>E-Rapor Terpadu — SDIT Robbani</title>
+  <meta name="description" content="Sistem Penilaian, Analisis SAS, Pengembangan Diri, Quality Assurance (QA), dan Outstanding Student Profile SDIT Robbani.">
+  <meta name="theme-color" content="#0077C5">
+
+  <!-- Open Graph & Social Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="E-Rapor Terpadu — SDIT Robbani">
+  <meta property="og:description" content="Sistem Penilaian &amp; Cetak Rapor Terintegrasi SDIT Robbani Banjarbaru.">
+  <meta property="og:url" content="https://e-rapor-sditrobbani.vercel.app">
+  <meta property="og:image" content="https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz=w512">
+
+  <!-- Icons & Manifest -->
+  <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz=w192">
+  <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz=w192">
+  <link rel="manifest" href="/manifest.json?v=1">
+
+  <!-- Resource Hints -->
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #004578;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(135deg, #004578 0%, #0077C5 62%, #8EC63F 140%);
+      color: #ffffff;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #splash.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-card {
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 22px;
+      padding: 26px 32px;
+      max-width: 320px;
+      width: 100%;
+      box-shadow: 0 20px 44px rgba(0, 26, 48, 0.28);
+    }
+    .splash-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 6px;
+      margin: 0 auto 12px auto;
+      display: block;
+    }
+    .splash-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      margin: 0 0 4px 0;
+    }
+    .splash-sub {
+      font-size: 12px;
+      opacity: 0.9;
+      margin: 0 0 16px 0;
+    }
+    .splash-loader {
+      width: 24px;
+      height: 24px;
+      margin: 0 auto;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #8EC63F;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    #appFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #f0f4f8;
+    }
+  </style>
+</head>
+<body>
+  <div id="splash" aria-hidden="true">
+    <div class="splash-card">
+      <img class="splash-logo" src="https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz=w192" alt="Logo SDIT Robbani" referrerpolicy="no-referrer">
+      <h1 class="splash-title">E-Rapor Terpadu</h1>
+      <p class="splash-sub">SDIT Robbani Banjarbaru</p>
+      <div class="splash-loader"></div>
+    </div>
+  </div>
+
+  <iframe
+    id="appFrame"
+    title="E-Rapor Terpadu SDIT Robbani"
+    src="https://script.google.com/macros/s/AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg/exec"
+    allow="clipboard-read; clipboard-write; fullscreen"
+    allowfullscreen>
+  </iframe>
+
+  <script>
+    (function () {
+      var splash = document.getElementById('splash');
+      var frame = document.getElementById('appFrame');
+      function hideSplash() {
+        if (splash) splash.classList.add('is-hidden');
+      }
+      if (frame) {
+        frame.addEventListener('load', hideSplash);
+      }
+      setTimeout(hideSplash, 4500);
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

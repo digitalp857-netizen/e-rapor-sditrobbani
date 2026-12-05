@@ -1,0 +1,110 @@
+<!-- ======================================================================== -->
+<!-- VIEW: PUSAT CETAK PAKET RAPOR SISWA & PRAKIRAAN LAPORAN BULANAN WALAS    -->
+<!-- ======================================================================== -->
+<section id="viewPusatCetak" class="hidden space-y-4 no-print">
+
+  <!-- Bilah Filter Pusat Cetak -->
+  <div class="card-surface p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Pusat Cetak Paket Rapor Siswa</h2>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">5 Dokumen Terpadu (1 PDF)</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-0.5">Periksa kelengkapan 5 laporan rapor per siswa dan unduh gabungan Paket Rapor PDF dalam satu klik.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportPusatCetakExcel()"
+          class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
+          Unduh Excel Kesiapan
+        </button>
+        <button type="button" onclick="loadPusatCetakReadiness(true)"
+          class="px-3.5 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Segarkan Status
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+      <div>
+        <label for="pcFilterTahun" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
+        <select id="pcFilterTahun" onchange="onPusatCetakFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
+      </div>
+      <div>
+        <label for="pcFilterSemester" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester</label>
+        <select id="pcFilterSemester" onchange="onPusatCetakFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="Ganjil">Ganjil</option>
+          <option value="Genap">Genap</option>
+        </select>
+      </div>
+      <div>
+        <label for="pcFilterKelas" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kelas</label>
+        <select id="pcFilterKelas" onchange="onPusatCetakFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
+      </div>
+    </div>
+
+    <!-- Pilihan Dokumen Paket PDF -->
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
+      <span class="font-extrabold text-slate-700">Isi Paket PDF:</span>
+      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+        <input type="checkbox" id="pcChkHasil" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+        <span>1. Hasil Belajar</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+        <input type="checkbox" id="pcChkPd" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+        <span>2. Pengembangan Diri</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+        <input type="checkbox" id="pcChkQa1" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+        <span>3. Rapor QA 1</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+        <input type="checkbox" id="pcChkQa2" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+        <span>4. Rapor QA 2</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+        <input type="checkbox" id="pcChkOut" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+        <span>5. Rapor Outstanding</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Tabel Checklist Kesiapan & Unduh Paket PDF -->
+  <div class="card-surface overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="fluid-table text-left">
+        <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+          <tr>
+            <th class="col-no-cell text-center">No.</th>
+            <th>Nama Siswa</th>
+            <th class="text-center">1. Hasil Belajar</th>
+            <th class="text-center">2. Peng. Diri</th>
+            <th class="text-center">3. QA 1</th>
+            <th class="text-center">4. QA 2</th>
+            <th class="text-center">5. Outstanding</th>
+            <th class="text-center">Unduh Paket PDF</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyPusatCetak" class="divide-y divide-slate-100 bg-white"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Kartu Kesiapan Integrasi Laporan Bulanan Walas -->
+  <div id="pcMonthlyPreviewCard" class="card-surface p-4 bg-sky-50/60 border border-sky-200 space-y-2 text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-robbaniBlue text-white text-[10px] font-extrabold">Siap Integrasi</span>
+        <h3 class="text-sm font-extrabold text-robbaniNavy">Integrasi Data Laporan Bulanan Wali Kelas</h3>
+      </div>
+      <span id="pcMonthlyStatusBadge" class="text-[11px] font-bold text-robbaniBlue">Memuat ringkasan bulan aktif...</span>
+    </div>
+    <p id="pcMonthlyPreviewDesc" class="text-[11px] text-slate-600 leading-relaxed">
+      Data bulanan Quality Assurance (5 bulan aktif) dan rekap ketidakhadiran/S-I-A dari Pengembangan Diri sudah terstruktur per siswa untuk ditarik otomatis ke Laporan Bulanan Wali Kelas saat format laporan bulanan diaktifkan.
+    </p>
+    <div id="pcMonthlyQuickLinks" class="flex flex-wrap gap-2 pt-1">
+      <button type="button" onclick="switchMainTab('rapor_qa')" class="px-3 py-1.5 rounded-lg bg-white border border-sky-200 text-robbaniBlue font-bold cursor-pointer">Lengkapi QA Bulanan</button>
+      <button type="button" onclick="switchMainTab('rapor_akademik')" class="px-3 py-1.5 rounded-lg bg-white border border-sky-200 text-emerald-800 font-bold cursor-pointer">Lengkapi Absensi &amp; PD</button>
+    </div>
+  </div>
+</section>

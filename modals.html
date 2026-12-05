@@ -1,0 +1,703 @@
+<!-- ======================================================================== -->
+<!-- MODALS & TOAST NOTIFICATION KUSTOM (ANTI ALERT/CONFIRM BROWSER)          -->
+<!-- ======================================================================== -->
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer" class="fixed top-4 right-4 z-[9999] space-y-2 max-w-xs w-full pointer-events-none no-print"></div>
+
+<!-- 2. MODAL EDIT CEPAT NIS & NISN -->
+<div id="modalQuickNis" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Edit NIS &amp; NISN Siswa</h3>
+      <button type="button" onclick="closeModal('modalQuickNis')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitQuickNisModal();" class="space-y-3 text-xs">
+      <input type="hidden" id="quickNisSiswaId">
+      <div id="quickNisSiswaName" class="font-extrabold text-robbaniBlue text-sm"></div>
+      <div>
+        <label for="quickNisInput" class="block font-bold text-slate-600 mb-1">No. Induk / NIS</label>
+        <input type="text" id="quickNisInput" inputmode="numeric" placeholder="contoh: 191222" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div>
+        <label for="quickNisnInput" class="block font-bold text-slate-600 mb-1">NISN (10 digit)</label>
+        <input type="text" id="quickNisnInput" inputmode="numeric" placeholder="contoh: 0136505337" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalQuickNis')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveQuickNis" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 3. MODAL KONFIRMASI KUSTOM -->
+<div id="modalConfirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+    <h3 id="confirmTitle" class="text-sm font-extrabold text-slate-900">Konfirmasi</h3>
+    <p id="confirmMessage" class="text-xs text-slate-600 leading-relaxed"></p>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="closeModal('modalConfirm')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Batal</button>
+      <button type="button" id="btnConfirmOk" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. MODAL PILIHAN CETAK / PDF -->
+<div id="modalPrintAction" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 id="printActionTitle" class="text-sm font-extrabold text-slate-900">Pilih Cakupan Cetak</h3>
+      <button type="button" onclick="closeModal('modalPrintAction')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <p id="printActionDesc" class="text-xs text-slate-600">Pilih apakah ingin memproses siswa yang sedang tampil saja, atau seluruh siswa aktif di kelas ini.</p>
+    <div class="space-y-2">
+      <button type="button" id="btnPrintScopeSingle" onclick="executePrintAction('single')"
+        class="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy text-xs font-extrabold text-left cursor-pointer">
+        1. Siswa yang Sedang Ditampilkan Saja
+      </button>
+      <button type="button" id="btnPrintScopeBulk" onclick="executePrintAction('bulk')"
+        class="w-full py-2.5 px-4 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold text-left cursor-pointer">
+        2. Semua Siswa Satu Kelas Sekaligus
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 5. MODAL KELAS (KHUSUS DATA KELAS) -->
+<div id="modalKelas" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 id="modalKelasTitle" class="text-sm font-extrabold text-slate-900">Tambah Kelas</h3>
+      <button type="button" onclick="closeModal('modalKelas')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitKelasForm();" class="space-y-3 text-xs">
+      <input type="hidden" id="formKelasId">
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Nama Kelas (misal: 1A, 2B, 3)</label>
+        <input type="text" id="formKelasNama" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Jenjang (Menentukan Fase Otomatis)</label>
+        <select id="formKelasJenjang" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+          <option value="1">Kelas 1 (Fase A)</option>
+          <option value="2">Kelas 2 (Fase A)</option>
+          <option value="3">Kelas 3 (Fase B)</option>
+          <option value="4">Kelas 4 (Fase B)</option>
+          <option value="5">Kelas 5 (Fase C)</option>
+          <option value="6">Kelas 6 (Fase C)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Status</label>
+        <select id="formKelasStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+          <option value="Aktif">Aktif</option>
+          <option value="Nonaktif">Nonaktif</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalKelas')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveKelas" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Simpan Kelas</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 5B. MODAL WALI KELAS (+ BUAT / PERBARUI AKUN LOGIN) -->
+<div id="modalWaliKelas" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 id="modalWaliTitle" class="text-sm font-extrabold text-slate-900">Tambah / Atur Wali Kelas</h3>
+      <button type="button" onclick="closeModal('modalWaliKelas')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitWaliKelasForm();" class="space-y-3 text-xs">
+      <div>
+        <label for="formWaliKelasId" class="block font-bold text-slate-600 mb-1">Pilih Kelas (dari kelas yang sudah ditambahkan)</label>
+        <select id="formWaliKelasId" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      </div>
+      <div>
+        <label for="formWaliNama" class="block font-bold text-slate-600 mb-1">Nama Wali Kelas (Tampil di Tanda Tangan Rapor &amp; Login)</label>
+        <input type="text" id="formWaliNama" required placeholder="contoh: Multi Muljiah, S.Pd." class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 space-y-2">
+        <label class="flex items-center gap-2 font-bold text-robbaniNavy cursor-pointer select-none">
+          <input type="checkbox" id="formWaliSyncLogin" checked onchange="onToggleWaliSyncLogin()" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+          <span>Sekaligus buat / perbarui akun login Wali Kelas</span>
+        </label>
+        <div id="formWaliPassWrap">
+          <label for="formWaliPass" class="block font-bold text-slate-600 mb-1">Kata Sandi Login <span class="text-slate-400 font-normal">(kosongkan jika pakai sandi lama / bawaan 12345)</span></label>
+          <input type="text" id="formWaliPass" placeholder="contoh: 12345" class="w-full border border-sky-200 rounded-xl px-3 py-2 font-semibold bg-white">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalWaliKelas')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveWaliKelas" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Simpan Wali Kelas</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 6. MODAL SISWA -->
+<div id="modalSiswa" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 id="modalSiswaTitle" class="text-sm font-extrabold text-slate-900">Tambah Siswa</h3>
+      <button type="button" onclick="closeModal('modalSiswa')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitSiswaForm();" class="space-y-3 text-xs">
+      <input type="hidden" id="formSiswaId">
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Nama Peserta Didik</label>
+        <input type="text" id="formSiswaNama" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">No. Induk / NIS</label>
+          <input type="text" id="formSiswaNis" inputmode="numeric" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">NISN</label>
+          <input type="text" id="formSiswaNisn" inputmode="numeric" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Kelas</label>
+          <select id="formSiswaKelas" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Jenis Kelamin</label>
+          <select id="formSiswaJk" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="">- Pilih -</option>
+            <option value="L">L (Laki-laki)</option>
+            <option value="P">P (Perempuan)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Status</label>
+          <select id="formSiswaStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="Aktif">Aktif</option>
+            <option value="Lulus">Lulus</option>
+            <option value="Pindah">Pindah</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Catatan Mutasi <span class="text-slate-400 font-normal">(opsional)</span></label>
+        <input type="text" id="formSiswaMutasi" placeholder="contoh: Pindahan Semester Genap / Lulus TP 2025/2026" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalSiswa')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveSiswa" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Simpan Siswa</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 7. MODAL IMPOR SISWA MASSAL -->
+<div id="modalImportSiswa" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Impor Siswa dari Excel / Copy-Paste</h3>
+      <button type="button" onclick="closeModal('modalImportSiswa')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitImportSiswa();" class="space-y-3 text-xs">
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Kelas Tujuan</label>
+        <select id="importSiswaKelas" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Tempel Data dari Excel (Nama [TAB] NIS [TAB] NISN [TAB] L/P opsional)</label>
+        <textarea id="importSiswaTextarea" rows="7" required placeholder="Abelia Bilqis Avriananda&#9;191222&#9;0136505337&#9;P" class="w-full border border-slate-200 rounded-xl p-3 font-mono text-[11px]"></textarea>
+        <p class="text-[11px] text-slate-500 mt-1">Bisa juga dipisahkan koma (,) atau titik koma (;). Satu baris untuk satu siswa.</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalImportSiswa')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitImportSiswa" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">Impor Sekarang</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 8. MODAL PROGRAM & INDIKATOR (DROPDOWN + TAMBAH BERTAHAP TANPA INPUT URUTAN) -->
+<div id="modalProgram" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 id="modalProgramTitle" class="text-sm font-extrabold text-slate-900">Tambah Program &amp; Indikator</h3>
+      <button type="button" onclick="closeModal('modalProgram')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitProgramForm();" class="space-y-3 text-xs">
+      <input type="hidden" id="formProgramId">
+      <input type="hidden" id="formProgramUsageCount" value="0">
+      <input type="hidden" id="formProgramUrutanHidden" value="1">
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Tahun Ajaran</label>
+          <input type="text" id="formProgramTahun" required class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-bold">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Semester</label>
+          <select id="formProgramSemester" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-bold bg-white">
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Fase</label>
+          <select id="formProgramFase" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-bold bg-white">
+            <option value="A">Fase A</option>
+            <option value="B">Fase B</option>
+            <option value="C">Fase C</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="formProgramNama" class="block font-bold text-slate-600 mb-1">Nama Program Outstanding</label>
+        <div class="flex gap-2">
+          <select id="formProgramNama" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="Muslim Lifestyle Certification">Muslim Lifestyle Certification</option>
+            <option value="The Gift of Giving">The Gift of Giving</option>
+            <option value="My Project">My Project</option>
+            <option value="ARPK">ARPK</option>
+            <option value="Student Led Conference (SLC)">Student Led Conference (SLC)</option>
+            <option value="Uji Publik Al-Qur'an (Public Assessment)">Uji Publik Al-Qur'an (Public Assessment)</option>
+            <option value="Green Impact Project">Green Impact Project</option>
+            <option value="Global Language Environment">Global Language Environment</option>
+          </select>
+          <button type="button" id="btnAddProgramQueue" onclick="addProgramToQueue()" title="Tambahkan program &amp; deskripsi ke urutan daftar"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center gap-1 shrink-0 cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Tambah</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label for="formProgramDeskripsi" class="block font-bold text-slate-600 mb-1">Deskripsi Indikator</label>
+        <textarea id="formProgramDeskripsi" rows="3" placeholder="Jelaskan indikator pencapaian program ini..." class="w-full border border-slate-200 rounded-xl p-2.5"></textarea>
+      </div>
+
+      <!-- Antrean Program yang Dipilih Berurutan (hanya mode Tambah) -->
+      <div id="programQueueWrap" class="hidden space-y-1.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-slate-700">Urutan Program yang Akan Disimpan:</span>
+          <span id="programQueueCount" class="text-[10px] font-bold text-robbaniBlue">0 dipilih</span>
+        </div>
+        <div id="programQueueList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Status</label>
+        <select id="formProgramStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+          <option value="Aktif">Aktif</option>
+          <option value="Nonaktif">Nonaktif</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalProgram')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveProgram" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Simpan Program</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 9. MODAL SALIN PROGRAM DARI PERIODE LAIN -->
+<div id="modalCopyProgram" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Salin Program &amp; Indikator ke Periode Baru</h3>
+      <button type="button" onclick="closeModal('modalCopyProgram')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitCopyProgramForm();" class="space-y-3 text-xs">
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+        <div class="font-extrabold text-slate-700">Dari Sumber:</div>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" id="copySrcTahun" value="2025/2026" required class="border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white">
+          <select id="copySrcSem" class="border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select>
+          <select id="copySrcFase" class="border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white"><option value="A">Fase A</option><option value="B">Fase B</option><option value="C">Fase C</option></select>
+        </div>
+      </div>
+      <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 space-y-2">
+        <div class="font-extrabold text-robbaniNavy">Salin ke Tujuan:</div>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" id="copyDstTahun" value="2025/2026" required class="border border-sky-200 rounded-lg px-2 py-1.5 font-bold bg-white">
+          <select id="copyDstSem" class="border border-sky-200 rounded-lg px-2 py-1.5 font-bold bg-white"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select>
+          <select id="copyDstFase" class="border border-sky-200 rounded-lg px-2 py-1.5 font-bold bg-white"><option value="A">Fase A</option><option value="B">Fase B</option><option value="C">Fase C</option></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalCopyProgram')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitCopyProgram" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Salin Sekarang</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 10. MODAL PENGGUNA -->
+<div id="modalPengguna" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 id="modalPenggunaTitle" class="text-sm font-extrabold text-slate-900">Tambah Pengguna</h3>
+      <button type="button" onclick="closeModal('modalPengguna')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitPenggunaForm();" class="space-y-3 text-xs">
+      <input type="hidden" id="formUserId">
+      <div>
+        <label class="block font-bold text-slate-600 mb-1">Nama Pengguna</label>
+        <input type="text" id="formUserNama" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Peran</label>
+          <select id="formUserPeran" onchange="onFormUserPeranChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="Wali Kelas">Wali Kelas</option>
+            <option value="Guru Mapel">Guru Mapel</option>
+            <option value="Admin">Admin</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Tahun Ajaran</label>
+          <select id="formUserTahunAjaran" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="">Semua Tahun</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Status</label>
+          <select id="formUserStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="Aktif">Aktif</option>
+            <option value="Menunggu">Menunggu Persetujuan</option>
+            <option value="Ditolak">Ditolak</option>
+            <option value="Nonaktif">Nonaktif</option>
+          </select>
+        </div>
+      </div>
+      <div id="formUserKelasWrap">
+        <label class="block font-bold text-slate-600 mb-1">Kelas Binaan (Khusus Wali Kelas)</label>
+        <select id="formUserKelas" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      </div>
+      <div id="formUserGuruMapelWrap" class="hidden space-y-2 p-3 rounded-xl bg-sky-50/70 border border-sky-200">
+        <div class="flex items-center justify-between gap-2">
+          <label class="block font-bold text-robbaniNavy">Mata Pelajaran &amp; Kelas yang Diajar</label>
+          <span id="formUserMapelHint" class="text-[10px] text-slate-500">Pilih mapel lalu rombelnya</span>
+        </div>
+        <div id="formUserPenugasanList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+      <div id="formUserPassWrap">
+        <label class="block font-bold text-slate-600 mb-1">Kata Sandi <span id="formUserPassHint" class="text-slate-400 font-normal">(minimal 4 karakter)</span></label>
+        <div class="relative">
+          <input type="password" id="formUserPass" class="w-full border border-slate-200 rounded-xl pl-3 pr-10 py-2 font-semibold">
+          <button type="button" onclick="togglePasswordField('formUserPass', 'formUserEyeOpen', 'formUserEyeClosed')" title="Tampilkan / Sembunyikan Sandi"
+            class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-700 cursor-pointer">
+            <svg id="formUserEyeOpen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg id="formUserEyeClosed" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+          </button>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalPengguna')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSavePengguna" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Simpan Akun</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 11. MODAL LIHAT / EDIT CATATAN PROSES DARI TABEL REKAP -->
+<div id="modalRekapCatatan" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full p-5 space-y-4 max-h-[90vh] flex flex-col">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 shrink-0">
+      <div>
+        <h3 id="rekapCatatanTitle" class="text-sm font-extrabold text-slate-900">Catatan Proses Siswa</h3>
+        <p id="rekapCatatanSubtitle" class="text-[11px] text-slate-500 mt-0.5">Ringkasan catatan per program Outstanding</p>
+      </div>
+      <button type="button" onclick="closeModal('modalRekapCatatan')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <div id="rekapCatatanBody" class="space-y-3 overflow-y-auto pr-1 text-xs flex-1"></div>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 shrink-0">
+      <button type="button" onclick="closeModal('modalRekapCatatan')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 text-xs cursor-pointer">Tutup</button>
+      <button type="button" id="btnSaveRekapCatatan" onclick="saveRekapCatatanModal()" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold text-xs cursor-pointer">Simpan Catatan</button>
+    </div>
+  </div>
+</div>
+
+<!-- 12. MODAL KONFIRMASI RESET DATA SELEKTIF -->
+<div id="modalResetConfirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-rose-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-sm font-extrabold text-rose-900">Konfirmasi Reset Data Permanen</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Tindakan ini akan menghapus data terpilih di Google Sheets secara permanen dan tidak dapat dibatalkan.</p>
+      </div>
+    </div>
+
+    <div id="resetConfirmSummary" class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-xs text-rose-900 font-semibold leading-relaxed"></div>
+
+    <div class="space-y-1.5 text-xs">
+      <label for="resetConfirmTextInput" class="block font-bold text-slate-700">Ketik kata <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold">RESET</span> untuk melanjutkan:</label>
+      <input type="text" id="resetConfirmTextInput" autocomplete="off" placeholder="Ketik RESET"
+        class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-rose-500">
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+      <button type="button" onclick="closeModal('modalResetConfirm')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">Batal</button>
+      <button type="button" id="btnExecuteResetData" onclick="executeResetDataAction()"
+        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs cursor-pointer">Ya, Hapus Data Terpilih</button>
+    </div>
+  </div>
+</div>
+
+<!-- 13. MODAL PENDAFTARAN AKUN MANDIRI (WALI KELAS / GURU MAPEL) -->
+<div id="modalRegisterAccount" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Daftar Akun Guru Baru</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Akun baru akan aktif setelah disetujui oleh Admin sekolah.</p>
+      </div>
+      <button type="button" onclick="closeModal('modalRegisterAccount')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitRegisterAccountForm();" class="space-y-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="regTahunAjaran" class="block font-bold text-slate-600 mb-1">Tahun Ajaran</label>
+          <select id="regTahunAjaran" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+        </div>
+        <div>
+          <label for="regPeran" class="block font-bold text-slate-600 mb-1">Daftar Sebagai</label>
+          <select id="regPeran" onchange="onRegPeranChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="Wali Kelas">Wali Kelas</option>
+            <option value="Guru Mapel">Guru Mapel</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="regNama" class="block font-bold text-slate-600 mb-1">Nama Lengkap &amp; Gelar</label>
+        <input type="text" id="regNama" required placeholder="contoh: Ustadzah Rahma, S.Pd." class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div id="regKelasWrap">
+        <label for="regKelas" class="block font-bold text-slate-600 mb-1">Pilih Kelas Binaan</label>
+        <select id="regKelas" onchange="onRegKelasChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      </div>
+      <div id="regMapelWrap" class="space-y-2 p-3 rounded-xl bg-sky-50/70 border border-sky-200">
+        <div>
+          <label id="regMapelTitle" class="block font-bold text-robbaniNavy">Mata Pelajaran &amp; Kelas yang Diajar</label>
+          <p id="regMapelSubtitle" class="text-[11px] text-slate-600 mt-0.5">Centang mata pelajaran yang Anda ajarkan lalu pilih rombel kelasnya.</p>
+        </div>
+        <div id="regPenugasanList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="regPass" class="block font-bold text-slate-600 mb-1">Buat Kata Sandi</label>
+          <div class="relative">
+            <input type="password" id="regPass" required minlength="4" placeholder="Min. 4 karakter" class="w-full border border-slate-200 rounded-xl pl-3 pr-10 py-2 font-semibold">
+            <button type="button" onclick="togglePasswordField('regPass', 'regEyeOpen1', 'regEyeClosed1')" title="Tampilkan / Sembunyikan Sandi"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-700 cursor-pointer">
+              <svg id="regEyeOpen1" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg id="regEyeClosed1" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="regPassConfirm" class="block font-bold text-slate-600 mb-1">Ulangi Kata Sandi</label>
+          <div class="relative">
+            <input type="password" id="regPassConfirm" required minlength="4" placeholder="Ketik ulang" class="w-full border border-slate-200 rounded-xl pl-3 pr-10 py-2 font-semibold">
+            <button type="button" onclick="togglePasswordField('regPassConfirm', 'regEyeOpen2', 'regEyeClosed2')" title="Tampilkan / Sembunyikan Sandi"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-700 cursor-pointer">
+              <svg id="regEyeOpen2" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg id="regEyeClosed2" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="regErrorMsg" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modalRegisterAccount')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitRegister" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">Kirim Pendaftaran</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 14. MODAL MASTER MATA PELAJARAN -->
+<div id="modalMapel" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 id="modalMapelTitle" class="text-sm font-extrabold text-slate-900">Tambah Mata Pelajaran</h3>
+      <button type="button" onclick="closeModal('modalMapel')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitMapelForm();" class="space-y-3 text-xs">
+      <input type="hidden" id="formMapelId">
+      <div>
+        <label for="formMapelNama" class="block font-bold text-slate-600 mb-1">Nama Mata Pelajaran</label>
+        <input type="text" id="formMapelNama" required placeholder="contoh: Bahasa Arab" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="formMapelKelompok" class="block font-bold text-slate-600 mb-1">Kelompok Muatan</label>
+          <select id="formMapelKelompok" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="Muatan Nasional">A. Muatan Nasional</option>
+            <option value="Muatan Lokal">B. Muatan Lokal</option>
+          </select>
+        </div>
+        <div>
+          <label for="formMapelUrutan" class="block font-bold text-slate-600 mb-1">Urutan Tampil</label>
+          <input type="number" id="formMapelUrutan" min="1" max="99" value="1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="col-span-2">
+          <label for="formMapelJenjang" class="block font-bold text-slate-600 mb-1">Jenjang Berlaku (pisah koma)</label>
+          <input type="text" id="formMapelJenjang" value="1,2,3,4,5,6" placeholder="1,2,3,4,5,6" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="formMapelKkm" class="block font-bold text-slate-600 mb-1">KKM Bawaan</label>
+          <input type="number" id="formMapelKkm" min="1" max="100" value="80" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+      </div>
+      <div>
+        <label for="formMapelStatus" class="block font-bold text-slate-600 mb-1">Status</label>
+        <select id="formMapelStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+          <option value="Aktif">Aktif</option>
+          <option value="Nonaktif">Nonaktif</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modalMapel')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveMapel" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">Simpan Mapel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 15. MODAL GANTI KATA SANDI MANDIRI (SEMUA PENGGUNA) -->
+<div id="modalChangeOwnPassword" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Ganti Kata Sandi Akun</h3>
+      <button type="button" onclick="closeModal('modalChangeOwnPassword')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitChangeOwnPassword();" class="space-y-3 text-xs">
+      <div>
+        <label for="ownOldPass" class="block font-bold text-slate-600 mb-1">Kata Sandi Lama</label>
+        <input type="password" id="ownOldPass" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+      </div>
+      <div>
+        <label for="ownNewPass" class="block font-bold text-slate-600 mb-1">Kata Sandi Baru (min. 4 karakter)</label>
+        <input type="password" id="ownNewPass" required minlength="4" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+      </div>
+      <div>
+        <label for="ownNewPassConfirm" class="block font-bold text-slate-600 mb-1">Ulangi Kata Sandi Baru</label>
+        <input type="password" id="ownNewPassConfirm" required minlength="4" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalChangeOwnPassword')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveOwnPass" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">Simpan Sandi Baru</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 16. MODAL NAIK KELAS MASSAL SISWA (ADMIN) -->
+<div id="modalNaikKelas" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Naik Kelas Massal (Pergantian Tahun Ajaran)</h3>
+      <button type="button" onclick="closeModal('modalNaikKelas')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitNaikKelasBatch();" class="space-y-3 text-xs">
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed font-medium">
+        Seluruh siswa berstatus <strong>Aktif</strong> akan dinaikkan 1 tingkat pada rombel yang sama (1A &rarr; 2A, 2B &rarr; 3B, dst.). Siswa kelas 6 akan diubah statusnya sesuai pilihan di bawah.
+      </div>
+      <div>
+        <label for="naikKelasSourceId" class="block font-bold text-slate-600 mb-1">Cakupan Kelas</label>
+        <select id="naikKelasSourceId" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+          <option value="ALL">Semua Kelas Aktif (1A s/d 6D)</option>
+        </select>
+      </div>
+      <div>
+        <label for="naikKelasGradMode" class="block font-bold text-slate-600 mb-1">Perlakuan Siswa Kelas 6 (Akhir)</label>
+        <select id="naikKelasGradMode" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+          <option value="lulus">Ubah Status Kelas 6 Menjadi "Lulus"</option>
+          <option value="stay">Biarkan Kelas 6 Tetap Aktif (Jangan Luluskan)</option>
+        </select>
+      </div>
+      <div>
+        <label for="naikKelasCatatan" class="block font-bold text-slate-600 mb-1">Catatan Mutasi (Opsional)</label>
+        <input type="text" id="naikKelasCatatan" placeholder="contoh: Kenaikan Kelas TP 2026/2027" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalNaikKelas')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitNaikKelas" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Proses Naik Kelas</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 17. MODAL ARSIP / NONAKTIFKAN AKUN TAHUN AJARAN LAMA (ADMIN) -->
+<div id="modalArchiveUsers" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Nonaktifkan Akun Guru Tahun Ajaran Lama</h3>
+      <button type="button" onclick="closeModal('modalArchiveUsers')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitArchiveUsersBatch();" class="space-y-3 text-xs">
+      <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-robbaniNavy leading-relaxed font-medium">
+        Menonaktifkan akun Wali Kelas &amp; Guru Mapel pada Tahun Ajaran tertentu agar daftar login tetap rapi saat tahun ajaran baru dimulai. Akun Admin tidak pernah dinonaktifkan.
+      </div>
+      <div>
+        <label for="archiveUsersTahun" class="block font-bold text-slate-600 mb-1">Tahun Ajaran yang Dinonaktifkan</label>
+        <select id="archiveUsersTahun" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      </div>
+      <div>
+        <label for="archiveUsersTargetStatus" class="block font-bold text-slate-600 mb-1">Ubah Status Menjadi</label>
+        <select id="archiveUsersTargetStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+          <option value="Nonaktif">Nonaktif (Sembunyikan dari Login)</option>
+          <option value="Aktif">Aktifkan Kembali</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalArchiveUsers')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitArchiveUsers" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold cursor-pointer">Terapkan</button>
+      </div>
+    </form>
+  </div>
+</div>

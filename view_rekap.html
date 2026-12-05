@@ -1,0 +1,74 @@
+<!-- ======================================================================== -->
+<!-- VIEW 2: REKAP KELENGKAPAN PENILAIAN RAPOR                                -->
+<!-- ======================================================================== -->
+<section id="viewRekap" class="hidden space-y-4 no-print">
+
+  <!-- 4 Kartu Metrik Grid 2 Kolom di HP, 4 Kolom di PC -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="card-surface p-4">
+      <div class="text-[11px] font-bold text-slate-500 uppercase">Total Siswa</div>
+      <div id="rekapCardTotal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
+      <div class="text-[10px] text-slate-400 mt-0.5">Siswa aktif di kelas</div>
+    </div>
+    <div class="card-surface p-4 border-emerald-200 bg-emerald-50/30">
+      <div class="text-[11px] font-bold text-emerald-700 uppercase">Sudah Lengkap</div>
+      <div id="rekapCardLengkap" class="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">0</div>
+      <div class="text-[10px] text-emerald-600 mt-0.5">Semua indikator terisi</div>
+    </div>
+    <div class="card-surface p-4 border-amber-200 bg-amber-50/30">
+      <div class="text-[11px] font-bold text-amber-700 uppercase">Sebagian Terisi</div>
+      <div id="rekapCardSebagian" class="text-2xl font-extrabold text-amber-700 mt-1 tabular-nums">0</div>
+      <div class="text-[10px] text-amber-600 mt-0.5">Masih ada indikator kosong</div>
+    </div>
+    <div class="card-surface p-4 border-rose-200 bg-rose-50/30">
+      <div class="text-[11px] font-bold text-rose-700 uppercase">Belum Diisi</div>
+      <div id="rekapCardKosong" class="text-2xl font-extrabold text-rose-700 mt-1 tabular-nums">0</div>
+      <div class="text-[10px] text-rose-600 mt-0.5">Belum ada level dipilih</div>
+    </div>
+  </div>
+
+  <!-- Filter & Tabel Kelengkapan -->
+  <div class="card-surface overflow-hidden">
+    <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <input type="text" id="rekapSearchInput" placeholder="Cari siswa..."
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); searchRekapBackend();}"
+          class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs bg-white w-full sm:w-52">
+        <select id="rekapFilterStatus" onchange="searchRekapBackend()"
+          class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold bg-white flex-1 sm:flex-none cursor-pointer">
+          <option value="">Semua Status</option>
+          <option value="lengkap">Sudah Lengkap</option>
+          <option value="sebagian">Sebagian Terisi</option>
+          <option value="kosong">Belum Diisi</option>
+        </select>
+        <button type="button" onclick="searchRekapBackend()"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
+          Filter
+        </button>
+        <button type="button" onclick="exportRekapOutstandingExcel()"
+          class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
+          Unduh Excel
+        </button>
+      </div>
+      <div id="rekapHintText" class="text-[11px] text-slate-500 font-medium">Klik tombol Catatan di sebelah kanan untuk melihat atau mengubah catatan proses siswa.</div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="fluid-table text-left">
+        <thead id="theadRekap" class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+        </thead>
+        <tbody id="tbodyRekap" class="divide-y divide-slate-100 bg-white">
+        </tbody>
+      </table>
+    </div>
+
+    <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+      <span id="rekapPageInfo" class="text-slate-600 font-semibold">Halaman 1 dari 1</span>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="changeWorkspacePage(-1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">Sebelumnya</button>
+        <button type="button" onclick="changeWorkspacePage(1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">Berikutnya</button>
+      </div>
+    </div>
+  </div>
+
+</section>

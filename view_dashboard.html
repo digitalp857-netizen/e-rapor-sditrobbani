@@ -1,0 +1,403 @@
+<!-- ======================================================================== -->
+<!-- VIEW: DASHBOARD TERPADU 4 RAPOR (SAS, PD, QA, OUTSTANDING)               -->
+<!-- ======================================================================== -->
+<section id="viewDashboard" class="space-y-4 no-print">
+
+  <!-- Header Filter Konteks Terpadu -->
+  <div class="card-surface p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Dashboard Terpadu SDIT Robbani</h2>
+          <span id="dashRoleBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlue text-[10px] font-extrabold">Terintegrasi 4 Rapor</span>
+        </div>
+        <p id="dashSubtitleInfo" class="text-[11px] text-slate-500 mt-0.5">Ringkasan progres kelengkapan dan capaian seluruh rapor pada periode terpilih.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+        <button type="button" data-dashtab="ringkasan" onclick="switchDashboardSubTab('ringkasan')"
+          class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
+          1. Ringkasan &amp; Kesiapan
+        </button>
+        <button type="button" data-dashtab="akademik" onclick="switchDashboardSubTab('akademik')"
+          class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          2. Akademik &amp; SAS
+        </button>
+        <button type="button" data-dashtab="qa" onclick="switchDashboardSubTab('qa')"
+          class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          3. Quality Assurance
+        </button>
+        <button type="button" id="btnDashTabOutstanding" data-dashtab="outstanding" onclick="switchDashboardSubTab('outstanding')"
+          class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          4. Rapor Outstanding
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+      <div>
+        <label for="dashFilterTahun" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
+        <select id="dashFilterTahun" onchange="onDashboardFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="2025/2026">2025/2026</option>
+          <option value="2026/2027">2026/2027</option>
+          <option value="2027/2028">2027/2028</option>
+          <option value="2028/2029">2028/2029</option>
+        </select>
+      </div>
+      <div>
+        <label for="dashFilterSemester" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester</label>
+        <select id="dashFilterSemester" onchange="onDashboardFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="Ganjil">Ganjil</option>
+          <option value="Genap">Genap</option>
+          <option value="Semua">Semua Semester</option>
+        </select>
+      </div>
+      <div>
+        <label for="dashFilterFase" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Fase</label>
+        <select id="dashFilterFase" onchange="onDashboardFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="">Semua Fase</option>
+          <option value="A">Fase A (1-2)</option>
+          <option value="B">Fase B (3-4)</option>
+          <option value="C">Fase C (5-6)</option>
+        </select>
+      </div>
+      <div>
+        <label for="dashFilterKelas" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kelas</label>
+        <select id="dashFilterKelas" onchange="onDashboardFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="">Semua Kelas</option>
+        </select>
+      </div>
+      <div class="col-span-2 lg:col-span-1 flex items-end">
+        <button type="button" onclick="loadDashboardData(true)"
+          class="w-full px-3 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Segarkan Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 Kartu KPI Lintas Rapor -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <button type="button" onclick="switchDashboardSubTab('akademik')" class="text-left card-surface p-4 hover:border-robbaniBlue/60 transition cursor-pointer">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">1. Akademik &amp; SAS</span>
+        <span class="px-2 py-0.5 rounded-full bg-sky-50 text-robbaniBlue text-[10px] font-bold">Nilai</span>
+      </div>
+      <div id="uniKpiAkademikPct" class="text-2xl font-extrabold text-robbaniBlueDark mt-1.5">0%</div>
+      <div id="uniKpiAkademikSub" class="text-[11px] text-slate-500 mt-0.5">0 / 0 mapel siswa | Rata: 0</div>
+    </button>
+
+    <button type="button" id="cardUniKpiPd" onclick="switchDashboardSubTab('ringkasan')" class="text-left card-surface p-4 hover:border-emerald-400 transition cursor-pointer">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">2. Pengembangan Diri</span>
+        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">ICB/PD</span>
+      </div>
+      <div id="uniKpiPdPct" class="text-2xl font-extrabold text-emerald-700 mt-1.5">0%</div>
+      <div id="uniKpiPdSub" class="text-[11px] text-slate-500 mt-0.5">0 / 0 siswa lengkap</div>
+    </button>
+
+    <button type="button" id="cardUniKpiQa" onclick="switchDashboardSubTab('qa')" class="text-left card-surface p-4 hover:border-lime-500 transition cursor-pointer">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">3. Quality Assurance</span>
+        <span class="px-2 py-0.5 rounded-full bg-lime-50 text-lime-800 text-[10px] font-bold">8 Aspek</span>
+      </div>
+      <div id="uniKpiQaPct" class="text-2xl font-extrabold text-slate-900 mt-1.5">0%</div>
+      <div id="uniKpiQaSub" class="text-[11px] text-slate-500 mt-0.5">0 / 0 siswa | Indeks: 0,00</div>
+    </button>
+
+    <button type="button" id="cardUniKpiOut" onclick="switchDashboardSubTab('outstanding')" class="text-left card-surface p-4 hover:border-amber-400 transition cursor-pointer">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">4. Rapor Outstanding</span>
+        <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">Profil</span>
+      </div>
+      <div id="uniKpiOutPct" class="text-2xl font-extrabold text-amber-700 mt-1.5">0%</div>
+      <div id="uniKpiOutSub" class="text-[11px] text-slate-500 mt-0.5">0 / 0 siswa lengkap</div>
+    </button>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 1: RINGKASAN & KESIAPAN SEMUA RAPOR                            -->
+  <!-- ====================================================================== -->
+  <div id="dashPanelRingkasan" class="space-y-4">
+
+    <!-- Panel Aksi Cepat (Wali Kelas / Admin) -->
+    <div id="dashQuickAccessBar" class="card-surface p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="font-bold text-slate-700">Akses Cepat Modul Rapor:</div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="switchMainTab('sas_analisis')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-robbaniBlue font-bold cursor-pointer">Analisis SAS &amp; Nilai</button>
+        <button type="button" id="btnQuickJumpAkad" onclick="switchMainTab('rapor_akademik')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold cursor-pointer">Rapor Belajar &amp; Diri</button>
+        <button type="button" id="btnQuickJumpQa" onclick="switchMainTab('rapor_qa')" class="px-3 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 text-lime-800 font-bold cursor-pointer">Rapor QA 1 &amp; 2</button>
+        <button type="button" id="btnQuickJumpOut" onclick="switchMainTab('rapor_outstanding')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold cursor-pointer">Rapor Outstanding</button>
+        <button type="button" id="btnQuickJumpCetak" onclick="switchMainTab('pusat_cetak')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold cursor-pointer">Pusat Cetak Paket PDF</button>
+      </div>
+    </div>
+
+    <!-- Tabel Kesiapan 4 Rapor per Kelas -->
+    <div id="dashReadinessCard" class="card-surface overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Matriks Kesiapan 4 Rapor per Kelas</h3>
+          <p class="text-[11px] text-slate-500">Pantau persentase kelengkapan SAS/Nilai Mapel, Pengembangan Diri, QA, dan Outstanding setiap rombel.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportDashboardReadinessExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
+            Unduh Excel Kesiapan
+          </button>
+          <button type="button" aria-label="Lipat atau buka tabel kesiapan" aria-expanded="true" onclick="event.stopPropagation(); toggleCollapsibleCard('dashReadinessBody', this)"
+            class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer">
+            <svg class="w-4 h-4 card-collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+          </button>
+        </div>
+      </div>
+      <div id="dashReadinessBody">
+        <div class="overflow-x-auto">
+          <table class="fluid-table text-left">
+            <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+              <tr>
+                <th>Kelas</th>
+                <th>Wali Kelas</th>
+                <th class="text-center">Siswa</th>
+                <th class="text-center">SAS &amp; Nilai</th>
+                <th class="text-center">Peng. Diri</th>
+                <th class="text-center">QA 1 &amp; 2</th>
+                <th class="text-center">Outstanding</th>
+                <th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDashReadiness" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 2: AKADEMIK & SAS                                              -->
+  <!-- ====================================================================== -->
+  <div id="dashPanelAkademik" class="hidden space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-6 card-surface p-4 flex flex-col">
+        <div class="mb-2">
+          <h3 class="text-sm font-extrabold text-slate-900">Rata-rata Nilai Rapor per Mata Pelajaran</h3>
+          <p class="text-[11px] text-slate-500">Perbandingan capaian nilai bulat akhir antar mata pelajaran.</p>
+        </div>
+        <div class="h-72">
+          <canvas id="dashChartMapel"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 card-surface p-4 flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Ringkasan Progres per Mata Pelajaran</h3>
+            <p class="text-[11px] text-slate-500">Kelengkapan nilai &amp; siswa di bawah KKM.</p>
+          </div>
+          <button type="button" onclick="switchMainTab('sas_analisis')" class="px-3 py-1.5 rounded-xl bg-robbaniBlue text-white text-[11px] font-bold cursor-pointer">Buka Input SAS/Nilai</button>
+        </div>
+        <div id="dashMapelProgressList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Daftar Siswa Perlu Remedial / Penguatan SAS</h3>
+          <p class="text-[11px] text-slate-500">Siswa dengan nilai SAS / Rapor di bawah KKM pada periode ini.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="dashRemedialCountBadge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">0 siswa</span>
+          <button type="button" aria-label="Lipat atau buka tabel remedial" aria-expanded="true" onclick="event.stopPropagation(); toggleCollapsibleCard('dashRemedialBody', this)"
+            class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer">
+            <svg class="w-4 h-4 card-collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+          </button>
+        </div>
+      </div>
+      <div id="dashRemedialBody">
+        <div class="overflow-x-auto">
+          <table class="fluid-table text-left">
+            <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+              <tr>
+                <th>Nama Siswa</th>
+                <th>Kelas</th>
+                <th>Mata Pelajaran</th>
+                <th class="text-center">SAS Asli</th>
+                <th class="text-center">Nilai Rapor</th>
+                <th class="text-center">KKM</th>
+                <th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDashRemedial" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 3: QUALITY ASSURANCE (8 ASPEK)                                 -->
+  <!-- ====================================================================== -->
+  <div id="dashPanelQa" class="hidden space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 card-surface p-4 flex flex-col">
+        <div class="mb-2">
+          <h3 class="text-sm font-extrabold text-slate-900">Capaian Rata-rata 8 Aspek Quality Assurance</h3>
+          <p class="text-[11px] text-slate-500">Skala indeks 0,00 – 2,00 berdasarkan penilaian bulanan QA seluruh indikator.</p>
+        </div>
+        <div class="h-72">
+          <canvas id="dashChartQaAspek"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card-surface p-4 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-slate-900">Rincian 8 Aspek QA</h3>
+          <button type="button" onclick="switchMainTab('rapor_qa')" class="px-3 py-1 rounded-xl bg-robbaniBlue text-white text-[11px] font-bold cursor-pointer">Buka Input QA</button>
+        </div>
+        <div id="dashQaAspekCards" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 4: ANALITIK RAPOR OUTSTANDING (DARI DASHBOARD SEBELUMNYA)      -->
+  <!-- ====================================================================== -->
+  <div id="dashPanelOutstanding" class="hidden space-y-4">
+
+    <div class="card-surface p-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+        <div>
+          <label for="dashFilterProgram" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Program Outstanding</label>
+          <select id="dashFilterProgram" onchange="onDashboardFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+            <option value="">Semua Program</option>
+          </select>
+        </div>
+        <div>
+          <label for="dashFilterLevel" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filter Level</label>
+          <select id="dashFilterLevel" onchange="onDashboardFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+            <option value="">Semua Level</option>
+            <option value="4">4. Sangat Berkembang</option>
+            <option value="3">3. Berkembang Sesuai Harapan</option>
+            <option value="2">2. Sudah Berkembang</option>
+            <option value="1">1. Mulai Berkembang</option>
+            <option value="kosong">Belum Dinilai</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label for="dashSearchInput" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Cari Nama / NIS / NISN</label>
+          <div class="flex gap-2">
+            <div class="relative flex-1 min-w-0">
+              <input type="text" id="dashSearchInput" placeholder="Ketik nama siswa lalu Enter..."
+                oninput="onDashSearchInput()"
+                onkeydown="if(event.key==='Enter'){event.preventDefault(); onDashboardFilterChange();}"
+                class="w-full border border-slate-200 rounded-xl pl-3 pr-8 py-2 bg-white text-slate-800">
+              <button type="button" id="btnClearDashSearch" onclick="clearDashSearchInput()" title="Hapus kata pencarian"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-extrabold leading-none cursor-pointer">&times;</button>
+            </div>
+            <button type="button" onclick="onDashboardFilterChange()" class="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold shrink-0 cursor-pointer">Cari</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Kartu KPI Outstanding -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="card-surface p-4">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Kelengkapan Pengisian</span>
+        <div id="dashKpiLengkap" class="text-2xl font-extrabold text-slate-900 mt-1.5">0%</div>
+        <div id="dashKpiLengkapSub" class="text-[11px] text-slate-500 mt-0.5">0 dari 0 siswa lengkap</div>
+      </div>
+      <div class="card-surface p-4">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Tuntas (Level 3 &amp; 4)</span>
+        <div id="dashKpiTuntas" class="text-2xl font-extrabold text-emerald-700 mt-1.5">0%</div>
+        <div id="dashKpiTuntasSub" class="text-[11px] text-slate-500 mt-0.5">0 indikator capaian tinggi</div>
+      </div>
+      <div class="card-surface p-4">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Perlu Pendampingan</span>
+        <div id="dashKpiPendampingan" class="text-2xl font-extrabold text-red-700 mt-1.5">0</div>
+        <div id="dashKpiPendampinganInfo" class="text-[11px] text-rose-700 mt-0.5">Capaian Level 1</div>
+      </div>
+      <div class="card-surface p-4">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Rata-rata Level Kelas</span>
+        <div id="dashKpiRataLevel" class="text-2xl font-extrabold text-robbaniBlue mt-1.5">0.0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Skala 1.0 – 4.0</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 card-surface p-4 flex flex-col">
+        <h3 class="text-sm font-extrabold text-slate-900">Sebaran Level Capaian</h3>
+        <p class="text-[11px] text-slate-500 mb-3">Distribusi jumlah &amp; persentase penilaian per level.</p>
+        <div class="h-56 flex items-center justify-center">
+          <canvas id="dashChartLevel"></canvas>
+        </div>
+        <div id="dashLevelLegendGrid" class="grid grid-cols-2 gap-1.5 mt-3 text-[11px]"></div>
+      </div>
+
+      <div class="lg:col-span-7 card-surface p-4 flex flex-col">
+        <h3 class="text-sm font-extrabold text-slate-900">Capaian per Program Outstanding</h3>
+        <p class="text-[11px] text-slate-500 mb-3">Perbandingan level capaian di setiap program unggulan.</p>
+        <div class="flex-1 min-h-[260px]">
+          <canvas id="dashChartProgram"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-6 card-surface p-4">
+        <h3 class="text-sm font-extrabold text-slate-900">Perbandingan Kelengkapan per Kelas</h3>
+        <p class="text-[11px] text-slate-500 mb-3">Urutan kesiapan kelas berdasarkan persentase pengisian.</p>
+        <div id="dashKelasCompareList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="lg:col-span-6 card-surface p-4">
+        <h3 class="text-sm font-extrabold text-slate-900">Daftar Siswa Perlu Pendampingan</h3>
+        <p class="text-[11px] text-slate-500 mb-3">Siswa dengan capaian Level 1 (Mulai Berkembang).</p>
+        <div id="dashAttentionList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Rincian Capaian Siswa (Outstanding)</h3>
+          <p class="text-[11px] text-slate-500">Ringkasan badge capaian per siswa.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="dashTableCountBadge" class="px-2.5 py-1 rounded-full bg-sky-50 text-robbaniBlue text-xs font-extrabold">0 siswa</span>
+          <button type="button" aria-label="Lipat atau buka rincian capaian siswa" aria-expanded="true" onclick="event.stopPropagation(); toggleCollapsibleCard('dashStudentsBody', this)"
+            class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer">
+            <svg class="w-4 h-4 card-collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+          </button>
+        </div>
+      </div>
+      <div id="dashStudentsBody">
+        <div id="dashContextualStrip" data-contextual-strip="1" class="hidden px-4 py-2 bg-sky-50/90 border-b border-sky-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="dashContextualStripText" class="font-semibold text-robbaniNavy"></span>
+          <button type="button" onclick="resetDashboardLocalFilters()" class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 text-robbaniBlue font-bold text-[11px] cursor-pointer">Reset Filter</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="fluid-table text-left">
+            <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+              <tr>
+                <th class="col-no-cell text-center">No.</th>
+                <th>Nama Siswa</th>
+                <th>Kelas</th>
+                <th class="text-center">Terisi</th>
+                <th>Rincian Program &amp; Level</th>
+                <th id="dashThAksi" class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDashStudents" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+        <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+          <span id="dashPageInfo" class="text-slate-600 font-semibold">Halaman 1 dari 1</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="changeDashboardPage(-1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold cursor-pointer">Sebelumnya</button>
+            <button type="button" onclick="changeDashboardPage(1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold cursor-pointer">Berikutnya</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

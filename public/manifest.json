@@ -1,0 +1,24 @@
+{
+  "name": "E-Rapor Terpadu SDIT Robbani",
+  "short_name": "E-Rapor Robbani",
+  "description": "Sistem Penilaian, Analisis SAS, Quality Assurance, dan Cetak E-Rapor Terpadu SDIT Robbani.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#004578",
+  "theme_color": "#0077C5",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz=w192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz=w512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

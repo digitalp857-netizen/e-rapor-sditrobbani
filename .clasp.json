@@ -1,0 +1,19 @@
+{
+  "scriptId": "1bPmMF6STWQstziX7jgNgxlrEYEry4VIN1X37n7b9OFEQIxhRgLCA68Ez",
+  "rootDir": ".",
+  "scriptExtensions": [
+    ".js",
+    ".gs"
+  ],
+  "htmlExtensions": [
+    ".html"
+  ],
+  "jsonExtensions": [
+    ".json"
+  ],
+  "filePushOrder": [
+    "setup.gs",
+    "Kode.gs"
+  ],
+  "skipSubdirectories": false
+}

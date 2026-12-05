@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>E-Rapor Terpadu - SDIT Robbani</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://drive.google.com" crossorigin>
+  <? if (typeof ssrPreloadLogoUrl !== 'undefined' && ssrPreloadLogoUrl) { ?><link rel="preload" as="image" href="<?= ssrPreloadLogoUrl ?>" fetchpriority="high"><? } ?>
+  <? if (typeof ssrPreloadCoverUrl !== 'undefined' && ssrPreloadCoverUrl) { ?><link rel="preload" as="image" href="<?= ssrPreloadCoverUrl ?>" fetchpriority="high"><? } ?>
+  <meta id="ssrPublicMeta" name="ssr-public" content="<?= (typeof ssrPublicBootstrapJson !== 'undefined' ? ssrPublicBootstrapJson : '') ?>">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,400;0,600;0,700;1,400;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    window._tailwindConfigObj = {
+      theme: {
+        extend: {
+          colors: {
+            robbaniBlue: '#0077C5',
+            robbaniBlueDark: '#005a96',
+            robbaniNavy: '#004578',
+            robbaniGreen: '#8EC63F',
+            robbaniGreenDark: '#72a32f'
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+    window.tailwind = { config: window._tailwindConfigObj };
+    window._tailwindRetryCount = 0;
+    window._applyTailwindConfigSafe = function () {
+      if (typeof tailwind !== 'undefined') {
+        tailwind.config = window._tailwindConfigObj;
+      }
+    };
+    window._loadTailwindFallback = function () {
+      if (window._tailwindRetryCount >= 1) return;
+      window._tailwindRetryCount++;
+      var s = document.createElement('script');
+      s.src = 'https://cdn.tailwindcss.com?v=' + Date.now();
+      s.onload = window._applyTailwindConfigSafe;
+      document.head.appendChild(s);
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com" onload="window._applyTailwindConfigSafe()" onerror="window._loadTailwindFallback()"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <?!= include('css'); ?>
+</head>
+
+<body class="bg-slate-100 text-slate-900 antialiased min-h-screen">
+
+  <!-- Preloader Anti-FOUC -->
+  <div id="appPreloader" style="position:fixed;inset:0;z-index:9999;background:#f1f5f9;display:flex;align-items:center;justify-content:center;transition:opacity 0.3s ease,visibility 0.3s ease;">
+    <div style="background:#ffffff;padding:24px 32px;border-radius:20px;border:1px solid #e2e8f0;box-shadow:0 12px 32px rgba(15,23,42,0.08);text-align:center;max-width:300px;width:90%;">
+      <div style="width:44px;height:44px;margin:0 auto 12px auto;border-radius:12px;background:#005a96;display:flex;align-items:center;justify-content:center;color:#ffffff;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+      </div>
+      <div style="font-weight:800;font-size:14px;color:#0f172a;">E-Rapor Terpadu</div>
+      <div style="font-size:11px;color:#64748b;margin-top:2px;margin-bottom:14px;">SDIT Robbani</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;font-weight:700;color:#0077C5;">
+        <div class="spin-loader" style="width:15px;height:15px;border:2px solid #0077C5;border-top-color:transparent;border-radius:50%;"></div>
+        <span>Memuat aplikasi...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Halaman Awal Login Full Split-Screen (Tampil Sebelum Login) -->
+  <section id="loginGateSection" class="no-print overflow-x-hidden">
+    <div class="relative min-h-[100dvh] lg:h-screen w-full bg-white overflow-x-hidden lg:overflow-hidden flex flex-col lg:block">
+    <!-- Lapisan Cover Desktop Full-Bleed Bersih (z-0 agar selalu di belakang form login z-10) -->
+    <div class="hidden lg:block absolute inset-0 z-0 pointer-events-none">
+      <div class="relative w-full h-full bg-gradient-to-br from-sky-400 via-[#0077C5] to-[#004578] overflow-hidden">
+        <img id="loginCoverImg" src="" alt="Cover Sekolah"
+          class="hidden absolute inset-0 w-full h-full object-cover object-left" fetchpriority="high" decoding="async" referrerpolicy="no-referrer"
+          onerror="handleLoginCoverError(this, 'loginCoverFallback', 1600);">
+        <div id="loginCoverFallback" class="relative z-10 h-full w-8/12 flex flex-col items-center justify-center p-12 text-white text-center overflow-hidden">
+          <!-- Pola Latar Tematik Palet Logo Robbani -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-20" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <pattern id="robbaniGeo" width="48" height="48" patternUnits="userSpaceOnUse">
+                <path d="M24 0 L48 24 L24 48 L0 24 Z" fill="none" stroke="#ffffff" stroke-width="0.8"></path>
+                <circle cx="24" cy="24" r="3" fill="#8EC63F" fill-opacity="0.5"></circle>
+              </pattern>
+            </defs>
+            <rect width="800" height="600" fill="url(#robbaniGeo)"></rect>
+            <path d="M0,460 C180,390 360,520 560,430 C670,380 740,410 800,450 L800,600 L0,600 Z" fill="#004578" fill-opacity="0.55"></path>
+            <path d="M0,505 C210,450 410,565 620,485 C700,455 755,470 800,495 L800,600 L0,600 Z" fill="#8EC63F" fill-opacity="0.45"></path>
+          </svg>
+          <div class="relative z-10 flex flex-col items-center max-w-lg">
+            <div id="loginBrandSchool" class="text-xs font-extrabold tracking-widest uppercase text-lime-200 mb-2">SDIT ROBBANI BANJARBARU</div>
+            <div id="loginBrandTitle" class="text-5xl font-extrabold tracking-tight drop-shadow-sm">E-RAPOR TERPADU</div>
+            <div id="loginBrandBadge" class="mt-2.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#004578] via-[#0077C5] to-[#8EC63F] border border-white/25 text-xs font-extrabold tracking-wider shadow-md uppercase">
+              SISTEM PENILAIAN &amp; RAPOR TERINTEGRASI
+            </div>
+            <p id="loginBrandSub" class="text-xs text-sky-50/95 mt-4 leading-relaxed">
+              Satu pintu untuk Analisis SAS, Daftar Nilai, Rapor Hasil Belajar, Pengembangan Diri, Quality Assurance (QA), dan Outstanding Student Profile.
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-6 w-full text-[11px] font-bold">
+              <div class="px-2.5 py-2 rounded-xl bg-white/15 backdrop-blur-xs border border-white/25 text-white">Analisis SAS</div>
+              <div class="px-2.5 py-2 rounded-xl bg-white/15 backdrop-blur-xs border border-white/25 text-white">Belajar &amp; Diri</div>
+              <div class="px-2.5 py-2 rounded-xl bg-white/15 backdrop-blur-xs border border-white/25 text-lime-200">Quality Assurance</div>
+              <div class="px-2.5 py-2 rounded-xl bg-white/15 backdrop-blur-xs border border-white/25 text-lime-200">Outstanding</div>
+            </div>
+          </div>
+        </div>
+        <!-- Transisi halus tipis di sisi kanan agar latar kaca tetap menampakkan gedung & bendera -->
+        <div id="loginCoverFadeDesktop" class="absolute inset-0 z-20"
+          style="background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 48%, rgba(255,255,255,0.26) 62%, rgba(255,255,255,0.44) 76%, rgba(255,255,255,0.52) 100%);"></div>
+      </div>
+    </div>
+
+    <!-- Banner Cover Mobile & Tablet Portrait (< lg) Rasio 16:9 utuh + Fade Bawah ke Putih -->
+    <div class="lg:hidden relative w-full aspect-video max-h-[38vh] sm:max-h-[42vh] bg-gradient-to-br from-sky-400 via-[#0077C5] to-[#004578] overflow-hidden shrink-0">
+      <img id="loginCoverImgMob" src="" alt="Cover Sekolah"
+        class="hidden w-full h-full object-cover object-center" fetchpriority="high" decoding="async" referrerpolicy="no-referrer"
+        onerror="handleLoginCoverError(this, 'loginCoverFallbackMob', 800);">
+      <div id="loginCoverFallbackMob" class="relative h-full w-full flex flex-col items-center justify-center p-6 text-white text-center overflow-hidden">
+        <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-25" viewBox="0 0 400 220" preserveAspectRatio="none">
+          <path d="M0,165 C100,130 220,195 400,145 L400,220 L0,220 Z" fill="#004578" fill-opacity="0.6"></path>
+          <path d="M0,185 C130,155 250,205 400,170 L400,220 L0,220 Z" fill="#8EC63F" fill-opacity="0.55"></path>
+        </svg>
+        <div class="relative z-10">
+          <div id="loginBrandSchoolMob" class="text-[11px] font-extrabold tracking-widest uppercase text-lime-200 mb-1">SDIT ROBBANI BANJARBARU</div>
+          <div id="loginBrandTitleMob" class="text-2xl sm:text-3xl font-extrabold tracking-tight">E-RAPOR TERPADU</div>
+          <div id="loginBrandBadgeMob" class="mt-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#004578] to-[#8EC63F] border border-white/20 text-[10px] font-extrabold tracking-wide shadow uppercase">
+            SISTEM PENILAIAN &amp; RAPOR TERINTEGRASI
+          </div>
+        </div>
+      </div>
+      <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
+    </div>
+
+    <!-- Grid Foreground: Spacer Kiri (8 Kolom) + Form Masuk Kanan (4 Kolom) -->
+    <div class="relative z-10 w-full flex-1 lg:h-full grid grid-cols-1 lg:grid-cols-12">
+      <div class="hidden lg:block lg:col-span-8"></div>
+
+      <!-- Kolom Kanan: Form Masuk dalam Kotak Efek Kaca -->
+      <div class="lg:col-span-4 relative flex flex-col justify-center bg-white lg:bg-transparent px-5 py-6 sm:px-8 lg:px-8 overflow-hidden">
+        <div class="w-full max-w-sm md:max-w-md lg:max-w-sm mx-auto relative z-10 space-y-5 md:bg-slate-50/70 lg:bg-white/60 lg:backdrop-blur-md border border-transparent md:border-slate-200/80 lg:border-white/80 rounded-3xl md:shadow-lg lg:shadow-xl md:p-7 lg:p-6">
+          <div class="flex flex-col items-center text-center space-y-2">
+            <h2 class="text-2xl font-extrabold text-slate-900">Selamat Datang</h2>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Silakan masuk untuk mengakses informasi rapor siswa.
+            </p>
+          </div>
+
+        <form onsubmit="event.preventDefault(); submitLoginForm();" class="space-y-3.5 text-xs">
+          <div>
+            <label for="loginFilterTahun" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Filter Tahun Ajaran</label>
+            <select id="loginFilterTahun" onchange="onLoginFilterTahunChange()"
+              class="w-full border border-slate-200/90 rounded-xl px-3 py-2 font-bold bg-white/95 focus:bg-white focus:border-robbaniBlue focus:outline-none text-slate-800 shadow-xs cursor-pointer">
+              <option value="2025/2026">2025/2026</option>
+              <option value="">Semua Tahun Ajaran</option>
+            </select>
+          </div>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <select id="loginSelUser" onchange="onLoginUserChange()" required
+              class="w-full border border-slate-200/90 rounded-xl pl-10 pr-3 py-2.5 font-bold bg-white/95 focus:bg-white focus:border-robbaniBlue focus:outline-none text-slate-800 shadow-xs cursor-pointer"></select>
+          </div>
+
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </span>
+            <input type="password" id="loginPassword" required placeholder="Password"
+              class="w-full border border-slate-200/90 rounded-xl pl-10 pr-10 py-2.5 font-semibold bg-white/95 focus:bg-white focus:border-robbaniBlue focus:outline-none text-slate-900 shadow-xs">
+            <button type="button" id="btnToggleLoginPass" onclick="toggleLoginPasswordVisibility()" title="Tampilkan / Sembunyikan Sandi"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-700 cursor-pointer">
+              <svg id="loginEyeOpen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="loginEyeClosed" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+
+          <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="loginRememberMe" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>Ingat sandi di browser ini</span>
+          </label>
+
+          <div id="loginErrorMsg" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold"></div>
+
+          <button type="submit" id="btnSubmitLogin"
+            class="w-full py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            <span>Login</span>
+          </button>
+
+          <button type="button" id="btnOpenRegisterModal" onclick="openRegisterAccountModal()"
+            class="w-full py-2 rounded-xl bg-sky-50/90 hover:bg-sky-100 border border-sky-200 text-robbaniNavy text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0 text-robbaniBlue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="8.5" cy="7" r="4"></circle>
+              <line x1="20" y1="8" x2="20" y2="14"></line>
+              <line x1="23" y1="11" x2="17" y2="11"></line>
+            </svg>
+            <span>Belum punya akun? Daftar Wali Kelas / Guru Mapel</span>
+          </button>
+        </form>
+
+        <div class="pt-4 text-center space-y-0.5 select-none">
+          <div id="loginFooterCopy" class="text-[11px] font-medium text-slate-500/85">&copy; 2026 E-Rapor Terpadu &mdash; SDIT Robbani</div>
+          <div class="text-[10px] font-normal text-slate-500/80">Developed by Muhammad Azmal Mushaffa, S.Pd., M.M.</div>
+        </div>
+      </div>
+
+      <!-- Aksen Gelombang Kanan Bawah -->
+      <div class="pointer-events-none absolute bottom-0 right-0 w-44 h-16 overflow-hidden">
+        <svg viewBox="0 0 200 72" preserveAspectRatio="none" class="w-full h-full">
+          <path d="M25,72 C85,48 135,28 200,0 L200,72 Z" fill="#0077C5"></path>
+          <path d="M60,72 C110,55 155,40 200,20 L200,40 C155,54 115,64 80,72 Z" fill="#8EC63F"></path>
+        </svg>
+      </div>
+    </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- Shell Utama -->
+  <div id="appShell" class="hidden min-h-screen max-w-full overflow-x-clip flex flex-col md:flex-row">
+
+    <!-- Backdrop Sidebar Mobile (< 768px) -->
+    <div id="mobileSidebarBackdrop" onclick="closeMobileSidebar()"
+      class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs md:hidden no-print"></div>
+
+    <!-- Sidebar Kiri (Slide-Out Penuh di HP, Sticky Collapsible di Tablet/Laptop) -->
+    <aside id="appSidebar" class="fixed inset-y-2 left-2 z-50 w-64 flex flex-col rounded-2xl -translate-x-[120%] md:translate-x-0 md:sticky md:inset-auto md:top-3 md:h-[calc(100vh-1.5rem)] md:m-3 text-white shadow-xl shrink-0 no-print">
+      <div class="sidebar-brand-box p-4 border-b border-white/15 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 overflow-hidden p-1">
+          <img id="sidebarAppLogo" src="" alt="Logo Sidebar" class="w-full h-full object-contain hidden" referrerpolicy="no-referrer"
+            onerror="this.classList.add('hidden'); document.getElementById('sidebarDefaultIcon').classList.remove('hidden');">
+          <svg id="sidebarDefaultIcon" class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="m9 15 2 2 4-4"></path>
+          </svg>
+        </div>
+        <div class="sidebar-brand-text min-w-0 flex-1">
+          <div class="text-sm font-extrabold tracking-tight truncate">E-Rapor Terpadu</div>
+          <div id="sidebarSchoolName" class="text-[11px] text-lime-200 font-bold truncate">SDIT Robbani</div>
+        </div>
+        <button type="button" onclick="closeMobileSidebar()" title="Tutup Menu"
+          class="md:hidden p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white shrink-0 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Kartu Profil Sesi -->
+      <div class="sidebar-auth-card px-4 pt-3">
+        <div class="bg-white/15 border border-white/20 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div id="sidebarUserName" class="text-xs font-bold text-white truncate">Belum Login</div>
+              <div id="sidebarUserRole" class="text-[10px] text-sky-100 font-medium truncate">Silakan masuk akun</div>
+            </div>
+            <button type="button" id="btnSidebarAuth" onclick="handleAuthToggle()"
+              class="px-2.5 py-1 rounded-lg bg-robbaniGreen text-slate-900 hover:bg-lime-300 text-[11px] font-extrabold shrink-0 cursor-pointer">
+              Masuk
+            </button>
+          </div>
+          <button type="button" id="btnSidebarChangePass" onclick="openChangeOwnPasswordModal()"
+            class="hidden w-full py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-sky-100 cursor-pointer">
+            Ganti Kata Sandi
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu Navigasi Utama -->
+      <nav id="desktopNavMenu" class="p-3 space-y-1 flex-1 overflow-y-auto text-xs font-semibold">
+        <button type="button" id="btnSidebarCollapsedAuth" onclick="handleAuthToggle()" title="Masuk / Keluar Akun"
+          class="sidebar-collapsed-only-auth hidden w-full flex items-center justify-center px-3.5 py-2.5 rounded-xl text-lime-200 hover:bg-white/10 hover:text-white cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+
+        <button type="button" data-nav="dashboard" onclick="switchMainTab('dashboard')" title="Dashboard"
+          class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/20 text-white font-bold cursor-pointer">
+          <svg class="w-4 h-4 shrink-0 text-lime-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+            <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+            <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+          </svg>
+          <span class="nav-label-txt truncate">Dashboard</span>
+        </button>
+
+        <button type="button" id="navDesktopSiswaWali" data-nav="siswa_wali" onclick="switchMainTab('siswa_wali')" title="Siswa Kelas Saya"
+          class="hidden nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <svg class="w-4 h-4 shrink-0 text-lime-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span class="nav-label-txt truncate">Siswa Kelas Saya</span>
+        </button>
+
+        <div id="sidebarGroupOutstanding" class="pt-2.5 mt-2 border-t border-white/15 space-y-1">
+          <div class="sidebar-admin-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Rapor &amp; Penilaian</div>
+
+          <button type="button" id="navDesktopSas" data-nav="sas_analisis" onclick="switchMainTab('sas_analisis')" title="Analisis SAS &amp; Nilai"
+            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <svg class="w-4 h-4 shrink-0 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span class="nav-label-txt truncate">Analisis SAS &amp; Nilai</span>
+          </button>
+
+          <button type="button" id="navDesktopRaporAkademik" data-nav="rapor_akademik" onclick="switchMainTab('rapor_akademik')" title="Rapor Hasil Belajar &amp; Diri"
+            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <svg class="w-4 h-4 shrink-0 text-emerald-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            <span class="nav-label-txt truncate">Rapor Belajar &amp; Diri</span>
+          </button>
+
+          <button type="button" id="navDesktopRaporQa" data-nav="rapor_qa" onclick="switchMainTab('rapor_qa')" title="Rapor QA 1 &amp; QA 2"
+            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <svg class="w-4 h-4 shrink-0 text-lime-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <span class="nav-label-txt truncate">Rapor QA 1 &amp; QA 2</span>
+          </button>
+
+          <button type="button" id="navDesktopOutstanding" data-nav="rapor_outstanding" onclick="switchMainTab('rapor_outstanding')" title="Rapor Outstanding (Input, Rekap, Cetak)"
+            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <svg class="w-4 h-4 shrink-0 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span class="nav-label-txt truncate">Rapor Outstanding</span>
+          </button>
+
+          <button type="button" id="navDesktopPusatCetak" data-nav="pusat_cetak" onclick="switchMainTab('pusat_cetak')" title="Pusat Cetak Paket Rapor"
+            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <svg class="w-4 h-4 shrink-0 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="nav-label-txt truncate">Pusat Cetak Rapor</span>
+          </button>
+
+          <button type="button" id="navDesktopLaporanBulanan" data-nav="laporan_bulanan" onclick="switchMainTab('laporan_bulanan')" title="Laporan Bulanan Walas"
+            class="hidden nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <svg class="w-4 h-4 shrink-0 text-lime-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="nav-label-txt truncate">Laporan Bulanan</span>
+          </button>
+        </div>
+
+        <div id="sidebarAdminDivider" class="pt-3 mt-3 border-t border-white/15 hidden">
+          <div class="sidebar-admin-title px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Administrasi</div>
+          <button type="button" data-nav="pengaturan" onclick="switchMainTab('pengaturan')" title="Pengaturan &amp; Master"
+            class="nav-item-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="flex items-center gap-3 min-w-0">
+              <svg class="w-4 h-4 shrink-0 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span class="nav-label-txt truncate">Pengaturan &amp; Master</span>
+            </span>
+            <span class="flex items-center gap-1 shrink-0">
+              <span id="sidebarPendingBadge" class="hidden bg-amber-400 text-slate-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+              <span class="sidebar-admin-badge bg-robbaniGreen text-slate-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">Admin</span>
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Dekorasi Gelombang Hijau-Biru & Identitas Pengembang -->
+      <div class="mt-auto shrink-0 relative overflow-hidden">
+        <div class="sidebar-footer-text px-3 pb-1 text-center text-[9.5px] text-sky-100/90 leading-tight relative z-10">
+          <div id="sidebarCopyText" class="font-semibold">&copy; 2026 Rapor Outstanding</div>
+          <div class="text-lime-200 font-bold mt-0.5">Muhammad Azmal Mushaffa, S.Pd., M.M.</div>
+          <div id="sidebarPreviewBadge" class="hidden mt-1 inline-block px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 font-bold">Mode Pratinjau Lokal</div>
+        </div>
+        <div class="sidebar-wave-wrap">
+          <svg viewBox="0 0 256 76" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="rosWaveCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#0077C5" stop-opacity="0.25" />
+              </linearGradient>
+              <linearGradient id="rosWaveGreen" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8EC63F" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#bef264" stop-opacity="0.8" />
+              </linearGradient>
+            </defs>
+            <path d="M-10,34 C45,10 108,58 175,26 C216,6 244,24 270,18 L270,76 L-10,76 Z" fill="#ffffff" fill-opacity="0.14" />
+            <path d="M-10,44 C50,18 118,64 190,32 C222,18 248,36 270,26 L270,76 L-10,76 Z" fill="url(#rosWaveCyan)" />
+            <path d="M-5,56 C55,28 115,68 188,42 C224,30 248,46 270,38 L270,76 L-5,76 Z" fill="url(#rosWaveGreen)" />
+          </svg>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <div id="mainViewport" class="flex-1 flex flex-col min-w-0 max-w-full overflow-x-clip pb-24 md:pb-4">
+
+      <!-- Top Header -->
+      <header id="appHeader" class="sticky top-0 md:top-3 z-30 md:mx-3 md:mt-3 bg-white/95 backdrop-blur-md border-b md:border border-slate-200 md:rounded-2xl px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3 shadow-xs no-print">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <!-- Tombol Buka/Tutup Sidebar -->
+          <button type="button" id="btnToggleSidebar" onclick="toggleSidebar()"
+            class="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue shrink-0 cursor-pointer"
+            title="Buka / Perkecil Sidebar">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
+          <!-- Logo Aplikasi di Header Sebelum Judul -->
+          <img id="headerAppLogo" src="" alt="Logo Sekolah" class="h-8 sm:h-9 w-auto object-contain shrink-0 hidden" referrerpolicy="no-referrer"
+            onerror="this.classList.add('hidden');">
+
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold text-robbaniBlueDark truncate">E-Rapor Terpadu</h1>
+            <div class="flex items-center gap-2 text-[11px] text-slate-500 font-semibold mt-0.5">
+              <span id="headerSchoolText" class="truncate uppercase tracking-wide">SDIT Robbani</span>
+              <span class="text-slate-300">|</span>
+              <span id="headerPeriodBadge" class="text-robbaniBlue font-bold shrink-0">TP 2025/2026 - Ganjil</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold">
+            <svg class="w-3.5 h-3.5 text-robbaniBlue shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span id="headerTodayDate">-</span>
+          </div>
+
+          <button type="button" id="btnHeaderAuth" onclick="handleAuthToggle()"
+            class="md:hidden px-3 py-1.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-bold cursor-pointer">
+            Masuk
+          </button>
+        </div>
+      </header>
+
+      <!-- Konten Utama -->
+      <main id="mainContent" class="p-3 sm:p-5 space-y-4 flex-1 min-w-0 max-w-full">
+
+        <!-- Area Kerja Terproteksi Sesi -->
+        <div id="authenticatedWorkspace" class="hidden space-y-4 min-w-0 max-w-full">
+
+          <!-- Bilah Filter Global Rapor (tampil di Tab Input, Rekap, Cetak) -->
+          <section id="raporFilterSection" class="no-print card-surface p-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-robbaniBlue flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                  </svg>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold text-slate-900">Filter Periode &amp; Kelas</span>
+                    <span id="badgeFaseOtomatis" class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold">Fase A</span>
+                    <span id="badgeKelasLocked" class="hidden px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">Kelas Wali Terkunci</span>
+                  </div>
+                  <p id="infoWaliKelasFilter" class="text-[11px] text-slate-500 mt-0.5">Wali Kelas: -</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto">
+                <div>
+                  <label for="filterSemester" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester</label>
+                  <select id="filterSemester" onchange="onGlobalFilterChange()"
+                    class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50 text-slate-800 cursor-pointer">
+                    <option value="Ganjil">Semester Ganjil</option>
+                    <option value="Genap">Semester Genap</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="filterTahunAjaran" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
+                  <select id="filterTahunAjaran" onchange="onGlobalFilterChange()"
+                    class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50 text-slate-800 cursor-pointer">
+                    <option value="2025/2026">2025/2026</option>
+                    <option value="2026/2027">2026/2027</option>
+                    <option value="2027/2028">2027/2028</option>
+                    <option value="2028/2029">2028/2029</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="filterKelas" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kelas</label>
+                  <select id="filterKelas" onchange="onGlobalFilterChange()"
+                    class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-slate-50 text-slate-800 cursor-pointer">
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Komponen View -->
+          <?!= include('view_dashboard'); ?>
+          <?!= include('view_siswa_wali'); ?>
+
+          <!-- Sub-tab Bar Rapor Outstanding -->
+          <div id="outstandingSubTabBar" class="hidden card-surface p-2 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button type="button" id="btnOutSubInput" onclick="switchMainTab('input')"
+                class="out-subtab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white cursor-pointer">
+                1. Input Nilai
+              </button>
+              <button type="button" id="btnOutSubRekap" onclick="switchMainTab('rekap')"
+                class="out-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+                2. Rekap Kelengkapan
+              </button>
+              <button type="button" id="btnOutSubCetak" onclick="switchMainTab('cetak')"
+                class="out-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+                3. Cetak &amp; PDF
+              </button>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-500 px-2">Outstanding Student Profile</span>
+          </div>
+
+          <?!= include('view_input'); ?>
+          <?!= include('view_rekap'); ?>
+          <?!= include('view_cetak'); ?>
+          <?!= include('view_pengaturan'); ?>
+          <?!= include('view_sas'); ?>
+          <?!= include('view_rapor_akademik'); ?>
+          <?!= include('view_qa'); ?>
+          <?!= include('view_pusat_cetak'); ?>
+        </div>
+
+      </main>
+
+      <!-- Floating Save Bar (Muncul saat ada draft yang belum disimpan) -->
+      <div id="floatingSaveBar" class="hidden fixed bottom-16 md:bottom-4 right-4 left-4 md:left-auto z-40 no-print">
+        <div class="bg-slate-900/95 text-white rounded-2xl shadow-xl border border-slate-700 px-4 py-2.5 flex items-center justify-between gap-3 max-w-md ml-auto">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span id="floatingSaveText" class="text-xs font-bold truncate">Ada perubahan yang belum disimpan</span>
+          </div>
+          <button type="button" id="btnFloatingSaveAction" onclick="triggerFloatingSave()"
+            class="px-3.5 py-1.5 rounded-xl bg-robbaniGreen hover:bg-lime-400 text-slate-950 text-xs font-extrabold shrink-0 cursor-pointer">
+            Simpan Sekarang
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Bottom Navigation Bar -->
+      <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 py-1 grid grid-cols-5 gap-1 no-print text-[10px] font-bold text-slate-600 shadow-lg">
+        <button type="button" data-mobnav="dashboard" onclick="switchMainTab('dashboard')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-robbaniBlue bg-sky-50 font-extrabold cursor-pointer">
+          <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" data-mobnav="sas_analisis" onclick="switchMainTab('sas_analisis')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
+          <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          <span>SAS/Nilai</span>
+        </button>
+        <button type="button" data-mobnav="rapor_akademik" onclick="switchMainTab('rapor_akademik')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
+          <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          <span>Rapor</span>
+        </button>
+        <button type="button" data-mobnav="pusat_cetak" onclick="switchMainTab('pusat_cetak')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
+          <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+          <span>Cetak</span>
+        </button>
+        <button type="button" onclick="openMobileSidebar()" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
+          <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          <span>Menu</span>
+        </button>
+      </nav>
+
+      <!-- Footer Resmi Aplikasi -->
+      <footer class="mt-4 mx-3 pt-3 pb-2 border-t border-slate-200/80 text-center no-print text-[11px] text-slate-500">
+        <p id="footerAppCopyright" class="font-semibold text-slate-700">
+          &copy; 2026 E-Rapor Terpadu &mdash; SDIT Robbani
+        </p>
+        <p class="text-[10px] text-slate-400 mt-0.5 font-medium">
+          Developed by <span class="font-extrabold text-robbaniBlue">Muhammad Azmal Mushaffa, S.Pd., M.M.</span>
+        </p>
+      </footer>
+    </div>
+  </div>
+
+  <?!= include('modals'); ?>
+  <?!= include('js_core'); ?>
+  <?!= include('js_dashboard'); ?>
+  <?!= include('js_rapor'); ?>
+  <?!= include('js_master'); ?>
+  <?!= include('js_sas'); ?>
+  <?!= include('js_rapor_akademik'); ?>
+  <?!= include('js_qa'); ?>
+  <?!= include('js_pusat_cetak'); ?>
+</body>
+
+</html>

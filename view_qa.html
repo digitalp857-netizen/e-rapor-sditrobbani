@@ -1,0 +1,341 @@
+<!-- ======================================================================== -->
+<!-- VIEW: RAPOR QUALITY ASSURANCE (QA 1 & QA 2) - TAHAP 4                    -->
+<!-- ======================================================================== -->
+<section id="viewQa" class="hidden space-y-4 no-print">
+
+  <!-- Header & Bilah Filter -->
+  <div class="card-surface p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-lime-50 border border-lime-300 text-lime-800 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Rapor Quality Assurance (QA 1 &amp; QA 2)</h2>
+            <span id="qaRoleBadge" class="px-2 py-0.5 rounded-full bg-lime-100 border border-lime-300 text-lime-900 text-[10px] font-extrabold">Wali Kelas</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Penilaian 8 Aspek Jaminan Mutu Lulusan (skala 0–2 per bulan, 5 bulan/semester) siap cetak QA 1 &amp; grafik QA 2.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+        <button type="button" id="btnQaTabInput" onclick="switchQaSubTab('input')"
+          class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
+          1. Input Jaminan Mutu
+        </button>
+        <button type="button" id="btnQaTabMaster" onclick="switchQaSubTab('master')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          2. Master Indikator QA
+        </button>
+        <button type="button" id="btnQaTabCetak" onclick="switchQaSubTab('cetak')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          3. Pratinjau, Cetak &amp; PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+      <div>
+        <label for="qaFilterTahun" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
+        <select id="qaFilterTahun" onchange="onQaFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="2025/2026">2025/2026</option>
+          <option value="2026/2027">2026/2027</option>
+          <option value="2027/2028">2027/2028</option>
+          <option value="2028/2029">2028/2029</option>
+        </select>
+      </div>
+      <div>
+        <label for="qaFilterSemester" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester</label>
+        <select id="qaFilterSemester" onchange="onQaFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="Ganjil">Ganjil</option>
+          <option value="Genap">Genap</option>
+        </select>
+      </div>
+      <div>
+        <label for="qaFilterKelas" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kelas</label>
+        <select id="qaFilterKelas" onchange="onQaFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 1: INPUT JAMINAN MUTU BULANAN (5 BULAN)                        -->
+  <!-- ====================================================================== -->
+  <div id="qaPanelInput" class="space-y-4">
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Indeks Rata-rata QA</div>
+        <div id="qaKpiAvgIndeks" class="text-xl font-extrabold text-robbaniBlueDark mt-1">0,00</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Skala maksimal 2,00</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Persentase Rata-rata</div>
+        <div id="qaKpiAvgPersen" class="text-xl font-extrabold text-emerald-700 mt-1">0%</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Siswa terpilih saat ini</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Indikator Tuntas</div>
+        <div id="qaKpiTuntas" class="text-xl font-extrabold text-slate-900 mt-1">0 / 44</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Batas Tuntas / Sangat Baik &ge; 1,80</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Indikator Terisi</div>
+        <div id="qaKpiFilled" class="text-xl font-extrabold text-amber-700 mt-1">0 / 44</div>
+        <div id="qaKpiBulanSub" class="text-[10px] text-slate-500 mt-0.5">Juli - Nov</div>
+      </div>
+    </div>
+
+    <div class="card-surface p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="btnQaModeSingle" onclick="switchQaInputMode('single')"
+            class="px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer">
+            Mode Per Siswa
+          </button>
+          <button type="button" id="btnQaModeMassal" onclick="switchQaInputMode('massal')"
+            class="px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer">
+            Isian Cepat 1 Kelas
+          </button>
+        </div>
+        <button type="button" id="btnQaAturBulan" onclick="openQaBulanModal()"
+          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+          Atur Nama 5 Bulan
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportQaNilaiExcel()"
+          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
+          Unduh Excel QA
+        </button>
+        <button type="button" id="btnQaFillMonth" onclick="openQaFillMonthModal()"
+          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold cursor-pointer">
+          Set Bulan Tertentu
+        </button>
+        <button type="button" id="btnQaFillAllTwo" onclick="fillQaStudentAllTwo()"
+          class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold cursor-pointer">
+          Isi Nilai 2 Semua (Siswa Ini)
+        </button>
+        <button type="button" id="btnQaSaveNilai" onclick="saveQaNilaiCurrentMode()"
+          class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold shadow-xs cursor-pointer">
+          Simpan Nilai QA
+        </button>
+      </div>
+    </div>
+
+    <!-- MODE PER SISWA -->
+    <div id="qaInputSingleWrap" class="space-y-3">
+      <div class="card-surface p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+          <label for="qaSelSiswa" class="font-extrabold text-slate-700 shrink-0">Pilih Siswa:</label>
+          <select id="qaSelSiswa" onchange="onQaStudentChange()" class="flex-1 max-w-md border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-900 cursor-pointer"></select>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="navigateQaStudent(-1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">Sebelumnya</button>
+          <button type="button" onclick="navigateQaStudent(1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">Berikutnya</button>
+        </div>
+      </div>
+
+      <div id="qaSingleAspectsContainer" class="space-y-3"></div>
+    </div>
+
+    <!-- MODE ISIAN CEPAT 1 KELAS PER INDIKATOR -->
+    <div id="qaInputMassalWrap" class="hidden space-y-3">
+      <div class="card-surface p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+          <label for="qaMassalSelIndikator" class="font-extrabold text-slate-700 shrink-0">Indikator:</label>
+          <select id="qaMassalSelIndikator" onchange="renderQaMassalTable()" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-900 cursor-pointer"></select>
+        </div>
+        <button type="button" id="btnQaMassalFillTwo" onclick="fillQaMassalIndikatorTwo()"
+          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold shrink-0 cursor-pointer">
+          Isi 2 Semua Siswa (Indikator Ini)
+        </button>
+      </div>
+      <div class="card-surface overflow-hidden">
+        <div class="overflow-x-auto max-h-[65vh]">
+          <table class="w-full border-collapse text-xs">
+            <thead id="qaMassalThead" class="bg-slate-100 text-slate-800 sticky top-0 z-20"></thead>
+            <tbody id="qaMassalTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 2: MASTER INDIKATOR QA FLEKSIBEL PER FASE/PERIODE           -->
+  <!-- ====================================================================== -->
+  <div id="qaPanelMaster" class="hidden space-y-4">
+    <div class="card-surface p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label for="qaMasterJenjang" class="font-extrabold text-slate-700">Fase Indikator QA:</label>
+        <select id="qaMasterJenjang" onchange="onQaMasterJenjangChange()" class="border border-slate-200 rounded-xl px-3 py-2 font-extrabold bg-slate-50 text-slate-900 cursor-pointer">
+          <option value="A">Fase A (Kelas 1&ndash;2)</option>
+          <option value="B">Fase B (Kelas 3&ndash;4)</option>
+          <option value="C">Fase C (Kelas 5&ndash;6)</option>
+        </select>
+        <span id="qaMasterStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px]">Bawaan Sistem (44 Indikator)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnQaCopyMaster" onclick="openQaCopyMasterModal()"
+          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+          Salin dari Fase/Periode Lain
+        </button>
+        <button type="button" id="btnQaResetMaster" onclick="resetQaMasterToDefaultAction()"
+          class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">
+          Reset 44 Bawaan
+        </button>
+        <button type="button" id="btnQaAddIndikator" onclick="addQaMasterRow()"
+          class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">
+          + Tambah Indikator
+        </button>
+        <button type="button" id="btnQaSaveMaster" onclick="saveQaMasterIndicatorsAction()"
+          class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
+          Simpan Master Indikator
+        </button>
+      </div>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto max-h-[68vh]">
+        <table class="w-full border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-800 sticky top-0 z-20 text-[11px]">
+            <tr>
+              <th class="p-2 border border-slate-200 w-10 text-center">No</th>
+              <th class="p-2 border border-slate-200 w-64 text-left">Aspek Kompetensi Dasar (1 - 8)</th>
+              <th class="p-2 border border-slate-200 w-24 text-center">Kode</th>
+              <th class="p-2 border border-slate-200 min-w-[300px] text-left">Uraian Indikator Pengembangan</th>
+              <th class="p-2 border border-slate-200 w-28 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="qaMasterTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 3: PRATINJAU, CETAK & PDF RAPOR QA 1 & QA 2                    -->
+  <!-- ====================================================================== -->
+  <div id="qaPanelCetak" class="hidden space-y-4">
+    <div class="card-surface p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="qaCetakSelSiswa" onchange="renderQaCetakPreview()" class="border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-900 min-w-[210px] cursor-pointer"></select>
+        <button type="button" onclick="navigateQaCetakStudent(-1)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">&lsaquo;</button>
+        <button type="button" onclick="navigateQaCetakStudent(1)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">&rsaquo;</button>
+        <select id="qaCetakDocType" onchange="renderQaCetakPreview()" class="border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white text-slate-800 cursor-pointer">
+          <option value="both">Gabungan (Rapor QA 1 &amp; QA 2)</option>
+          <option value="qa1">Hanya Rapor QA 1 (44 Indikator)</option>
+          <option value="qa2">Hanya Rapor QA 2 (2 Grafik &amp; TTD)</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="togglePaperFitMobile('qaCetakScrollWrap', this)" class="md:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+          Fit Layar
+        </button>
+        <button type="button" onclick="printQaSingleBrowser()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
+          Cetak Browser (1 Siswa)
+        </button>
+        <button type="button" onclick="printQaBulkBrowser()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
+          Cetak Massal (1 Kelas)
+        </button>
+        <button type="button" id="btnQaPdfSingle" onclick="exportQaSinglePdf()" class="px-3 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
+          Unduh PDF (1 Siswa)
+        </button>
+        <button type="button" id="btnQaPdfBulk" onclick="exportQaBulkPdf()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">
+          Unduh PDF (1 Kelas)
+        </button>
+      </div>
+    </div>
+
+    <div id="qaCetakScrollWrap" class="paper-preview-scroll">
+      <div id="qaCetakPreviewArea" class="space-y-6 flex flex-col items-center"></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ======================================================================== -->
+<!-- MODAL 1: ATUR NAMA 5 BULAN PENILAIAN QA                                  -->
+<!-- ======================================================================== -->
+<div id="modalQaBulan" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Atur Label 5 Bulan Penilaian QA</h3>
+      <button type="button" onclick="closeModal('modalQaBulan')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitQaBulanModal();" class="space-y-3 text-xs">
+      <div class="grid grid-cols-5 gap-2">
+        <input type="text" id="qaBulanIn1" required class="border border-slate-200 rounded-xl px-2 py-2 text-center font-bold" value="Juli">
+        <input type="text" id="qaBulanIn2" required class="border border-slate-200 rounded-xl px-2 py-2 text-center font-bold" value="Agt">
+        <input type="text" id="qaBulanIn3" required class="border border-slate-200 rounded-xl px-2 py-2 text-center font-bold" value="Sept">
+        <input type="text" id="qaBulanIn4" required class="border border-slate-200 rounded-xl px-2 py-2 text-center font-bold" value="Okt">
+        <input type="text" id="qaBulanIn5" required class="border border-slate-200 rounded-xl px-2 py-2 text-center font-bold" value="Nov">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalQaBulan')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Terapkan Label Bulan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 2: SET NILAI 1 BULAN UNTUK SELURUH INDIKATOR SISWA INI             -->
+<!-- ======================================================================== -->
+<div id="modalQaFillMonth" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Isi Cepat 1 Bulan (44 Indikator)</h3>
+      <button type="button" onclick="closeModal('modalQaFillMonth')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); applyQaFillMonthModal();" class="space-y-3 text-xs">
+      <div>
+        <label for="qaFillMonthIdx" class="block font-bold text-slate-600 mb-1">Pilih Bulan</label>
+        <select id="qaFillMonthIdx" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      </div>
+      <div>
+        <label for="qaFillMonthVal" class="block font-bold text-slate-600 mb-1">Skor yang Diterapkan</label>
+        <select id="qaFillMonthVal" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-extrabold bg-white">
+          <option value="2">2 (Selalu / Sangat Baik)</option>
+          <option value="1">1 (Kadang / Baik)</option>
+          <option value="0">0 (Belum Terbiasa)</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalQaFillMonth')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">Terapkan ke Bulan Ini</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 3: SALIN MASTER INDIKATOR QA DARI JENJANG/PERIODE LAIN             -->
+<!-- ======================================================================== -->
+<div id="modalQaCopyMaster" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Salin Master Indikator QA</h3>
+      <button type="button" onclick="closeModal('modalQaCopyMaster')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitQaCopyMaster();" class="space-y-3 text-xs">
+      <p class="text-slate-600">Pilih Master Indikator QA sumber yang sudah disimpan sebelumnya untuk disalin ke Fase &amp; periode aktif:</p>
+      <select id="qaCopyMasterSrc" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalQaCopyMaster')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitQaCopyMaster" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Salin Master Indikator</button>
+      </div>
+    </form>
+  </div>
+</div>

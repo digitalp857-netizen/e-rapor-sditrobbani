@@ -1,0 +1,180 @@
+<!-- ======================================================================== -->
+<!-- VIEW 1: INPUT NILAI RAPOR OUTSTANDING (PER SISWA & QUICK FILL)           -->
+<!-- ======================================================================== -->
+<section id="viewInput" class="space-y-4 no-print">
+
+  <!-- Bilah Switch Mode Pengisian -->
+  <div class="card-surface p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Metode Pengisian:</span>
+      <div class="inline-flex rounded-xl p-1 bg-slate-100 border border-slate-200">
+        <button type="button" id="btnModePerSiswa" onclick="switchInputMode('perSiswa')"
+          class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-robbaniBlue shadow-2xs cursor-pointer">
+          Mode Per Siswa
+        </button>
+        <button type="button" id="btnModeQuickFill" onclick="switchInputMode('quickFill')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+          Pengisian Cepat (Quick Fill)
+        </button>
+      </div>
+    </div>
+
+    <div class="text-xs text-slate-600 font-medium">
+      Indikator aktif: <span id="infoCountProgramAktif" class="font-extrabold text-robbaniBlue">0 program</span>
+    </div>
+  </div>
+
+  <!-- Peringatan jika belum ada program pada periode & fase ini -->
+  <div id="inputEmptyProgramNotice" class="hidden card-surface p-6 text-center space-y-2 border-amber-200 bg-amber-50/50">
+    <div class="text-sm font-extrabold text-amber-900">Belum Ada Program &amp; Indikator pada Periode &amp; Fase Ini</div>
+    <p class="text-xs text-amber-800">Silakan minta Admin menambahkan atau menyalin Program &amp; Indikator melalui menu Pengaturan &gt; Program &amp; Indikator.</p>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MODE A: FORMULIR INPUT PER SISWA                                       -->
+  <!-- ====================================================================== -->
+  <div id="panelModePerSiswa" class="space-y-4">
+
+    <!-- Bar Pemilih Siswa -->
+    <div class="card-surface p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+          <label for="selInputSiswa" class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Pilih Siswa</label>
+          <button type="button" onclick="openQuickNisModal()"
+            class="text-[11px] font-bold text-robbaniBlue hover:underline cursor-pointer">
+            Edit NIS / NISN
+          </button>
+        </div>
+        <select id="selInputSiswa" onchange="onPerSiswaSelectChange()"
+          class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-900 bg-white cursor-pointer">
+        </select>
+        <div id="infoSiswaNisNisn" class="text-[11px] text-slate-500 mt-1">NIS: - | NISN: -</div>
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+        <span id="txtPerSiswaCounter"
+          class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-robbaniBlue text-xs font-extrabold tabular-nums">
+          0 / 0
+        </span>
+        <div class="inline-flex rounded-xl p-0.5 bg-slate-100 border border-slate-200">
+          <button type="button" onclick="navigatePerSiswa(-1)"
+            class="px-3 py-2 rounded-lg hover:bg-white text-slate-700 text-xs font-bold cursor-pointer" title="Siswa Sebelumnya">
+            Sebelumnya
+          </button>
+          <button type="button" onclick="navigatePerSiswa(1)"
+            class="px-3 py-2 rounded-lg hover:bg-white text-slate-700 text-xs font-bold cursor-pointer" title="Siswa Berikutnya">
+            Berikutnya
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Container Kartu Program Dinamis (diisi via JS) -->
+    <div id="perSiswaProgramsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+    <!-- Bilah Simpan Per Siswa -->
+    <div class="card-surface p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div id="perSiswaDirtyStatus" class="text-xs text-slate-500 font-medium">
+        Pilih satu level per indikator dan isi catatan proses sesuai perkembangan siswa.
+      </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <button type="button" id="btnSimpanPerSiswa" onclick="saveCurrentStudentRapor(false)"
+          class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
+          Simpan Penilaian
+        </button>
+        <button type="button" id="btnSimpanDanLanjut" onclick="saveCurrentStudentRapor(true)"
+          class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shadow-sm cursor-pointer">
+          Simpan &amp; Lanjut
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MODE B: PENGISIAN CEPAT (QUICK FILL)                                   -->
+  <!-- ====================================================================== -->
+  <div id="panelModeQuickFill" class="hidden space-y-4">
+
+    <!-- Panel Terapkan Massal -->
+    <div class="card-surface p-4 space-y-3 bg-sky-50/40 border-sky-200">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-200/70 pb-2.5">
+        <div>
+          <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Isi Cepat Satu Program ke Banyak Siswa</h3>
+          <p class="text-[11px] text-slate-500">Pilih program dan level bawaan, lalu terapkan ke siswa yang dicentang atau ke seluruh siswa di halaman ini.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-5">
+          <label for="quickSelProgram" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Program Outstanding</label>
+          <select id="quickSelProgram" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white"></select>
+        </div>
+        <div class="sm:col-span-4">
+          <label for="quickSelLevel" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Level Capaian</label>
+          <select id="quickSelLevel" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+            <option value="1">1. Mulai Berkembang</option>
+            <option value="2">2. Sudah Berkembang</option>
+            <option value="3" selected>3. Berkembang Sesuai Harapan</option>
+            <option value="4">4. Sangat Berkembang</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3 flex items-center gap-2">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="quickAutoNoteCheck" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>Isi catatan otomatis jika kosong</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="applyQuickFillBatch('selected')"
+          class="px-3.5 py-2 rounded-xl bg-white border border-sky-300 text-robbaniNavy hover:bg-sky-100 text-xs font-bold cursor-pointer">
+          Terapkan ke Siswa Dicentang
+        </button>
+        <button type="button" onclick="applyQuickFillBatch('all')"
+          class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Terapkan ke Halaman Ini
+        </button>
+      </div>
+    </div>
+
+    <!-- Bilah Cari Siswa (Backend Search) & Simpan -->
+    <div class="card-surface overflow-hidden">
+      <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 flex-1 max-w-md">
+          <input type="text" id="quickSearchInput" placeholder="Cari nama / NIS / NISN di backend..."
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); searchQuickFillBackend();}"
+            class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-xs bg-white">
+          <button type="button" onclick="searchQuickFillBackend()"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
+            Cari
+          </button>
+        </div>
+
+        <button type="button" id="btnSimpanQuickFill" onclick="saveQuickFillRapor()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
+          Simpan Semua Perubahan
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="fluid-table text-left">
+          <thead id="theadQuickFill" class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+          </thead>
+          <tbody id="tbodyQuickFill" class="divide-y divide-slate-100 bg-white">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Backend -->
+      <div id="quickPaginationBar" class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+        <span id="quickPageInfo" class="text-slate-600 font-semibold">Halaman 1 dari 1</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="changeWorkspacePage(-1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">Sebelumnya</button>
+          <button type="button" onclick="changeWorkspacePage(1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">Berikutnya</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>

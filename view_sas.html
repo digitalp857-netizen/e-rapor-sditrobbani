@@ -1,0 +1,451 @@
+<!-- ======================================================================== -->
+<!-- VIEW: ANALISIS BUTIR SOAL SAS CUSTOM & DAFTAR NILAI RAPOR (TAHAP 2)      -->
+<!-- ======================================================================== -->
+<section id="viewSas" class="hidden space-y-4 no-print">
+
+  <!-- Bilah Filter Konteks SAS & Sub-Tab -->
+  <div class="card-surface p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-robbaniBlue flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Analisis Butir Soal SAS &amp; Daftar Nilai Rapor</h2>
+            <span id="sasRoleBadge" class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold">Guru Pengampu</span>
+          </div>
+          <p id="sasGuruInfoSub" class="text-[11px] text-slate-500 mt-0.5">Susun struktur soal fleksibel, analisis tingkat kesukaran, dan olah nilai rapor beserta deskripsi.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+        <button type="button" id="btnSasTabAnalisis" onclick="switchSasSubTab('analisis')"
+          class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
+          1. Analisis Butir Soal SAS
+        </button>
+        <button type="button" id="btnSasTabNilai" onclick="switchSasSubTab('nilai')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          2. Daftar Nilai Rapor
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+      <div>
+        <label for="sasFilterTahun" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
+        <select id="sasFilterTahun" onchange="onSasFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="2025/2026">2025/2026</option>
+          <option value="2026/2027">2026/2027</option>
+          <option value="2027/2028">2027/2028</option>
+          <option value="2028/2029">2028/2029</option>
+        </select>
+      </div>
+      <div>
+        <label for="sasFilterSemester" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester</label>
+        <select id="sasFilterSemester" onchange="onSasFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="Ganjil">Ganjil</option>
+          <option value="Genap">Genap</option>
+        </select>
+      </div>
+      <div>
+        <label for="sasFilterKelas" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kelas</label>
+        <select id="sasFilterKelas" onchange="onSasFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
+      </div>
+      <div>
+        <label for="sasFilterMapel" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mata Pelajaran</label>
+        <select id="sasFilterMapel" onchange="onSasFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 1: ANALISIS BUTIR SOAL SAS CUSTOM                              -->
+  <!-- ====================================================================== -->
+  <div id="sasPanelAnalisis" class="space-y-4">
+
+    <!-- 4 Kartu Metrik Grid -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Rata-rata Kelas</div>
+        <div id="sasKpiAvg" class="text-xl font-extrabold text-robbaniBlueDark mt-1">0</div>
+        <div id="sasKpiFilledSub" class="text-[10px] text-slate-500 mt-0.5">0 siswa dinilai</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Nilai Tertinggi</div>
+        <div id="sasKpiMax" class="text-xl font-extrabold text-emerald-700 mt-1">0</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Skor maks soal: <span id="sasKpiSkorMaks" class="font-bold">37</span></div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Nilai Terendah</div>
+        <div id="sasKpiMin" class="text-xl font-extrabold text-amber-700 mt-1">0</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">KKM Mapel: <span id="sasKpiKkm" class="font-bold">80</span></div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Ketuntasan Klasikal</div>
+        <div id="sasKpiTuntas" class="text-xl font-extrabold text-slate-900 mt-1">0%</div>
+        <div id="sasKpiTuntasSub" class="text-[10px] text-slate-500 mt-0.5">0 Tuntas | 0 Remedial</div>
+      </div>
+    </div>
+
+    <!-- Toolbar Aksi Analisis SAS -->
+    <div class="card-surface p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <div id="sasConfigSummary" class="text-xs font-extrabold text-slate-800">Struktur: 20 Soal | Skor Maks: 37 | KKM: 80</div>
+        <div class="text-[11px] text-slate-500">Tips: Panah <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">&larr;</kbd> <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">&rarr;</kbd> atau <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">Tab</kbd> pindah soal, Panah <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">&uarr;</kbd> <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">&darr;</kbd> atur skor, <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">Enter</kbd> turun ke siswa berikutnya.</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnSasToggleWeights" onclick="toggleSasInlineWeightMode()"
+          class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold cursor-pointer">
+          Atur Bobot Soal
+        </button>
+        <button type="button" id="btnSasOpenConfig" onclick="openSasConfigModal()"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
+          Atur Jumlah Soal &amp; KKM
+        </button>
+        <button type="button" id="btnSasCopyConfig" onclick="openSasCopyConfigModal()"
+          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+          Salin dari Kelas Lain
+        </button>
+        <button type="button" id="btnSasPasteExcel" onclick="openSasPasteModal()"
+          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
+          Tempel Skor Excel
+        </button>
+        <button type="button" onclick="exportSasAnalisisExcel()"
+          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
+          Unduh Excel
+        </button>
+        <button type="button" onclick="printSasAnalisisBrowser()"
+          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy text-xs font-bold cursor-pointer">
+          Cetak
+        </button>
+        <button type="button" id="btnDownloadSasPdf" onclick="exportSasAnalisisPdf()"
+          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-bold cursor-pointer">
+          Unduh PDF
+        </button>
+        <button type="button" id="btnSaveSasScores" onclick="saveSasScoresAction()"
+          class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shadow-xs cursor-pointer">
+          Simpan Skor SAS
+        </button>
+      </div>
+    </div>
+
+    <!-- Bar Pengaturan Jumlah Soal & Bobot Nilai Per Soal Langsung di Lembar Analisis -->
+    <div id="sasInlineWeightBar" class="hidden card-surface p-3.5 bg-amber-50/70 border border-amber-300 space-y-3 no-print">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-extrabold text-amber-950">Atur Jumlah Soal &amp; Bobot Nilai Per Soal</div>
+          <p class="text-[11px] text-amber-900">Ikuti 2 langkah mudah di bawah (atau ubah langsung kotak bobot di baris ke-2 tabel), lalu klik <strong>Simpan Bobot Soal</strong>.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-xs font-extrabold text-slate-800">
+            Total Soal: <span id="sasInlineTotalSoal" class="text-slate-900">0</span> |
+            Skor Maks: <span id="sasInlineTotalMaks" class="text-robbaniBlueDark">0</span>
+          </span>
+          <button type="button" onclick="resetSasInlineWeights()"
+            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold cursor-pointer">
+            Reset Semua Bobot = 1
+          </button>
+          <button type="button" onclick="cancelSasInlineWeightMode()"
+            class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold cursor-pointer">
+            Batal
+          </button>
+          <button type="button" id="btnSaveSasInlineWeights" onclick="saveSasInlineWeightsAction()"
+            class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-xs cursor-pointer">
+            Simpan Bobot Soal
+          </button>
+        </div>
+      </div>
+
+      <!-- Langkah 1: Input Jumlah Soal -->
+      <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-amber-200/80 text-xs">
+        <span class="px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 text-[10px] font-extrabold uppercase">Langkah 1</span>
+        <label for="sasInlineTotalSoalInput" class="font-bold text-amber-950">Jumlah Soal:</label>
+        <input type="number" id="sasInlineTotalSoalInput" min="1" max="120" value="20" oninput="onSasInlineTotalSoalChange(this)"
+          class="w-20 bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-center font-extrabold text-slate-900">
+        <span class="text-[11px] text-amber-900">Kolom tabel otomatis menyesuaikan No. 1 s/d jumlah soal (bobot bawaan = 1).</span>
+      </div>
+
+      <!-- Langkah 2: Daftar Aturan Nomor & Bobot (Rentang "-" atau Koma ",") -->
+      <div class="pt-2 border-t border-amber-200/80 space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 text-[10px] font-extrabold uppercase">Langkah 2</span>
+            <span class="font-bold text-amber-950">Atur Bobot per Nomor Soal:</span>
+            <span class="text-[11px] text-amber-900">Gunakan tanda hubung untuk berurutan (<code class="px-1 bg-white rounded border border-amber-200 font-bold">1-10</code>) atau koma untuk acak (<code class="px-1 bg-white rounded border border-amber-200 font-bold">1,3,5,6</code>).</span>
+          </div>
+          <button type="button" onclick="addSasInlineWeightRule()"
+            class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">
+            + Tambah Aturan Nomor
+          </button>
+        </div>
+        <div id="sasInlineWeightRulesList" class="space-y-1.5"></div>
+        <div id="sasInlineRuleStatus" class="text-[11px] font-semibold text-amber-900"></div>
+      </div>
+    </div>
+
+    <!-- Matriks Analisis Butir Soal -->
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto max-h-[68vh]">
+        <table id="sasMatrixTable" class="w-full border-collapse text-xs">
+          <thead id="sasMatrixThead" class="bg-slate-100 text-slate-800 sticky top-0 z-20"></thead>
+          <tbody id="sasMatrixTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+          <tfoot id="sasMatrixTfoot" class="bg-slate-50 border-t-2 border-slate-300 text-[11px]"></tfoot>
+        </table>
+      </div>
+      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+        <div>
+          <span class="font-extrabold text-slate-800">Keterangan Kriteria TK:</span>
+          <span class="ml-2 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">S = Sukar (0.00 - 0.30)</span>
+          <span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">SD = Sedang (0.31 - 0.70)</span>
+          <span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">M = Mudah (0.71 - 1.00)</span>
+        </div>
+        <div class="text-slate-500">Menyimpan Skor SAS otomatis memperbarui nilai SAS di Daftar Nilai Rapor.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 2: DAFTAR NILAI UNTUK RAPOR & DESKRIPSI                        -->
+  <!-- ====================================================================== -->
+  <div id="sasPanelNilai" class="hidden space-y-4">
+
+    <!-- 4 Kartu Metrik Grid -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Rata-rata Nilai Rapor</div>
+        <div id="dnKpiAvg" class="text-xl font-extrabold text-robbaniBlueDark mt-1">0</div>
+        <div id="dnKpiBobotSub" class="text-[10px] text-slate-500 mt-0.5">Bobot LM 50% : SAS 50%</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Nilai Rapor Tertinggi</div>
+        <div id="dnKpiMax" class="text-xl font-extrabold text-emerald-700 mt-1">0</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Nilai bulat siap cetak</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Nilai Rapor Terendah</div>
+        <div id="dnKpiMin" class="text-xl font-extrabold text-amber-700 mt-1">0</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Pembulatan otomatis</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Kelengkapan Rapor Mapel</div>
+        <div id="dnKpiFilled" class="text-xl font-extrabold text-slate-900 mt-1">0 / 0</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Siswa memiliki Nilai Rapor</div>
+      </div>
+    </div>
+
+    <!-- Toolbar Aksi Daftar Nilai -->
+    <div class="card-surface p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <div id="dnConfigSummary" class="text-xs font-extrabold text-slate-800">2 Lingkup Materi | Bobot 50% LM + 50% SAS</div>
+        <div class="text-[11px] text-slate-500">Siswa Remedial (NA SAS &lt; KKM) ditandai kuning agar dapat diisi nilai SAS setelah remedial secara manual.</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnDnOpenLmConfig" onclick="openSasLmConfigModal()"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
+          Atur Lingkup Materi &amp; Bobot
+        </button>
+        <button type="button" id="btnDnRemedialBulk" onclick="openSasRemedialBulkModal()"
+          class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer">
+          Isi Remedial Masal
+        </button>
+        <button type="button" id="btnDnAutoDesc" onclick="generateAutoDeskripsiAll()"
+          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
+          Buat Deskripsi Otomatis
+        </button>
+        <button type="button" onclick="exportDaftarNilaiExcel()"
+          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
+          Unduh Excel
+        </button>
+        <button type="button" onclick="printDaftarNilaiBrowser()"
+          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy text-xs font-bold cursor-pointer">
+          Cetak
+        </button>
+        <button type="button" id="btnDownloadDnPdf" onclick="exportDaftarNilaiPdf()"
+          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-bold cursor-pointer">
+          Unduh PDF
+        </button>
+        <button type="button" id="btnSaveNilaiAkad" onclick="saveNilaiAkademikAction()"
+          class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shadow-xs cursor-pointer">
+          Simpan Nilai Rapor
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabel Daftar Nilai Untuk Rapor -->
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto max-h-[68vh]">
+        <table id="sasDaftarNilaiTable" class="w-full border-collapse text-xs">
+          <thead id="dnThead" class="bg-slate-100 text-slate-800 sticky top-0 z-20"></thead>
+          <tbody id="dnTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ======================================================================== -->
+<!-- MODAL 1: BUILDER STRUKTUR SOAL SAS CUSTOM                                -->
+<!-- ======================================================================== -->
+<div id="modalSasConfig" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Atur Jumlah Soal, Info Ujian &amp; KKM</h3>
+        <p class="text-[11px] text-slate-500">Sesuaikan jumlah soal, tanggal ujian, dan KKM mata pelajaran.</p>
+      </div>
+      <button type="button" onclick="closeModal('modalSasConfig')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <form onsubmit="event.preventDefault(); submitSasConfigForm();" class="space-y-4 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="sasCfgTanggal" class="block font-bold text-slate-600 mb-1">Hari / Tanggal Ujian</label>
+          <input type="text" id="sasCfgTanggal" placeholder="contoh: Senin, 8 Juni 2026" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="sasCfgKkm" class="block font-bold text-slate-600 mb-1">KKM (1 - 100)</label>
+          <input type="number" id="sasCfgKkm" min="1" max="100" required value="80" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-extrabold">
+        </div>
+        <div>
+          <label for="sasCfgGuru" class="block font-bold text-slate-600 mb-1">Nama Guru Mapel</label>
+          <input type="text" id="sasCfgGuru" required placeholder="Nama untuk TTD laporan" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="sasCfgTotalSoal" class="block font-bold text-slate-600 mb-1">Jumlah Soal (1 - 120)</label>
+          <input type="number" id="sasCfgTotalSoal" min="1" max="120" required value="20" oninput="updateSasCfgSummaryPreview()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-extrabold">
+        </div>
+      </div>
+
+      <div class="bg-sky-50 border border-sky-200 rounded-xl px-3 py-2.5 text-[11px] text-robbaniNavy space-y-1">
+        <div id="sasCfgPreviewSummary" class="font-extrabold">Total: 20 soal | Skor Maks: 20</div>
+        <div class="text-slate-600">Untuk mengatur bobot per nomor soal (format rentang <code class="px-1 bg-white rounded border">1-10</code> atau koma <code class="px-1 bg-white rounded border">1,3,5,6</code>), gunakan tombol <strong>Atur Bobot Soal</strong> langsung di lembar analisis.</div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modalSasConfig')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveSasConfig" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">Simpan Pengaturan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 2: SALIN STRUKTUR SOAL DARI KELAS LAIN                             -->
+<!-- ======================================================================== -->
+<div id="modalSasCopyConfig" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Salin Struktur Soal &amp; LM dari Kelas Lain</h3>
+      <button type="button" onclick="closeModal('modalSasCopyConfig')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitSasCopyConfig();" class="space-y-3 text-xs">
+      <p class="text-slate-600">Pilih kelas sumber pada periode &amp; mata pelajaran yang sama yang sudah memiliki konfigurasi soal:</p>
+      <select id="sasCopySrcKelas" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalSasCopyConfig')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitSasCopy" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Salin ke Kelas Ini</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 3: TEMPEL MATRIKS SKOR DARI EXCEL                                  -->
+<!-- ======================================================================== -->
+<div id="modalSasPaste" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Tempel Skor Butir Soal dari Excel</h3>
+      <button type="button" onclick="closeModal('modalSasPaste')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); applySasPasteMatrix();" class="space-y-3 text-xs">
+      <p class="text-slate-600">Salin kolom skor soal (Soal 1 s.d. Soal N) dari Excel sesuai urutan baris siswa di tabel ini, lalu tempel di bawah:</p>
+      <textarea id="sasPasteTextarea" rows="8" required placeholder="1&#9;0&#9;1&#9;1&#9;..." class="w-full border border-slate-200 rounded-xl p-3 font-mono text-[11px]"></textarea>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalSasPaste')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">Terapkan ke Tabel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 4: ATUR LINGKUP MATERI (LM) & BOBOT NILAI RAPOR                    -->
+<!-- ======================================================================== -->
+<div id="modalSasLmConfig" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Atur Lingkup Materi (LM) &amp; Bobot Nilai Rapor</h3>
+        <p class="text-[11px] text-slate-500">Judul materi tiap LM digunakan otomatis untuk menyusun Deskripsi 1 &amp; Deskripsi 2 rapor.</p>
+      </div>
+      <button type="button" onclick="closeModal('modalSasLmConfig')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitSasLmConfigForm();" class="space-y-4 text-xs">
+      <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-sky-50 border border-sky-200">
+        <div>
+          <label for="dnCfgBobotLm" class="block font-bold text-robbaniNavy mb-1">Bobot Rata-rata LM (%)</label>
+          <input type="number" id="dnCfgBobotLm" min="0" max="100" value="50" oninput="syncBobotSasPreview()" class="w-full border border-sky-200 rounded-xl px-3 py-2 font-extrabold bg-white">
+        </div>
+        <div>
+          <label for="dnCfgBobotSas" class="block font-bold text-robbaniNavy mb-1">Bobot SAS (%)</label>
+          <input type="number" id="dnCfgBobotSas" readonly value="50" class="w-full border border-sky-200 rounded-xl px-3 py-2 font-extrabold bg-slate-100 text-slate-700">
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold text-slate-800">Daftar Sumatif Lingkup Materi (1 - 8)</span>
+          <button type="button" onclick="addSasLmRow()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">
+            + Tambah LM
+          </button>
+        </div>
+        <div id="dnCfgLmList" class="space-y-2"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modalSasLmConfig')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSaveSasLmConfig" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">Simpan Pengaturan LM</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 5: ISI NILAI REMEDIAL MASAL                                        -->
+<!-- ======================================================================== -->
+<div id="modalSasRemedialBulk" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Isi Nilai SAS Remedial Masal</h3>
+      <button type="button" onclick="closeModal('modalSasRemedialBulk')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); applySasRemedialBulk();" class="space-y-3 text-xs">
+      <p class="text-slate-600">Terapkan nilai SAS akhir untuk siswa yang berstatus <b>Belum Tuntas / Remedial</b> (NA SAS di bawah KKM).</p>
+      <div>
+        <label for="dnRemedialBulkVal" class="block font-bold text-slate-600 mb-1">Nilai SAS Setelah Remedial</label>
+        <input type="number" id="dnRemedialBulkVal" step="0.5" min="0" max="100" value="79" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-extrabold">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalSasRemedialBulk')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold cursor-pointer">Terapkan ke Siswa Remedial</button>
+      </div>
+    </form>
+  </div>
+</div>

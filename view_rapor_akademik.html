@@ -1,0 +1,525 @@
+<!-- ======================================================================== -->
+<!-- VIEW: RAPOR HASIL BELAJAR & RAPOR PENGEMBANGAN DIRI (TAHAP 3)            -->
+<!-- ======================================================================== -->
+<section id="viewRaporAkademik" class="hidden space-y-4 no-print">
+
+  <!-- Header & Bilah Filter -->
+  <div class="card-surface p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Rapor Hasil Belajar &amp; Pengembangan Diri</h2>
+            <span id="raRoleBadge" class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlueDark text-[10px] font-extrabold">Wali Kelas</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Nilai mapel otomatis ditarik dari Modul Guru Mapel/SAS, dilengkapi input Pengembangan Diri, Fisik &amp; Kesehatan.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+        <button type="button" id="btnRaTabLeger" onclick="switchRaSubTab('leger')"
+          class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
+          1. Leger &amp; Nilai Belajar
+        </button>
+        <button type="button" id="btnRaTabPd" onclick="switchRaSubTab('pd')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          2. Input Pengembangan Diri
+        </button>
+        <button type="button" id="btnRaTabCetak" onclick="switchRaSubTab('cetak')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          3. Pratinjau, Cetak &amp; PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+      <div>
+        <label for="raFilterTahun" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
+        <select id="raFilterTahun" onchange="onRaFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="2025/2026">2025/2026</option>
+          <option value="2026/2027">2026/2027</option>
+          <option value="2027/2028">2027/2028</option>
+          <option value="2028/2029">2028/2029</option>
+        </select>
+      </div>
+      <div>
+        <label for="raFilterSemester" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester</label>
+        <select id="raFilterSemester" onchange="onRaFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+          <option value="Ganjil">Ganjil</option>
+          <option value="Genap">Genap</option>
+        </select>
+      </div>
+      <div>
+        <label for="raFilterKelas" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kelas</label>
+        <select id="raFilterKelas" onchange="onRaFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 1: LEGER & NILAI HASIL BELAJAR                                 -->
+  <!-- ====================================================================== -->
+  <div id="raPanelLeger" class="space-y-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Total Siswa</div>
+        <div id="raKpiSiswa" class="text-xl font-extrabold text-robbaniBlueDark mt-1">0</div>
+        <div id="raKpiKelasSub" class="text-[10px] text-slate-500 mt-0.5">Kelas aktif</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Mapel Aktif</div>
+        <div id="raKpiMapel" class="text-xl font-extrabold text-slate-900 mt-1">0</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Muatan Nasional &amp; Lokal</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Nilai Lengkap</div>
+        <div id="raKpiLengkap" class="text-xl font-extrabold text-emerald-700 mt-1">0 / 0</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Siswa lengkap seluruh mapel</div>
+      </div>
+      <div class="card-surface p-3.5">
+        <div class="text-[10px] font-extrabold uppercase text-slate-500">Rata-rata Kelas</div>
+        <div id="raKpiAvg" class="text-xl font-extrabold text-amber-700 mt-1">0</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Akumulasi nilai bulat</div>
+      </div>
+    </div>
+
+    <div class="card-surface p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="text-slate-600">
+        Leger menarik nilai otomatis dari sheet <span class="font-bold text-slate-800">NilaiAkademik</span>. Klik <span class="font-bold text-robbaniBlue">Edit Nilai</span> jika Wali Kelas ingin melengkapi/menyunting nilai &amp; deskripsi langsung.
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportRaLegerExcel()"
+          class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold cursor-pointer">
+          Unduh Excel
+        </button>
+        <button type="button" onclick="printRaLegerBrowser()"
+          class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
+          Cetak Leger
+        </button>
+        <button type="button" onclick="loadRaporAkademikWorkspace(true)"
+          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+          Segarkan Leger
+        </button>
+      </div>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto max-h-[68vh]">
+        <table id="raLegerTable" class="w-full border-collapse text-xs">
+          <thead id="raLegerThead" class="bg-slate-100 text-slate-800 sticky top-0 z-20"></thead>
+          <tbody id="raLegerTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 2: INPUT PENGEMBANGAN DIRI, KEPRIBADIAN & KESEHATAN            -->
+  <!-- ====================================================================== -->
+  <div id="raPanelPd" class="hidden space-y-4">
+
+    <div class="card-surface p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="btnRaPdModeSingle" onclick="switchRaPdMode('single')"
+            class="px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer">
+            Mode Per Siswa
+          </button>
+          <button type="button" id="btnRaPdModeMassal" onclick="switchRaPdMode('massal')"
+            class="px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer">
+            Isian Cepat 1 Kelas
+          </button>
+        </div>
+        <button type="button" id="btnRaOpenKonfigPd" onclick="openRaKonfigPdModal()"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold cursor-pointer">
+          Atur Materi ICB, Pramuka &amp; Ekskul
+        </button>
+        <button type="button" id="btnRaCopyKonfigPd" onclick="openRaCopyKonfigPdModal()"
+          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+          Salin Pengaturan Kelas Lain
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportRaPdExcel()"
+          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold cursor-pointer">
+          Unduh Excel PD
+        </button>
+        <button type="button" id="btnRaApplyDefaultMassal" onclick="applyRaPdDefaultsAll()"
+          class="hidden px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold cursor-pointer">
+          Terapkan Nilai Default ke Semua Siswa
+        </button>
+        <button type="button" id="btnRaSavePd" onclick="saveRaPdCurrentMode()"
+          class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold shadow-xs cursor-pointer">
+          Simpan Pengembangan Diri
+        </button>
+      </div>
+    </div>
+
+    <!-- MODE PER SISWA -->
+    <div id="raPdSingleWrap" class="space-y-4">
+      <div class="card-surface p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+          <label for="raPdSelSiswa" class="font-extrabold text-slate-700 shrink-0">Pilih Siswa:</label>
+          <select id="raPdSelSiswa" onchange="onRaPdStudentChange()" class="flex-1 max-w-md border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-900 cursor-pointer"></select>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="navigateRaPdStudent(-1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">Sebelumnya</button>
+          <button type="button" onclick="navigateRaPdStudent(1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">Berikutnya</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+
+        <!-- KARTU 1: PENGEMBANGAN DIRI -->
+        <div class="card-surface p-4 space-y-3.5">
+          <div class="border-b border-slate-100 pb-2 flex items-center justify-between">
+            <h3 class="font-extrabold text-slate-900 text-sm">1. Pengembangan Diri</h3>
+            <span id="raPdIcbCountInfo" class="text-[10px] font-bold text-robbaniBlue bg-sky-50 px-2 py-0.5 rounded-full">7 Poin Materi ICB Kelas</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="raPdIcbNilai" class="block font-bold text-slate-600 mb-1">Nilai ICB</label>
+              <select id="raPdIcbNilai" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-extrabold bg-white">
+                <option value="">- Pilih -</option>
+                <option value="A">A (Sangat Baik)</option>
+                <option value="B">B (Baik)</option>
+                <option value="C">C (Cukup)</option>
+              </select>
+            </div>
+            <div>
+              <label for="raPdLitNilai" class="block font-bold text-slate-600 mb-1">Nilai Literasi</label>
+              <select id="raPdLitNilai" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-extrabold bg-white">
+                <option value="">- Pilih -</option>
+                <option value="A">A (Sangat Baik)</option>
+                <option value="B">B (Baik)</option>
+                <option value="C">C (Cukup)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block font-bold text-slate-600">Judul Buku Literasi yang Dibaca (Maks 6 Buku)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="raPdBuku1" placeholder="1. Judul buku pertama" class="border border-slate-200 rounded-lg px-2.5 py-1.5">
+              <input type="text" id="raPdBuku2" placeholder="2. Judul buku kedua" class="border border-slate-200 rounded-lg px-2.5 py-1.5">
+              <input type="text" id="raPdBuku3" placeholder="3. Judul buku ketiga" class="border border-slate-200 rounded-lg px-2.5 py-1.5">
+              <input type="text" id="raPdBuku4" placeholder="4. Judul buku keempat" class="border border-slate-200 rounded-lg px-2.5 py-1.5">
+              <input type="text" id="raPdBuku5" placeholder="5. Judul buku kelima" class="border border-slate-200 rounded-lg px-2.5 py-1.5">
+              <input type="text" id="raPdBuku6" placeholder="6. Judul buku keenam" class="border border-slate-200 rounded-lg px-2.5 py-1.5">
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label for="raPdEkskulNilai" class="block font-bold text-slate-600 mb-1">Nilai Ekskul</label>
+                <select id="raPdEkskulNilai" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-extrabold bg-white">
+                  <option value="">- Pilih -</option>
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="raPdEkskulNama" class="block font-bold text-slate-600 mb-1">Ekstrakurikuler yang Diikuti</label>
+                <select id="raPdEkskulNama" onchange="onRaEkskulPresetChange()" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-bold bg-white"></select>
+              </div>
+            </div>
+            <div>
+              <label for="raPdEkskulKet" class="block font-bold text-slate-600 mb-1">Keterampilan Ekskul yang Dicapai</label>
+              <textarea id="raPdEkskulKet" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label for="raPdPramukaNilai" class="block font-bold text-slate-600 mb-1">Nilai Pramuka</label>
+                <select id="raPdPramukaNilai" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-extrabold bg-white">
+                  <option value="">- Pilih -</option>
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="raPdPramukaJab" class="block font-bold text-slate-600 mb-1">Jabatan di Pramuka</label>
+                <input type="text" id="raPdPramukaJab" list="raPramukaJabList" placeholder="contoh: Anggota" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                <datalist id="raPramukaJabList">
+                  <option value="Anggota"></option>
+                  <option value="Pemimpin Regu"></option>
+                  <option value="Wakil Pemimpin Regu"></option>
+                  <option value="Sekretaris"></option>
+                  <option value="Bendahara"></option>
+                </datalist>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="raPdPramukaKet" class="font-bold text-slate-600">Keterampilan Pramuka yang Dicapai</label>
+                <button type="button" onclick="applyRaPramukaDefault()" class="text-[11px] font-bold text-robbaniBlue underline cursor-pointer">Gunakan Default Kelas</button>
+              </div>
+              <textarea id="raPdPramukaKet" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- KARTU 2: KEPRIBADIAN, KETIDAKHADIRAN, FISIK, KESEHATAN & CATATAN -->
+        <div class="card-surface p-4 space-y-3.5">
+          <div class="border-b border-slate-100 pb-2">
+            <h3 class="font-extrabold text-slate-900 text-sm">2. Kepribadian, Ketidakhadiran, Fisik &amp; Catatan</h3>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="raPdSikap" class="block font-bold text-slate-600 mb-1">Sikap</label>
+              <select id="raPdSikap" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-extrabold bg-white">
+                <option value="">-</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
+              </select>
+            </div>
+            <div>
+              <label for="raPdDisiplin" class="block font-bold text-slate-600 mb-1">Kedisiplinan</label>
+              <select id="raPdDisiplin" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-extrabold bg-white">
+                <option value="">-</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
+              </select>
+            </div>
+            <div>
+              <label for="raPdKebersihan" class="block font-bold text-slate-600 mb-1">Kebersihan</label>
+              <select id="raPdKebersihan" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 font-extrabold bg-white">
+                <option value="">-</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+            <div>
+              <label for="raPdSakit" class="block font-bold text-slate-600 mb-1">Sakit (hari)</label>
+              <input type="text" id="raPdSakit" inputmode="decimal" placeholder="-" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-center font-bold">
+            </div>
+            <div>
+              <label for="raPdIzin" class="block font-bold text-slate-600 mb-1">Izin (hari)</label>
+              <input type="text" id="raPdIzin" inputmode="decimal" placeholder="-" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-center font-bold">
+            </div>
+            <div>
+              <label for="raPdAlpha" class="block font-bold text-slate-600 mb-1">Tanpa Ket.</label>
+              <input type="text" id="raPdAlpha" inputmode="decimal" placeholder="-" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-center font-bold">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+            <div>
+              <label for="raPdTinggi" class="block font-bold text-slate-600 mb-1">Tinggi Badan (cm)</label>
+              <input type="text" id="raPdTinggi" inputmode="decimal" placeholder="contoh: 155,5" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            </div>
+            <div>
+              <label for="raPdBerat" class="block font-bold text-slate-600 mb-1">Berat Badan (kg)</label>
+              <input type="text" id="raPdBerat" inputmode="decimal" placeholder="contoh: 38,9" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            </div>
+            <div>
+              <label for="raPdPendengaran" class="block font-bold text-slate-600 mb-1">Pendengaran</label>
+              <input type="text" id="raPdPendengaran" value="Normal" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            </div>
+            <div>
+              <label for="raPdPenglihatan" class="block font-bold text-slate-600 mb-1">Penglihatan</label>
+              <input type="text" id="raPdPenglihatan" value="Normal" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            </div>
+            <div>
+              <label for="raPdGigi" class="block font-bold text-slate-600 mb-1">Gigi</label>
+              <input type="text" id="raPdGigi" list="raGigiPresetList" value="Bersih" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <datalist id="raGigiPresetList">
+                <option value="Bersih"></option>
+                <option value="Berlubang"></option>
+                <option value="Sehat"></option>
+              </datalist>
+            </div>
+            <div>
+              <label for="raPdLainnya" class="block font-bold text-slate-600 mb-1">Lainnya</label>
+              <input type="text" id="raPdLainnya" value="-" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="raPdCatatanGuru" class="font-bold text-slate-600">Catatan Guru</label>
+              <button type="button" onclick="openRaCatatanTplModal()" class="text-[11px] font-bold text-robbaniBlue underline cursor-pointer">
+                Pilih Template Catatan
+              </button>
+            </div>
+            <textarea id="raPdCatatanGuru" rows="4" placeholder="Ananda merupakan pribadi yang santun..." class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE ISIAN CEPAT 1 KELAS -->
+    <div id="raPdMassalWrap" class="hidden card-surface overflow-hidden">
+      <div class="overflow-x-auto max-h-[68vh]">
+        <table class="w-full border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-800 sticky top-0 z-20 text-[11px]">
+            <tr>
+              <th class="p-2 border border-slate-200 w-9 text-center">No</th>
+              <th class="p-2 border border-slate-200 min-w-[160px] text-left">Nama Siswa</th>
+              <th class="p-2 border border-slate-200 w-16 text-center">ICB</th>
+              <th class="p-2 border border-slate-200 w-16 text-center">Lit</th>
+              <th class="p-2 border border-slate-200 min-w-[150px] text-left">Ekskul</th>
+              <th class="p-2 border border-slate-200 w-16 text-center">N.Eks</th>
+              <th class="p-2 border border-slate-200 w-16 text-center">Pram</th>
+              <th class="p-2 border border-slate-200 w-28 text-center">Sik / Dis / Keb</th>
+              <th class="p-2 border border-slate-200 w-24 text-center">S / I / A</th>
+              <th class="p-2 border border-slate-200 w-28 text-center">TB / BB</th>
+              <th class="p-2 border border-slate-200 w-24 text-center">Gigi</th>
+            </tr>
+          </thead>
+          <tbody id="raPdMassalTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 3: PRATINJAU, CETAK & PDF RAPOR 2 & 3                          -->
+  <!-- ====================================================================== -->
+  <div id="raPanelCetak" class="hidden space-y-4">
+    <div class="card-surface p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="raCetakSelSiswa" onchange="renderRaCetakPreview()" class="border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-900 min-w-[210px] cursor-pointer"></select>
+        <button type="button" onclick="navigateRaCetakStudent(-1)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">&lsaquo;</button>
+        <button type="button" onclick="navigateRaCetakStudent(1)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">&rsaquo;</button>
+        <select id="raCetakDocType" onchange="renderRaCetakPreview()" class="border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white text-slate-800 cursor-pointer">
+          <option value="both">Gabungan (Hal. 1 &amp; Hal. 2)</option>
+          <option value="hasil_belajar">Hanya Hal. 1: Laporan Hasil Belajar</option>
+          <option value="pengembangan_diri">Hanya Hal. 2: Pengembangan Diri &amp; Kesehatan</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="togglePaperFitMobile('raCetakScrollWrap', this)" class="md:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+          Fit Layar
+        </button>
+        <button type="button" onclick="printRaSingleBrowser()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
+          Cetak Browser (1 Siswa)
+        </button>
+        <button type="button" onclick="printRaBulkBrowser()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
+          Cetak Massal (1 Kelas)
+        </button>
+        <button type="button" id="btnRaPdfSingle" onclick="exportRaSinglePdf()" class="px-3 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
+          Unduh PDF (1 Siswa)
+        </button>
+        <button type="button" id="btnRaPdfBulk" onclick="exportRaBulkPdf()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">
+          Unduh PDF (1 Kelas)
+        </button>
+      </div>
+    </div>
+
+    <div id="raCetakScrollWrap" class="paper-preview-scroll">
+      <div id="raCetakPreviewArea" class="space-y-6 flex flex-col items-center"></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ======================================================================== -->
+<!-- MODAL 1: ATUR MATERI ICB, PRAMUKA & MASTER EKSKUL KELAS                  -->
+<!-- ======================================================================== -->
+<div id="modalRaKonfigPd" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Kelas: Materi ICB, Pramuka &amp; Preset Ekskul</h3>
+        <p class="text-[11px] text-slate-500">Diisi 1x per kelas/semester dan otomatis dipakai untuk seluruh siswa di kelas ini.</p>
+      </div>
+      <button type="button" onclick="closeModal('modalRaKonfigPd')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <form onsubmit="event.preventDefault(); submitRaKonfigPdForm();" class="space-y-4 text-xs">
+      <div>
+        <label for="raCfgIcbTextarea" class="block font-bold text-slate-700 mb-1">Materi ICB (1 baris = 1 poin nomor otomatis)</label>
+        <textarea id="raCfgIcbTextarea" rows="7" required class="w-full border border-slate-200 rounded-xl p-2.5 font-normal text-xs"></textarea>
+      </div>
+      <div>
+        <label for="raCfgPramukaDef" class="block font-bold text-slate-700 mb-1">Keterampilan Pramuka Bawaan Kelas</label>
+        <textarea id="raCfgPramukaDef" rows="2" required class="w-full border border-slate-200 rounded-xl p-2.5 font-normal text-xs"></textarea>
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-700">Master Preset Ekstrakurikuler &amp; Keterampilan Otomatis</span>
+          <button type="button" onclick="addRaEkskulRow()" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">+ Tambah Ekskul</button>
+        </div>
+        <div id="raCfgEkskulList" class="space-y-2"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modalRaKonfigPd')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitRaKonfigPd" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Simpan Pengaturan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 2: SALIN KONFIGURASI PD DARI KELAS/PERIODE LAIN                    -->
+<!-- ======================================================================== -->
+<div id="modalRaCopyKonfigPd" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-extrabold text-slate-900">Salin Pengaturan ICB &amp; Ekskul dari Kelas Lain</h3>
+      <button type="button" onclick="closeModal('modalRaCopyKonfigPd')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitRaCopyKonfigPd();" class="space-y-3 text-xs">
+      <p class="text-slate-600">Pilih kelas &amp; semester sumber yang sudah memiliki pengaturan ICB, Pramuka &amp; Ekskul:</p>
+      <select id="raCopySrcSelect" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white"></select>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalRaCopyKonfigPd')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitRaCopyPd" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Salin Pengaturan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 3: EDIT LANGSUNG NILAI RAPOR & DESKRIPSI 1 SISWA (WALI KELAS)      -->
+<!-- ======================================================================== -->
+<div id="modalRaEditNilai" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div>
+        <h3 id="raEditNilaiTitle" class="text-sm font-extrabold text-slate-900">Edit Nilai Rapor &amp; Deskripsi Siswa</h3>
+        <p class="text-[11px] text-slate-500">Perubahan disimpan ke sheet NilaiAkademik tanpa menghapus analisis SAS yang sudah ada.</p>
+      </div>
+      <button type="button" onclick="closeModal('modalRaEditNilai')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); submitRaEditNilaiForm();" class="space-y-3 text-xs">
+      <div id="raEditNilaiList" class="space-y-2.5"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modalRaEditNilai')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 cursor-pointer">Batal</button>
+        <button type="submit" id="btnSubmitRaEditNilai" class="px-4 py-2 rounded-xl bg-robbaniBlue text-white font-extrabold cursor-pointer">Simpan Nilai Siswa</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- MODAL 4: TEMPLATE CATATAN GURU CEPAT                                     -->
+<!-- ======================================================================== -->
+<div id="modalRaCatatanTpl" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 space-y-3">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+      <h3 class="text-sm font-extrabold text-slate-900">Pilih Template Catatan Guru</h3>
+      <button type="button" onclick="closeModal('modalRaCatatanTpl')" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div id="raCatatanTplList" class="space-y-2 text-xs"></div>
+  </div>
+</div>

@@ -1,0 +1,1953 @@
+<script>
+/**
+ * ============================================================================
+ * E-RAPOR TERPADU SDIT ROBBANI
+ * File: js_sas.html (Controller Analisis Butir Soal SAS Custom & Daftar Nilai)
+ * ============================================================================
+ */
+
+var SAS_STATE = {
+  subTab: 'analisis',
+  tahunAjaran: '2025/2026',
+  semester: 'Ganjil',
+  idKelas: '',
+  idMapel: '',
+  workspace: null,
+  inlineWeightMode: false,
+  inlineTotalSoal: 20,
+  inlineWeightRules: [],
+  inlineDraftWeights: [],
+  draftLmItems: [],
+  draftScoresBySiswa: {},
+  draftAkadBySiswa: {}
+};
+
+function sasRound2(n) {
+  var v = Number(n);
+  if (isNaN(v)) return 0;
+  return Math.round(v * 100) / 100;
+}
+
+function sasParseNum(val) {
+  if (val === null || val === undefined || val === '') return '';
+  var s = String(val).trim().replace(',', '.');
+  if (!s) return '';
+  var n = Number(s);
+  return isNaN(n) ? '' : n;
+}
+
+function getSasExpandedQuestions(struktur) {
+  var st = struktur || { sections: [{ kode: 'SOAL', nama: 'Nomor Soal', jumlah: 20, bobot: 1 }], itemWeights: [] };
+  var secs = Array.isArray(st.sections) ? st.sections : [];
+  var customW = Array.isArray(st.itemWeights) ? st.itemWeights : [];
+  var qList = [];
+  var idx = 0;
+  var skorMaks = 0;
+  for (var s = 0; s < secs.length; s++) {
+    var sec = secs[s];
+    var cnt = Math.max(1, parseInt(sec.jumlah, 10) || 1);
+    var baseW = Number(sec.bobot) > 0 ? Number(sec.bobot) : 1;
+    for (var j = 0; j < cnt; j++) {
+      var cw = (customW.length > idx) ? sasParseNum(customW[idx]) : '';
+      var w = (cw !== '' && cw > 0) ? cw : baseW;
+      qList.push({ no: idx + 1, kode: sec.kode, namaJenis: sec.nama, bobot: sasRound2(w) });
+      skorMaks += w;
+      idx += 1;
+    }
+  }
+  return { questions: qList, totalSoal: qList.length, skorMaks: sasRound2(skorMaks), sections: secs };
+}
+
+function initSasView() {
+  if (!APP_STATE.sessionToken) return;
+  SAS_STATE.tahunAjaran = APP_STATE.selectedTahun || (APP_STATE.settings && APP_STATE.settings.tahunAjaran) || '2025/2026';
+  SAS_STATE.semester = APP_STATE.selectedSemester || (APP_STATE.settings && APP_STATE.settings.semester) || 'Ganjil';
+  populateSasFilterDropdowns();
+  switchSasSubTab(SAS_STATE.subTab || 'analisis', true);
+  loadSasWorkspace(false);
+}
+
+function getSasAllowedMapelForClass(idKelas) {
+  var allMapel = (APP_STATE.mapelList || []).slice();
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
+  var u = APP_STATE.user || {};
+  var penList = Array.isArray(u.penugasanMapel) ? u.penugasanMapel : [];
+
+  // Wali Kelas bisa melihat semua mapel pada kelas binaannya sendiri (termasuk milik Guru Mapel lain)
+  if (roles.isWaliKelas && u.idKelas && idKelas === u.idKelas) {
+    return allMapel;
+  }
+
+  // Untuk Guru Mapel (atau Wali Kelas yang membuka kelas lain tempat ia mengajar mapel tertentu)
+  if (penList.length > 0) {
+    var allowedSet = {};
+    penList.forEach(function (p) {
+      var kIds = Array.isArray(p.kelasIds) ? p.kelasIds : [];
+      if (kIds.length === 0 || kIds.indexOf(idKelas) !== -1) {
+        if (p.namaMapel) allowedSet[String(p.namaMapel).toLowerCase()] = true;
+        if (p.idMapel) allowedSet[String(p.idMapel).toLowerCase()] = true;
+      }
+    });
+    return allMapel.filter(function (m) {
+      return allowedSet[String(m.namaMapel || '').toLowerCase()] || allowedSet[String(m.idMapel || '').toLowerCase()];
+    });
+  }
+
+  if (roles.isGuruMapel && Array.isArray(u.mapelAmpu) && u.mapelAmpu.length > 0) {
+    var fbSet = {};
+    u.mapelAmpu.forEach(function (nm) { fbSet[String(nm || '').toLowerCase()] = true; });
+    return allMapel.filter(function (m) {
+      return fbSet[String(m.namaMapel || '').toLowerCase()] || fbSet[String(m.idMapel || '').toLowerCase()];
+    });
+  }
+  return allMapel;
+}
+
+function populateSasMapelDropdown() {
+  var selMpl = document.getElementById('sasFilterMapel');
+  if (!selMpl) return;
+  var allMapel = getSasAllowedMapelForClass(SAS_STATE.idKelas);
+  var mHtml = '';
+  for (var m = 0; m < allMapel.length; m++) {
+    var mp = allMapel[m];
+    mHtml += '<option value="' + escapeHtmlClient(mp.idMapel) + '">' + escapeHtmlClient(mp.namaMapel) + '</option>';
+  }
+  selMpl.innerHTML = mHtml || '<option value="">Belum ada mapel</option>';
+  if (SAS_STATE.idMapel && selMpl.querySelector('option[value="' + SAS_STATE.idMapel + '"]')) {
+    selMpl.value = SAS_STATE.idMapel;
+  } else if (allMapel.length > 0) {
+    SAS_STATE.idMapel = allMapel[0].idMapel;
+    selMpl.value = SAS_STATE.idMapel;
+  } else {
+    SAS_STATE.idMapel = '';
+  }
+}
+
+function populateSasFilterDropdowns() {
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
+  var u = APP_STATE.user || {};
+  var selThn = document.getElementById('sasFilterTahun');
+  var selSem = document.getElementById('sasFilterSemester');
+  var selKls = document.getElementById('sasFilterKelas');
+
+  if (selThn) {
+    if (!selThn.querySelector('option[value="' + SAS_STATE.tahunAjaran + '"]')) {
+      var o = document.createElement('option');
+      o.value = SAS_STATE.tahunAjaran;
+      o.textContent = SAS_STATE.tahunAjaran;
+      selThn.appendChild(o);
+    }
+    selThn.value = SAS_STATE.tahunAjaran;
+  }
+  if (selSem) selSem.value = SAS_STATE.semester;
+
+  var activeKelas = (APP_STATE.kelasList || []).filter(function (k) {
+    return String(k.status || 'Aktif').toLowerCase() === 'aktif';
+  });
+  var allowedKelasIds = Array.isArray(u.kelasAmpu) ? u.kelasAmpu : [];
+  if (roles.isWaliKelas && u.idKelas) {
+    activeKelas = activeKelas.filter(function (k) {
+      return k.idKelas === u.idKelas || allowedKelasIds.indexOf(k.idKelas) !== -1;
+    });
+  } else if (roles.isGuruMapel && allowedKelasIds.length > 0) {
+    activeKelas = activeKelas.filter(function (k) {
+      return allowedKelasIds.indexOf(k.idKelas) !== -1;
+    });
+  }
+
+  if (selKls) {
+    var kHtml = '';
+    for (var i = 0; i < activeKelas.length; i++) {
+      var k = activeKelas[i];
+      var extraLbl = (roles.isWaliKelas && u.idKelas && k.idKelas === u.idKelas) ? ' (Kelas Binaan)' : '';
+      kHtml += '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + escapeHtmlClient(extraLbl) + '</option>';
+    }
+    selKls.innerHTML = kHtml || '<option value="">Belum ada kelas</option>';
+    var lockSingleWali = roles.isWaliKelas && activeKelas.length <= 1;
+    selKls.disabled = lockSingleWali;
+    if (SAS_STATE.idKelas && selKls.querySelector('option[value="' + SAS_STATE.idKelas + '"]')) {
+      selKls.value = SAS_STATE.idKelas;
+    } else if (roles.isWaliKelas && u.idKelas && selKls.querySelector('option[value="' + u.idKelas + '"]')) {
+      SAS_STATE.idKelas = u.idKelas;
+      selKls.value = SAS_STATE.idKelas;
+    } else if (activeKelas.length > 0) {
+      SAS_STATE.idKelas = activeKelas[0].idKelas;
+      selKls.value = SAS_STATE.idKelas;
+    }
+  }
+
+  populateSasMapelDropdown();
+
+  var roleBadge = document.getElementById('sasRoleBadge');
+  if (roleBadge) {
+    if (roles.isAdmin) roleBadge.textContent = 'Mode Pantau (Admin)';
+    else if (roles.isWaliKelas) roleBadge.textContent = 'Wali Kelas (Kelola & Pantau Kelas)';
+    else roleBadge.textContent = 'Guru Mapel (Akses Penuh)';
+  }
+}
+
+function onSasFilterChange() {
+  SAS_STATE.tahunAjaran = document.getElementById('sasFilterTahun').value;
+  SAS_STATE.semester = document.getElementById('sasFilterSemester').value;
+  SAS_STATE.idKelas = document.getElementById('sasFilterKelas').value;
+  if (typeof setGlobalAcademicPeriod === 'function') {
+    setGlobalAcademicPeriod(SAS_STATE.tahunAjaran, SAS_STATE.semester);
+  }
+  populateSasMapelDropdown();
+  SAS_STATE.idMapel = document.getElementById('sasFilterMapel').value;
+  loadSasWorkspace(false);
+}
+
+function switchSasSubTab(tabName, skipRender) {
+  SAS_STATE.subTab = tabName === 'nilai' ? 'nilai' : 'analisis';
+  var isAn = SAS_STATE.subTab === 'analisis';
+  document.getElementById('sasPanelAnalisis').classList.toggle('hidden', !isAn);
+  document.getElementById('sasPanelNilai').classList.toggle('hidden', isAn);
+
+  var bAn = document.getElementById('btnSasTabAnalisis');
+  var bDn = document.getElementById('btnSasTabNilai');
+  if (bAn) {
+    bAn.className = isAn
+      ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer'
+      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer';
+  }
+  if (bDn) {
+    bDn.className = !isAn
+      ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer'
+      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer';
+  }
+  if (!skipRender && SAS_STATE.workspace) {
+    if (isAn) renderSasAnalisisMatrix();
+    else renderDaftarNilaiTable();
+  }
+}
+
+function buildSasCacheKey() {
+  return [SAS_STATE.tahunAjaran, SAS_STATE.semester, SAS_STATE.idKelas, SAS_STATE.idMapel].join('|');
+}
+
+function loadSasWorkspace(forceReload) {
+  if (!SAS_STATE.idKelas || !SAS_STATE.idMapel) return;
+  var key = buildSasCacheKey();
+  if (!forceReload && CLIENT_CACHE.sas && CLIENT_CACHE.sas[key]) {
+    applySasWorkspace(CLIENT_CACHE.sas[key]);
+    return;
+  }
+  var reqToken = (typeof createRequestToken === 'function') ? createRequestToken('sas') : 0;
+  callServer('getSasWorkspace', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: SAS_STATE.tahunAjaran,
+    semester: SAS_STATE.semester,
+    idKelas: SAS_STATE.idKelas,
+    idMapel: SAS_STATE.idMapel
+  }).then(function (res) {
+    if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('sas', reqToken)) return;
+    if (!res || res.status !== 'success') {
+      SAS_STATE.workspace = null;
+      var tbAn = document.getElementById('sasAnalisisTbody');
+      if (tbAn) tbAn.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat data SAS.') + '</td></tr>';
+      showToast((res && res.message) ? res.message : 'Gagal memuat data SAS.', 'error');
+      return;
+    }
+    if (typeof syncCacheVersionFromResult === 'function') syncCacheVersionFromResult(res);
+    if (!CLIENT_CACHE.sas) CLIENT_CACHE.sas = {};
+    CLIENT_CACHE.sas[key] = res;
+    applySasWorkspace(res);
+  }).catch(function () {
+    if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('sas', reqToken)) return;
+    SAS_STATE.workspace = null;
+    var tbAn = document.getElementById('sasAnalisisTbody');
+    if (tbAn) tbAn.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-xs text-rose-600 font-semibold">Koneksi gagal saat memuat Analisis SAS.</td></tr>';
+  });
+}
+
+function applySasWorkspace(ws) {
+  SAS_STATE.workspace = ws;
+  SAS_STATE.inlineWeightMode = false;
+  SAS_STATE.inlineWeightRules = [];
+  SAS_STATE.inlineDraftWeights = [];
+  SAS_STATE.draftScoresBySiswa = {};
+  SAS_STATE.draftAkadBySiswa = {};
+
+  var students = ws.students || [];
+  var exp = getSasExpandedQuestions(ws.config.strukturSoal);
+  var lmCfg = ws.config.lingkupMateri || { bobotLm: 50, bobotSas: 50, items: [] };
+
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var sc = (ws.scoresBySiswa && ws.scoresBySiswa[st.idSiswa]) ? ws.scoresBySiswa[st.idSiswa] : {};
+    var arr = [];
+    for (var q = 0; q < exp.totalSoal; q++) {
+      arr.push((Array.isArray(sc.scores) && q < sc.scores.length && sc.scores[q] !== '' && sc.scores[q] !== null) ? sc.scores[q] : '');
+    }
+    SAS_STATE.draftScoresBySiswa[st.idSiswa] = arr;
+
+    var ak = (ws.akademikBySiswa && ws.akademikBySiswa[st.idSiswa]) ? ws.akademikBySiswa[st.idSiswa] : {};
+    var lmArr = [];
+    for (var l = 0; l < lmCfg.items.length; l++) {
+      lmArr.push((Array.isArray(ak.lm) && l < ak.lm.length && ak.lm[l] !== '' && ak.lm[l] !== null) ? ak.lm[l] : '');
+    }
+    var sasAsli = (sc.na !== undefined && sc.na !== '') ? sc.na : ((ak.sasAsli !== undefined) ? ak.sasAsli : '');
+    var sasFinal = (ak.sasFinal !== undefined && ak.sasFinal !== '') ? ak.sasFinal : sasAsli;
+    SAS_STATE.draftAkadBySiswa[st.idSiswa] = {
+      lm: lmArr,
+      sasAsli: sasAsli,
+      sasFinal: sasFinal,
+      deskripsi1: ak.deskripsi1 || '',
+      deskripsi2: ak.deskripsi2 || ''
+    };
+  }
+
+  var canEdit = Boolean(ws.canEdit);
+  var canEditWeights = (ws.canEditWeights !== undefined) ? Boolean(ws.canEditWeights) : true;
+  var rolesNow = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
+  var roleBadge = document.getElementById('sasRoleBadge');
+  if (roleBadge) {
+    if (rolesNow.isAdmin) roleBadge.textContent = 'Mode Pantau Nilai (Atur Bobot Aktif)';
+    else if (rolesNow.isWaliKelas) roleBadge.textContent = canEdit ? 'Wali Kelas (Edit Mapel Anda)' : 'Pantau Wali Kelas (Atur Bobot Aktif)';
+    else roleBadge.textContent = 'Guru Mapel (Akses Penuh)';
+  }
+  var weightBtn = document.getElementById('btnSasToggleWeights');
+  if (weightBtn) weightBtn.classList.toggle('hidden', !canEditWeights);
+  syncSasInlineWeightToolbarUi();
+  var cfgBtn = document.getElementById('btnSasOpenConfig');
+  if (cfgBtn) cfgBtn.classList.toggle('hidden', !canEditWeights);
+  var copyBtn = document.getElementById('btnSasCopyConfig');
+  if (copyBtn) {
+    copyBtn.classList.toggle('hidden', !canEditWeights || !ws.availableCopySources || ws.availableCopySources.length === 0);
+  }
+  var editBtnIds = ['btnSasPasteExcel', 'btnSaveSasScores', 'btnDnOpenLmConfig', 'btnDnRemedialBulk', 'btnDnAutoDesc', 'btnSaveNilaiAkad'];
+  for (var b = 0; b < editBtnIds.length; b++) {
+    var el = document.getElementById(editBtnIds[b]);
+    if (el) el.classList.toggle('hidden', !canEdit);
+  }
+
+  renderSasAnalisisMatrix();
+  renderDaftarNilaiTable();
+}
+
+// ============================================================================
+// RENDER & KALKULASI LIVE: ANALISIS BUTIR SOAL SAS
+// ============================================================================
+function getSasEffectiveStructure() {
+  var ws = SAS_STATE.workspace;
+  var base = (ws && ws.config && ws.config.strukturSoal)
+    ? ws.config.strukturSoal
+    : { sections: [{ kode: 'SOAL', nama: 'Nomor Soal', jumlah: 20, bobot: 1 }], itemWeights: [] };
+  if (SAS_STATE.inlineWeightMode) {
+    var tot = Math.max(1, parseInt(SAS_STATE.inlineTotalSoal, 10) || (SAS_STATE.inlineDraftWeights.length || 20));
+    return {
+      sections: [{ kode: 'SOAL', nama: 'Nomor Soal', jumlah: tot, bobot: 1 }],
+      itemWeights: Array.isArray(SAS_STATE.inlineDraftWeights) ? SAS_STATE.inlineDraftWeights : []
+    };
+  }
+  return base;
+}
+
+function syncSasInlineWeightToolbarUi() {
+  var active = Boolean(SAS_STATE.inlineWeightMode);
+  var bar = document.getElementById('sasInlineWeightBar');
+  var btn = document.getElementById('btnSasToggleWeights');
+  if (bar) bar.classList.toggle('hidden', !active);
+  if (btn) {
+    btn.textContent = active ? 'Tutup Mode Bobot' : 'Atur Bobot Soal';
+    btn.className = active
+      ? 'px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer shadow-xs'
+      : 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold cursor-pointer';
+  }
+}
+
+function formatSasNumberListCompact(nums) {
+  if (!Array.isArray(nums) || nums.length === 0) return '';
+  var sorted = nums.slice().sort(function (a, b) { return a - b; });
+  var parts = [];
+  var start = sorted[0];
+  var prev = sorted[0];
+  for (var i = 1; i < sorted.length; i++) {
+    if (sorted[i] === prev + 1) {
+      prev = sorted[i];
+    } else {
+      parts.push(start === prev ? String(start) : (start + '-' + prev));
+      start = sorted[i];
+      prev = sorted[i];
+    }
+  }
+  parts.push(start === prev ? String(start) : (start + '-' + prev));
+  return parts.join(', ');
+}
+
+function parseSasNumberSpecClient(specStr, maxN) {
+  var s = String(specStr || '').trim();
+  var out = { numbers: [], outOfRange: [], invalidTokens: [] };
+  if (!s) return out;
+  var tokens = s.split(/[,;\s]+/);
+  var seen = {};
+  for (var i = 0; i < tokens.length; i++) {
+    var tok = tokens[i].trim();
+    if (!tok) continue;
+    var rangeMatch = tok.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+    if (rangeMatch) {
+      var a = parseInt(rangeMatch[1], 10);
+      var b = parseInt(rangeMatch[2], 10);
+      var lo = Math.min(a, b);
+      var hi = Math.max(a, b);
+      for (var k = lo; k <= hi; k++) {
+        if (k >= 1 && k <= maxN) {
+          if (!seen[k]) {
+            seen[k] = true;
+            out.numbers.push(k);
+          }
+        } else {
+          out.outOfRange.push(String(k));
+        }
+      }
+    } else if (/^\d+$/.test(tok)) {
+      var num = parseInt(tok, 10);
+      if (num >= 1 && num <= maxN) {
+        if (!seen[num]) {
+          seen[num] = true;
+          out.numbers.push(num);
+        }
+      } else {
+        out.outOfRange.push(String(num));
+      }
+    } else {
+      out.invalidTokens.push(tok);
+    }
+  }
+  return out;
+}
+
+function compressSasWeightsToRules(weights) {
+  if (!Array.isArray(weights) || weights.length === 0) {
+    return [{ nomorSpec: '1-20', bobot: 1 }];
+  }
+  var order = [];
+  var groups = {};
+  for (var i = 0; i < weights.length; i++) {
+    var w = sasRound2(Number(weights[i]) > 0 ? Number(weights[i]) : 1);
+    var key = String(w);
+    if (!groups[key]) {
+      groups[key] = [];
+      order.push(key);
+    }
+    groups[key].push(i + 1);
+  }
+  var rules = [];
+  for (var g = 0; g < order.length; g++) {
+    var k = order[g];
+    rules.push({
+      nomorSpec: formatSasNumberListCompact(groups[k]),
+      bobot: Number(k)
+    });
+  }
+  return rules;
+}
+
+function renderSasInlineWeightRules() {
+  var listEl = document.getElementById('sasInlineWeightRulesList');
+  if (!listEl) return;
+  var rules = SAS_STATE.inlineWeightRules || [];
+  if (rules.length === 0) {
+    listEl.innerHTML = '<div class="text-[11px] text-amber-800 italic bg-white/80 border border-amber-200 rounded-lg px-3 py-2">Belum ada aturan nomor. Klik <b>+ Tambah Aturan Nomor</b> (atau semua soal otomatis memakai bobot 1).</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < rules.length; i++) {
+    var r = rules[i];
+    html += '<div class="flex flex-wrap items-center gap-2 bg-white border border-amber-200 rounded-xl px-2.5 py-1.5">' +
+      '<span class="text-[11px] font-extrabold text-slate-500 w-6 text-center">#' + (i + 1) + '</span>' +
+      '<label class="text-[11px] font-bold text-slate-700">Nomor Soal:</label>' +
+      '<input type="text" data-rule-idx="' + i + '" data-rule-fld="nomorSpec" value="' + escapeHtmlClient(r.nomorSpec || '') + '" ' +
+        'placeholder="cth: 1-10 atau 1,3,5,6" oninput="onSasInlineRuleInput(this)" ' +
+        'class="flex-1 min-w-[170px] max-w-xs border border-amber-300 rounded-lg px-2.5 py-1 font-bold text-slate-900 focus:border-robbaniBlue focus:outline-none">' +
+      '<label class="text-[11px] font-bold text-slate-700">Bobot:</label>' +
+      '<input type="number" step="0.5" min="0.5" max="100" data-rule-idx="' + i + '" data-rule-fld="bobot" value="' + escapeHtmlClient(String(r.bobot || 1)) + '" ' +
+        'oninput="onSasInlineRuleInput(this)" ' +
+        'class="w-20 border border-amber-300 rounded-lg px-2 py-1 text-center font-extrabold text-slate-900 focus:border-robbaniBlue focus:outline-none">' +
+      '<button type="button" data-sas-action="rm-inline-rule" data-idx="' + i + '" title="Hapus aturan ini" ' +
+        'class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">&times;</button>' +
+    '</div>';
+  }
+  listEl.innerHTML = html;
+}
+
+function applySasInlineRulesToWeights() {
+  var maxN = Math.max(1, parseInt(SAS_STATE.inlineTotalSoal, 10) || 1);
+  var nextW = [];
+  var covered = [];
+  for (var i = 0; i < maxN; i++) {
+    nextW.push(1);
+    covered.push(false);
+  }
+  var rules = SAS_STATE.inlineWeightRules || [];
+  var badOut = [];
+  var badFmt = [];
+  for (var r = 0; r < rules.length; r++) {
+    var rule = rules[r];
+    var bbt = sasParseNum(rule.bobot);
+    var parsed = parseSasNumberSpecClient(rule.nomorSpec, maxN);
+    for (var o = 0; o < parsed.outOfRange.length; o++) badOut.push(parsed.outOfRange[o]);
+    for (var iv = 0; iv < parsed.invalidTokens.length; iv++) badFmt.push(parsed.invalidTokens[iv]);
+    if (bbt !== '' && bbt > 0 && bbt <= 100) {
+      var wClean = sasRound2(bbt);
+      for (var p = 0; p < parsed.numbers.length; p++) {
+        var idx = parsed.numbers[p] - 1;
+        nextW[idx] = wClean;
+        covered[idx] = true;
+      }
+    }
+  }
+  SAS_STATE.inlineDraftWeights = nextW;
+
+  var missing = [];
+  for (var m = 0; m < maxN; m++) {
+    if (!covered[m]) missing.push(m + 1);
+  }
+  var statusEl = document.getElementById('sasInlineRuleStatus');
+  if (statusEl) {
+    var msgs = [];
+    if (badFmt.length > 0) msgs.push('<span class="text-rose-700">Format tidak dikenali: ' + escapeHtmlClient(badFmt.join(', ')) + '</span>');
+    if (badOut.length > 0) msgs.push('<span class="text-rose-700">Nomor di luar 1-' + maxN + ' diabaikan: ' + escapeHtmlClient(badOut.slice(0, 6).join(', ')) + '</span>');
+    if (missing.length === 0) {
+      msgs.push('<span class="text-emerald-700 font-bold">&#10003; Semua ' + maxN + ' soal sudah tercakup aturan bobot.</span>');
+    } else if (missing.length < maxN) {
+      msgs.push('Nomor belum masuk aturan (otomatis bobot 1): <b>' + escapeHtmlClient(formatSasNumberListCompact(missing)) + '</b>');
+    } else {
+      msgs.push('Semua ' + maxN + ' soal memakai bobot bawaan <b>1</b>. Isi aturan di atas untuk membedakan bobot.');
+    }
+    statusEl.innerHTML = msgs.join(' &nbsp;|&nbsp; ');
+  }
+}
+
+function toggleSasInlineWeightMode() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  if (ws.canEditWeights === false) {
+    showToast('Anda tidak memiliki akses mengatur bobot soal pada kelas/mapel ini.', 'error');
+    return;
+  }
+  if (SAS_STATE.inlineWeightMode) {
+    cancelSasInlineWeightMode();
+    return;
+  }
+  var baseStr = (ws.config && ws.config.strukturSoal) ? ws.config.strukturSoal : { sections: [], itemWeights: [] };
+  var exp = getSasExpandedQuestions(baseStr);
+  SAS_STATE.inlineTotalSoal = exp.totalSoal;
+  SAS_STATE.inlineDraftWeights = exp.questions.map(function (q) { return q.bobot; });
+  SAS_STATE.inlineWeightRules = compressSasWeightsToRules(SAS_STATE.inlineDraftWeights);
+  SAS_STATE.inlineWeightMode = true;
+
+  var totInp = document.getElementById('sasInlineTotalSoalInput');
+  if (totInp) totInp.value = String(SAS_STATE.inlineTotalSoal);
+  renderSasInlineWeightRules();
+  applySasInlineRulesToWeights();
+  syncSasInlineWeightToolbarUi();
+  renderSasAnalisisMatrix();
+}
+
+function cancelSasInlineWeightMode() {
+  SAS_STATE.inlineWeightMode = false;
+  SAS_STATE.inlineWeightRules = [];
+  SAS_STATE.inlineDraftWeights = [];
+  syncSasInlineWeightToolbarUi();
+  if (SAS_STATE.workspace) applySasWorkspace(SAS_STATE.workspace);
+}
+
+function onSasInlineTotalSoalChange(inp) {
+  if (!SAS_STATE.inlineWeightMode) return;
+  var n = parseInt(inp.value, 10);
+  if (isNaN(n) || n < 1) return;
+  if (n > 120) {
+    n = 120;
+    inp.value = '120';
+  }
+  SAS_STATE.inlineTotalSoal = n;
+  applySasInlineRulesToWeights();
+  renderSasAnalisisMatrix();
+}
+
+function onSasInlineRuleInput(inp) {
+  var idx = parseInt(inp.getAttribute('data-rule-idx'), 10);
+  var fld = inp.getAttribute('data-rule-fld');
+  if (isNaN(idx) || !SAS_STATE.inlineWeightRules[idx]) return;
+  if (fld === 'bobot') {
+    var v = sasParseNum(inp.value);
+    if (v !== '' && v > 100) {
+      v = 100;
+      inp.value = '100';
+    }
+    SAS_STATE.inlineWeightRules[idx].bobot = (v === '' ? '' : v);
+  } else {
+    SAS_STATE.inlineWeightRules[idx].nomorSpec = inp.value;
+  }
+  applySasInlineRulesToWeights();
+  renderSasAnalisisMatrix();
+}
+
+function addSasInlineWeightRule() {
+  if (!SAS_STATE.inlineWeightMode) return;
+  SAS_STATE.inlineWeightRules.push({ nomorSpec: '', bobot: 2 });
+  renderSasInlineWeightRules();
+  applySasInlineRulesToWeights();
+  var listEl = document.getElementById('sasInlineWeightRulesList');
+  if (listEl) {
+    var lastSpec = listEl.querySelector('input[data-rule-idx="' + (SAS_STATE.inlineWeightRules.length - 1) + '"][data-rule-fld="nomorSpec"]');
+    if (lastSpec) lastSpec.focus();
+  }
+}
+
+function onSasInlineWeightInput(inp) {
+  var idx = parseInt(inp.getAttribute('data-w-idx'), 10);
+  if (isNaN(idx)) return;
+  var val = sasParseNum(inp.value);
+  if (val === '' || val <= 0) return;
+  if (val > 100) {
+    val = 100;
+    inp.value = '100';
+  }
+  SAS_STATE.inlineDraftWeights[idx] = sasRound2(val);
+  SAS_STATE.inlineWeightRules = compressSasWeightsToRules(SAS_STATE.inlineDraftWeights);
+  renderSasInlineWeightRules();
+  recalcSasAnalisisLive();
+}
+
+function resetSasInlineWeights() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !SAS_STATE.inlineWeightMode) return;
+  var tot = Math.max(1, parseInt(SAS_STATE.inlineTotalSoal, 10) || 20);
+  SAS_STATE.inlineWeightRules = [{ nomorSpec: '1-' + tot, bobot: 1 }];
+  renderSasInlineWeightRules();
+  applySasInlineRulesToWeights();
+  renderSasAnalisisMatrix();
+  showToast('Semua bobot soal diatur kembali menjadi 1.', 'info');
+}
+
+function saveSasInlineWeightsAction() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !SAS_STATE.inlineWeightMode) return;
+  var totalInp = document.getElementById('sasInlineTotalSoalInput');
+  var totalSoal = parseInt(totalInp ? totalInp.value : SAS_STATE.inlineTotalSoal, 10);
+  if (isNaN(totalSoal) || totalSoal < 1 || totalSoal > 120) {
+    showToast('Jumlah soal harus antara 1 sampai 120.', 'warning');
+    if (totalInp) totalInp.focus();
+    return;
+  }
+  var inputs = document.querySelectorAll('input[data-sas-inline-w="1"]');
+  var weights = [];
+  for (var i = 0; i < inputs.length; i++) {
+    var val = sasParseNum(inputs[i].value);
+    if (val === '' || val <= 0 || val > 100) {
+      showToast('Bobot Soal No. ' + (i + 1) + ' harus lebih dari 0 dan maksimal 100.', 'warning');
+      inputs[i].focus();
+      inputs[i].select();
+      return;
+    }
+    weights.push(sasRound2(val));
+  }
+  callServer('saveSasItemWeights', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel,
+    totalSoal: totalSoal,
+    itemWeights: weights
+  }, { buttonId: 'btnSaveSasInlineWeights', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      SAS_STATE.inlineWeightMode = false;
+      SAS_STATE.inlineWeightRules = [];
+      SAS_STATE.inlineDraftWeights = [];
+      invalidateClientCache('sas');
+      loadSasWorkspace(true);
+      showToast(res.message, 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan bobot per soal.', 'error');
+    }
+  });
+}
+
+function renderSasAnalisisMatrix() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var cfg = ws.config;
+  var exp = getSasExpandedQuestions(getSasEffectiveStructure());
+  var qList = exp.questions;
+  var students = ws.students || [];
+  var canEdit = Boolean(ws.canEdit);
+  var isWeightMode = Boolean(SAS_STATE.inlineWeightMode);
+
+  document.getElementById('sasConfigSummary').textContent =
+    'Jumlah: ' + exp.totalSoal + ' Soal | Skor Maks: ' + exp.skorMaks + ' | KKM: ' + cfg.kkm +
+    (cfg.tanggalUjian ? (' | Ujian: ' + cfg.tanggalUjian) : '');
+  document.getElementById('sasKpiSkorMaks').textContent = String(exp.skorMaks);
+  document.getElementById('sasKpiKkm').textContent = String(cfg.kkm);
+  var inlineSoalEl = document.getElementById('sasInlineTotalSoal');
+  if (inlineSoalEl) inlineSoalEl.textContent = String(exp.totalSoal);
+  var inlineTotEl = document.getElementById('sasInlineTotalMaks');
+  if (inlineTotEl) inlineTotEl.textContent = String(exp.skorMaks);
+
+  // Header (tanpa keterangan jenis soal: Nomor Soal -> No. 1..N -> Max/Bobot)
+  var thead = document.getElementById('sasMatrixThead');
+  var topRow = '<tr><th rowspan="3" class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 w-9 text-center">No</th>' +
+    '<th rowspan="3" class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 min-w-[165px] text-left">Nama Peserta Didik</th>' +
+    '<th colspan="' + qList.length + '" class="p-1.5 border border-slate-200 text-center text-[10px] font-extrabold bg-sky-50 text-robbaniNavy uppercase tracking-wide">Nomor Soal</th>' +
+    '<th rowspan="3" class="p-2 border border-slate-200 text-center bg-slate-100">Jml</th>' +
+    '<th rowspan="3" class="p-2 border border-slate-200 text-center bg-slate-100">NA</th>' +
+    '<th rowspan="3" class="p-2 border border-slate-200 text-center bg-slate-100 min-w-[105px]">Status / Remedial</th>' +
+    (canEdit ? '<th rowspan="3" class="p-2 border border-slate-200 text-center bg-slate-100">Cepat</th>' : '') +
+    '</tr>';
+
+  var noRow = '<tr>';
+  var bbtRow = '<tr>';
+  for (var q = 0; q < qList.length; q++) {
+    noRow += '<th class="p-1 border border-slate-200 text-center text-[10px] font-extrabold min-w-[44px]">' + qList[q].no + '</th>';
+    if (isWeightMode) {
+      bbtRow += '<th class="p-1 border border-amber-300 text-center bg-amber-50">' +
+        '<input type="number" step="0.5" min="0.5" max="100" data-sas-inline-w="1" data-w-idx="' + q + '" ' +
+          'value="' + escapeHtmlClient(String(qList[q].bobot)) + '" ' +
+          'title="Bobot Maks Soal No. ' + qList[q].no + '" ' +
+          'oninput="onSasInlineWeightInput(this)" ' +
+          'class="w-11 text-center py-0.5 rounded border border-amber-400 bg-white text-amber-950 font-extrabold text-[11px] focus:border-robbaniBlue focus:outline-none">' +
+      '</th>';
+    } else {
+      bbtRow += '<th class="p-1 border border-slate-200 text-center text-[9px] font-bold text-slate-500 bg-slate-50">Max ' + qList[q].bobot + '</th>';
+    }
+  }
+  noRow += '</tr>';
+  bbtRow += '</tr>';
+  thead.innerHTML = topRow + noRow + bbtRow;
+
+  // Body
+  var tbody = document.getElementById('sasMatrixTbody');
+  if (students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="' + (qList.length + 6) + '" class="p-6 text-center text-xs text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
+    document.getElementById('sasMatrixTfoot').innerHTML = '';
+    recalcSasAnalisisLive();
+    return;
+  }
+
+  var bHtml = '';
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var scores = SAS_STATE.draftScoresBySiswa[st.idSiswa] || [];
+    var tds = '';
+    for (var j = 0; j < qList.length; j++) {
+      var val = (scores[j] !== undefined && scores[j] !== '') ? scores[j] : '';
+      tds += '<td class="p-0.5 border border-slate-200 text-center">' +
+        '<input type="number" inputmode="decimal" step="0.5" min="0" max="' + qList[j].bobot + '" ' +
+          'data-sas-cell="1" data-row="' + i + '" data-col="' + j + '" data-siswa="' + escapeHtmlClient(st.idSiswa) + '" ' +
+          'value="' + escapeHtmlClient(String(val)) + '" ' + (canEdit ? '' : 'disabled ') +
+          'oninput="onSasScoreInput(this)" onkeydown="onSasCellKeydown(event, this)" ' +
+          'class="w-11 text-center py-1 rounded border border-transparent focus:border-robbaniBlue focus:bg-sky-50/40 focus:outline-none font-bold text-xs tabular-nums">' +
+      '</td>';
+    }
+    bHtml += '<tr class="hover:bg-slate-50/70" data-sas-row="' + escapeHtmlClient(st.idSiswa) + '">' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10">' + (i + 1) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      tds +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold tabular-nums" id="sasJml_' + escapeHtmlClient(st.idSiswa) + '">-</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold tabular-nums" id="sasNa_' + escapeHtmlClient(st.idSiswa) + '">-</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center" id="sasKet_' + escapeHtmlClient(st.idSiswa) + '">-</td>' +
+      (canEdit ? renderSasQuickActionCellHtml(st.idSiswa) : '') +
+    '</tr>';
+  }
+  tbody.innerHTML = bHtml;
+
+  // Footer
+  var tfoot = document.getElementById('sasMatrixTfoot');
+  var f1 = '<tr><td colspan="2" class="p-1.5 border border-slate-200 font-extrabold text-slate-800 sticky left-0 z-10 bg-slate-50">Jumlah Skor</td>';
+  var f2 = '<tr><td colspan="2" class="p-1.5 border border-slate-200 font-semibold text-slate-600 sticky left-0 z-10 bg-slate-50">Jumlah Siswa &times; Bobot</td>';
+  var f3 = '<tr><td colspan="2" class="p-1.5 border border-slate-200 font-semibold text-slate-600 sticky left-0 z-10 bg-slate-50">Tingkat Kesukaran (TK)</td>';
+  var f4 = '<tr><td colspan="2" class="p-1.5 border border-slate-200 font-extrabold text-slate-800 sticky left-0 z-10 bg-slate-50">Kriteria TK</td>';
+  for (var qf = 0; qf < qList.length; qf++) {
+    f1 += '<td class="p-1 border border-slate-200 text-center font-bold tabular-nums" id="sasFootSum_' + qf + '">-</td>';
+    f2 += '<td class="p-1 border border-slate-200 text-center tabular-nums text-slate-500" id="sasFootMax_' + qf + '">-</td>';
+    f3 += '<td class="p-1 border border-slate-200 text-center font-semibold tabular-nums" id="sasFootTk_' + qf + '">-</td>';
+    f4 += '<td class="p-1 border border-slate-200 text-center font-extrabold" id="sasFootCrit_' + qf + '">-</td>';
+  }
+  var tailSpan = canEdit ? 4 : 3;
+  f1 += '<td colspan="' + tailSpan + '" class="p-1 border border-slate-200 bg-slate-100"></td></tr>';
+  f2 += '<td colspan="' + tailSpan + '" class="p-1 border border-slate-200 bg-slate-100"></td></tr>';
+  f3 += '<td colspan="' + tailSpan + '" class="p-1 border border-slate-200 bg-slate-100"></td></tr>';
+  f4 += '<td colspan="' + tailSpan + '" class="p-1 border border-slate-200 bg-slate-100"></td></tr>';
+  tfoot.innerHTML = f1 + f2 + f3 + f4;
+
+  recalcSasAnalisisLive();
+}
+
+function onSasScoreInput(inp) {
+  var idSiswa = inp.getAttribute('data-siswa');
+  var col = parseInt(inp.getAttribute('data-col'), 10);
+  var ws = SAS_STATE.workspace;
+  if (!ws || !idSiswa || isNaN(col)) return;
+
+  var exp = getSasExpandedQuestions(getSasEffectiveStructure());
+  var maxW = exp.questions[col] ? Number(exp.questions[col].bobot) : 100;
+  var num = sasParseNum(inp.value);
+  if (num !== '') {
+    if (num < 0) { num = 0; inp.value = '0'; }
+    if (num > maxW) { num = maxW; inp.value = String(maxW); }
+  }
+  if (!SAS_STATE.draftScoresBySiswa[idSiswa]) SAS_STATE.draftScoresBySiswa[idSiswa] = [];
+  SAS_STATE.draftScoresBySiswa[idSiswa][col] = num;
+  if (typeof setModuleDirty === 'function') setModuleDirty('sas', true, saveSasScoresAction, 'Perubahan Skor SAS belum disimpan');
+  recalcSasAnalisisLive();
+}
+
+function onSasCellKeydown(ev, inp) {
+  var row = parseInt(inp.getAttribute('data-row'), 10);
+  var col = parseInt(inp.getAttribute('data-col'), 10);
+  if (ev.key === 'ArrowRight') {
+    ev.preventDefault();
+    var right = document.querySelector('input[data-sas-cell="1"][data-row="' + row + '"][data-col="' + (col + 1) + '"]');
+    if (!right) {
+      right = document.querySelector('input[data-sas-cell="1"][data-row="' + (row + 1) + '"][data-col="0"]');
+    }
+    if (right) { right.focus(); right.select(); }
+  } else if (ev.key === 'ArrowLeft') {
+    ev.preventDefault();
+    var left = document.querySelector('input[data-sas-cell="1"][data-row="' + row + '"][data-col="' + (col - 1) + '"]');
+    if (!left && row > 0) {
+      var prevRowCells = document.querySelectorAll('input[data-sas-cell="1"][data-row="' + (row - 1) + '"]');
+      if (prevRowCells.length > 0) left = prevRowCells[prevRowCells.length - 1];
+    }
+    if (left) { left.focus(); left.select(); }
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    var down = document.querySelector('input[data-sas-cell="1"][data-row="' + (row + 1) + '"][data-col="' + col + '"]');
+    if (down) { down.focus(); down.select(); }
+  }
+  // ArrowUp dan ArrowDown dibiarkan memakai kontrol naik-turun bawaan <input type="number">
+}
+
+function recalcSasAnalisisLive() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var cfg = ws.config;
+  var exp = getSasExpandedQuestions(getSasEffectiveStructure());
+  var qList = exp.questions;
+  var students = ws.students || [];
+
+  document.getElementById('sasConfigSummary').textContent =
+    'Jumlah: ' + exp.totalSoal + ' Soal | Skor Maks: ' + exp.skorMaks + ' | KKM: ' + cfg.kkm +
+    (cfg.tanggalUjian ? (' | Ujian: ' + cfg.tanggalUjian) : '');
+  document.getElementById('sasKpiSkorMaks').textContent = String(exp.skorMaks);
+  var inlineSoalEl = document.getElementById('sasInlineTotalSoal');
+  if (inlineSoalEl) inlineSoalEl.textContent = String(exp.totalSoal);
+  var inlineTotEl = document.getElementById('sasInlineTotalMaks');
+  if (inlineTotEl) inlineTotEl.textContent = String(exp.skorMaks);
+
+  var colSums = [];
+  for (var z = 0; z < qList.length; z++) colSums.push(0);
+  var activeStudents = 0;
+  var tuntasCount = 0;
+  var remedialCount = 0;
+  var naList = [];
+
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var scores = SAS_STATE.draftScoresBySiswa[st.idSiswa] || [];
+    var sum = 0;
+    var hasAny = false;
+    for (var j = 0; j < qList.length; j++) {
+      var v = sasParseNum(scores[j]);
+      if (v !== '') {
+        hasAny = true;
+        var effW = Number(qList[j].bobot);
+        sum += Math.max(0, Math.min(effW, Number(v)));
+      }
+    }
+    sum = sasRound2(sum);
+    var na = (hasAny && exp.skorMaks > 0) ? sasRound2((sum / exp.skorMaks) * 100) : '';
+    var isTuntas = (na !== '' && na >= Number(cfg.kkm));
+
+    if (hasAny) {
+      activeStudents += 1;
+      for (var j2 = 0; j2 < qList.length; j2++) {
+        var v2 = sasParseNum(scores[j2]);
+        if (v2 !== '') {
+          var effW2 = Number(qList[j2].bobot);
+          colSums[j2] += Math.max(0, Math.min(effW2, Number(v2)));
+        }
+      }
+      if (na !== '') {
+        naList.push(na);
+        if (isTuntas) tuntasCount += 1;
+        else remedialCount += 1;
+      }
+      // Sinkronkan ke draft Daftar Nilai secara live
+      if (SAS_STATE.draftAkadBySiswa[st.idSiswa]) {
+        var prevAsli = SAS_STATE.draftAkadBySiswa[st.idSiswa].sasAsli;
+        SAS_STATE.draftAkadBySiswa[st.idSiswa].sasAsli = na;
+        if (isTuntas || SAS_STATE.draftAkadBySiswa[st.idSiswa].sasFinal === '' || SAS_STATE.draftAkadBySiswa[st.idSiswa].sasFinal === prevAsli) {
+          SAS_STATE.draftAkadBySiswa[st.idSiswa].sasFinal = na;
+        }
+      }
+    }
+
+    var jEl = document.getElementById('sasJml_' + st.idSiswa);
+    var nEl = document.getElementById('sasNa_' + st.idSiswa);
+    var kEl = document.getElementById('sasKet_' + st.idSiswa);
+    if (jEl) jEl.textContent = hasAny ? String(sum) : '-';
+    if (nEl) {
+      nEl.textContent = (na !== '') ? String(na) : '-';
+      nEl.className = 'p-1.5 border border-slate-200 text-center font-extrabold tabular-nums ' +
+        (na === '' ? 'text-slate-400' : (isTuntas ? 'text-emerald-700' : 'text-rose-700'));
+    }
+    if (kEl) {
+      if (na === '') {
+        kEl.innerHTML = '<span class="text-slate-400">-</span>';
+      } else if (isTuntas) {
+        kEl.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Tuntas</span>';
+      } else {
+        kEl.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Remedial</span>';
+      }
+    }
+  }
+
+  for (var qf = 0; qf < qList.length; qf++) {
+    var jSum = sasRound2(colSums[qf]);
+    var jMax = sasRound2(activeStudents * Number(qList[qf].bobot));
+    var tk = jMax > 0 ? sasRound2(jSum / jMax) : 0;
+    var crit = '-';
+    var critCls = 'text-slate-400';
+    if (jMax > 0) {
+      if (tk <= 0.30) { crit = 'S'; critCls = 'bg-rose-100 text-rose-800'; }
+      else if (tk <= 0.70) { crit = 'SD'; critCls = 'bg-amber-100 text-amber-800'; }
+      else { crit = 'M'; critCls = 'bg-emerald-100 text-emerald-800'; }
+    }
+    var elS = document.getElementById('sasFootSum_' + qf);
+    var elM = document.getElementById('sasFootMax_' + qf);
+    var elT = document.getElementById('sasFootTk_' + qf);
+    var elC = document.getElementById('sasFootCrit_' + qf);
+    if (elS) elS.textContent = activeStudents > 0 ? String(jSum) : '-';
+    if (elM) elM.textContent = activeStudents > 0 ? String(jMax) : '-';
+    if (elT) elT.textContent = activeStudents > 0 ? tk.toFixed(2) : '-';
+    if (elC) {
+      elC.innerHTML = (crit === '-')
+        ? '-'
+        : ('<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ' + critCls + '">' + crit + '</span>');
+    }
+  }
+
+  var avgNa = naList.length ? sasRound2(naList.reduce(function (a, b) { return a + b; }, 0) / naList.length) : 0;
+  var maxNa = naList.length ? Math.max.apply(null, naList) : 0;
+  var minNa = naList.length ? Math.min.apply(null, naList) : 0;
+  var pctTuntas = activeStudents > 0 ? Math.round((tuntasCount / activeStudents) * 100) : 0;
+
+  document.getElementById('sasKpiAvg').textContent = String(avgNa);
+  document.getElementById('sasKpiFilledSub').textContent = activeStudents + ' dari ' + students.length + ' siswa dinilai';
+  document.getElementById('sasKpiMax').textContent = String(maxNa);
+  document.getElementById('sasKpiMin').textContent = String(minNa);
+  document.getElementById('sasKpiTuntas').textContent = pctTuntas + '%';
+  document.getElementById('sasKpiTuntasSub').textContent = tuntasCount + ' Tuntas | ' + remedialCount + ' Remedial';
+}
+
+function renderSasQuickActionCellHtml(idSiswa) {
+  var sidEsc = escapeHtmlClient(idSiswa);
+  return '<td class="p-1 border border-slate-200 text-center">' +
+    '<div class="flex items-center justify-center gap-1 whitespace-nowrap">' +
+      '<button type="button" data-sas-action="fill-full" data-siswa="' + sidEsc + '" title="Isi semua skor penuh" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[10px] font-bold cursor-pointer">100%</button>' +
+      '<button type="button" data-sas-action="clear-row" data-siswa="' + sidEsc + '" title="Kosongkan semua skor siswa ini" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">Kosongkan</button>' +
+    '</div>' +
+  '</td>';
+}
+
+function applyScoresArrayToStudentRow(idSiswa, rawScores) {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var exp = getSasExpandedQuestions(getSasEffectiveStructure());
+  var arr = [];
+  for (var j = 0; j < exp.questions.length; j++) {
+    var v = (Array.isArray(rawScores) && j < rawScores.length) ? sasParseNum(rawScores[j]) : '';
+    if (v !== '') v = Math.max(0, Math.min(Number(exp.questions[j].bobot), v));
+    arr.push(v);
+    var inp = document.querySelector('input[data-sas-cell="1"][data-siswa="' + idSiswa + '"][data-col="' + j + '"]');
+    if (inp) inp.value = (v === '') ? '' : String(v);
+  }
+  SAS_STATE.draftScoresBySiswa[idSiswa] = arr;
+}
+
+function clearSasStudentRow(idSiswa) {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  applyScoresArrayToStudentRow(idSiswa, []);
+  recalcSasAnalisisLive();
+}
+
+function fillSasStudentFullScore(idSiswa) {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var exp = getSasExpandedQuestions(getSasEffectiveStructure());
+  var fullArr = exp.questions.map(function (q) { return q.bobot; });
+  applyScoresArrayToStudentRow(idSiswa, fullArr);
+  recalcSasAnalisisLive();
+}
+
+function saveSasScoresAction() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var entries = [];
+  var students = ws.students || [];
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    entries.push({
+      idSiswa: st.idSiswa,
+      scores: SAS_STATE.draftScoresBySiswa[st.idSiswa] || []
+    });
+  }
+  callServer('saveSasScoresBatch', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel,
+    entries: entries
+  }, { buttonId: 'btnSaveSasScores', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      if (typeof setModuleDirty === 'function') setModuleDirty('sas', false);
+      invalidateClientCache('sas');
+      loadSasWorkspace(true);
+      showToast(res.message, 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan skor SAS.', 'error');
+    }
+  });
+}
+
+// ============================================================================
+// BUILDER STRUKTUR SOAL CUSTOM, SALIN KELAS & TEMPEL EXCEL
+// ============================================================================
+function openSasConfigModal() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var cfg = ws.config;
+  var exp = getSasExpandedQuestions(cfg.strukturSoal);
+  document.getElementById('sasCfgTanggal').value = cfg.tanggalUjian || '';
+  document.getElementById('sasCfgKkm').value = cfg.kkm || 80;
+  document.getElementById('sasCfgGuru').value = cfg.namaGuru || (APP_STATE.user ? APP_STATE.user.nama : '');
+  document.getElementById('sasCfgTotalSoal').value = String(exp.totalSoal || 20);
+  updateSasCfgSummaryPreview();
+  openModal('modalSasConfig');
+}
+
+function updateSasCfgSummaryPreview() {
+  var ws = SAS_STATE.workspace;
+  var total = Math.max(1, Math.min(120, parseInt((document.getElementById('sasCfgTotalSoal') || {}).value, 10) || 20));
+  var prevWeights = (ws && ws.config && ws.config.strukturSoal)
+    ? getSasExpandedQuestions(ws.config.strukturSoal).questions.map(function (q) { return q.bobot; })
+    : [];
+  var skorMaks = 0;
+  for (var i = 0; i < total; i++) {
+    skorMaks += (i < prevWeights.length && Number(prevWeights[i]) > 0) ? Number(prevWeights[i]) : 1;
+  }
+  document.getElementById('sasCfgPreviewSummary').textContent = 'Total: ' + total + ' soal | Skor Maks: ' + sasRound2(skorMaks);
+}
+
+function submitSasConfigForm() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var total = parseInt((document.getElementById('sasCfgTotalSoal') || {}).value, 10);
+  if (isNaN(total) || total < 1 || total > 120) {
+    showToast('Jumlah soal harus antara 1 sampai 120.', 'warning');
+    return;
+  }
+  var prevWeights = getSasExpandedQuestions(ws.config.strukturSoal).questions.map(function (q) { return q.bobot; });
+  var nextWeights = [];
+  for (var i = 0; i < total; i++) {
+    nextWeights.push((i < prevWeights.length && Number(prevWeights[i]) > 0) ? prevWeights[i] : 1);
+  }
+  var payload = {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel,
+    tanggalUjian: document.getElementById('sasCfgTanggal').value.trim(),
+    kkm: parseInt(document.getElementById('sasCfgKkm').value, 10) || 80,
+    namaGuru: document.getElementById('sasCfgGuru').value.trim(),
+    strukturSoal: {
+      sections: [{ kode: 'SOAL', nama: 'Nomor Soal', jumlah: total, bobot: 1 }],
+      itemWeights: nextWeights
+    }
+  };
+  callServer('saveSasConfig', payload, { buttonId: 'btnSaveSasConfig', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      invalidateClientCache('sas');
+      closeModal('modalSasConfig');
+      loadSasWorkspace(true);
+      showToast(res.message, 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan pengaturan soal.', 'error');
+    }
+  });
+}
+
+function openSasCopyConfigModal() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.availableCopySources || ws.availableCopySources.length === 0) {
+    showToast('Belum ada kelas lain yang memiliki struktur soal pada mapel ini.', 'warning');
+    return;
+  }
+  var sel = document.getElementById('sasCopySrcKelas');
+  var html = '';
+  for (var i = 0; i < ws.availableCopySources.length; i++) {
+    var src = ws.availableCopySources[i];
+    html += '<option value="' + escapeHtmlClient(src.idKelas) + '">Kelas ' + escapeHtmlClient(src.namaKelas) + '</option>';
+  }
+  sel.innerHTML = html;
+  openModal('modalSasCopyConfig');
+}
+
+function submitSasCopyConfig() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  callServer('copySasConfigFromClass', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    srcIdKelas: document.getElementById('sasCopySrcKelas').value,
+    dstIdKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel
+  }, { buttonId: 'btnSubmitSasCopy', loadingText: 'Menyalin...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      invalidateClientCache('sas');
+      closeModal('modalSasCopyConfig');
+      loadSasWorkspace(true);
+      showToast('Struktur soal & LM berhasil disalin ke kelas ini.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyalin konfigurasi.', 'error');
+    }
+  });
+}
+
+function openSasPasteModal() {
+  document.getElementById('sasPasteTextarea').value = '';
+  openModal('modalSasPaste');
+}
+
+function applySasPasteMatrix() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var raw = document.getElementById('sasPasteTextarea').value.trim();
+  if (!raw) return;
+  var lines = raw.split(/\r?\n/);
+  var students = ws.students || [];
+  var exp = getSasExpandedQuestions(ws.config.strukturSoal);
+  var applied = 0;
+
+  for (var i = 0; i < lines.length && i < students.length; i++) {
+    var cols = lines[i].split(/\t|;|,/);
+    var st = students[i];
+    var arr = [];
+    for (var j = 0; j < exp.questions.length; j++) {
+      var v = (j < cols.length) ? sasParseNum(cols[j]) : '';
+      if (v !== '') v = Math.max(0, Math.min(Number(exp.questions[j].bobot), v));
+      arr.push(v);
+    }
+    SAS_STATE.draftScoresBySiswa[st.idSiswa] = arr;
+    applied += 1;
+  }
+  closeModal('modalSasPaste');
+  renderSasAnalisisMatrix();
+  showToast('Skor dari Excel diterapkan ke ' + applied + ' siswa. Klik Simpan Skor SAS untuk menyimpan.', 'success');
+}
+
+// ============================================================================
+// RENDER & KALKULASI LIVE: DAFTAR NILAI UNTUK RAPOR & DESKRIPSI OTOMATIS
+// ============================================================================
+function renderDaftarNilaiTable() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var cfg = ws.config;
+  var lmCfg = cfg.lingkupMateri || { bobotLm: 50, bobotSas: 50, items: [] };
+  var lmItems = lmCfg.items || [];
+  var students = ws.students || [];
+  var canEdit = Boolean(ws.canEdit);
+
+  document.getElementById('dnConfigSummary').textContent =
+    lmItems.length + ' Lingkup Materi | Bobot ' + lmCfg.bobotLm + '% LM + ' + lmCfg.bobotSas + '% SAS | Pembulatan Bilangan Bulat';
+  document.getElementById('dnKpiBobotSub').textContent = 'Bobot LM ' + lmCfg.bobotLm + '% : SAS ' + lmCfg.bobotSas + '%';
+
+  var thead = document.getElementById('dnThead');
+  var r1 = '<tr>' +
+    '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 text-center w-9">No</th>' +
+    '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 text-left min-w-[165px]">Nama Murid</th>' +
+    '<th colspan="' + lmItems.length + '" class="p-1.5 border border-slate-200 text-center bg-sky-50 text-robbaniNavy text-[10px] font-extrabold">Sumatif Lingkup Materi</th>' +
+    '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-slate-100">Rata LM</th>' +
+    '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-slate-100">SAS Asli</th>' +
+    '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-amber-50 text-amber-900">SAS Final / Remedial</th>' +
+    '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-emerald-50 text-emerald-900">Nilai Rapor (Bulat)</th>' +
+    '<th rowspan="2" class="p-2 border border-slate-200 text-left bg-slate-100 min-w-[210px]">Deskripsi 1 (Tuntas)</th>' +
+    '<th rowspan="2" class="p-2 border border-slate-200 text-left bg-slate-100 min-w-[210px]">Deskripsi 2 (Perlu Penguatan)</th>' +
+  '</tr>';
+  var r2 = '<tr>';
+  for (var l = 0; l < lmItems.length; l++) {
+    r2 += '<th class="p-1.5 border border-slate-200 text-center text-[10px] font-extrabold min-w-[60px]" title="' + escapeHtmlClient(lmItems[l].materi) + '">' + escapeHtmlClient(lmItems[l].kode) + '</th>';
+  }
+  r2 += '</tr>';
+  thead.innerHTML = r1 + r2;
+
+  var tbody = document.getElementById('dnTbody');
+  if (students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="' + (lmItems.length + 8) + '" class="p-6 text-center text-xs text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
+    recalcDaftarNilaiLive();
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa] || { lm: [], sasAsli: '', sasFinal: '', deskripsi1: '', deskripsi2: '' };
+    var sasAsli = sasParseNum(ak.sasAsli);
+    var isRem = (sasAsli !== '' && sasAsli < Number(cfg.kkm));
+
+    var lmTds = '';
+    for (var l2 = 0; l2 < lmItems.length; l2++) {
+      var lv = (ak.lm[l2] !== undefined && ak.lm[l2] !== '') ? ak.lm[l2] : '';
+      lmTds += '<td class="p-1 border border-slate-200 text-center">' +
+        '<input type="number" inputmode="decimal" step="0.5" min="0" max="100" ' +
+          'data-dn-lm="' + l2 + '" data-siswa="' + escapeHtmlClient(st.idSiswa) + '" ' +
+          'value="' + escapeHtmlClient(String(lv)) + '" ' + (canEdit ? '' : 'disabled ') +
+          'oninput="onDnLmInput(this)" ' +
+          'class="w-14 text-center py-1 rounded border border-slate-200 focus:border-robbaniBlue focus:outline-none font-bold text-xs tabular-nums">' +
+      '</td>';
+    }
+
+    var sasFinVal = (ak.sasFinal !== undefined && ak.sasFinal !== '') ? ak.sasFinal : '';
+    var remBg = isRem ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-white border-slate-200';
+
+    html += '<tr class="hover:bg-slate-50/70">' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500">' + (i + 1) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 whitespace-nowrap">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      lmTds +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold tabular-nums" id="dnRataLm_' + escapeHtmlClient(st.idSiswa) + '">-</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center text-xs font-semibold tabular-nums ' + (isRem ? 'text-rose-700 font-bold' : 'text-slate-600') + '" id="dnSasAsli_' + escapeHtmlClient(st.idSiswa) + '">' + (sasAsli === '' ? '-' : sasAsli) + '</td>' +
+      '<td class="p-1 border border-slate-200 text-center">' +
+        '<input type="number" inputmode="decimal" step="0.5" min="0" max="100" data-dn-sas-final="1" data-siswa="' + escapeHtmlClient(st.idSiswa) + '" ' +
+          'value="' + escapeHtmlClient(String(sasFinVal)) + '" ' + (canEdit ? '' : 'disabled ') +
+          'oninput="onDnSasFinalInput(this)" ' +
+          'class="w-16 text-center py-1 rounded border font-extrabold text-xs tabular-nums ' + remBg + '">' +
+        (isRem ? '<div class="text-[9px] font-bold text-amber-700 mt-0.5">Remedial</div>' : '') +
+      '</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center" id="dnRapor_' + escapeHtmlClient(st.idSiswa) + '">-</td>' +
+      '<td class="p-1 border border-slate-200"><textarea rows="2" data-dn-desk="1" data-siswa="' + escapeHtmlClient(st.idSiswa) + '" ' + (canEdit ? '' : 'disabled ') + 'oninput="onDnDeskInput(this)" class="w-full border border-slate-200 rounded-lg p-1.5 text-[11px] leading-snug">' + escapeHtmlClient(ak.deskripsi1 || '') + '</textarea></td>' +
+      '<td class="p-1 border border-slate-200"><textarea rows="2" data-dn-desk="2" data-siswa="' + escapeHtmlClient(st.idSiswa) + '" ' + (canEdit ? '' : 'disabled ') + 'oninput="onDnDeskInput(this)" class="w-full border border-slate-200 rounded-lg p-1.5 text-[11px] leading-snug">' + escapeHtmlClient(ak.deskripsi2 || '') + '</textarea></td>' +
+    '</tr>';
+  }
+  tbody.innerHTML = html;
+  recalcDaftarNilaiLive();
+}
+
+function onDnLmInput(inp) {
+  var idSiswa = inp.getAttribute('data-siswa');
+  var idx = parseInt(inp.getAttribute('data-dn-lm'), 10);
+  var v = sasParseNum(inp.value);
+  if (v !== '') {
+    if (v < 0) { v = 0; inp.value = '0'; }
+    if (v > 100) { v = 100; inp.value = '100'; }
+  }
+  if (!SAS_STATE.draftAkadBySiswa[idSiswa]) SAS_STATE.draftAkadBySiswa[idSiswa] = { lm: [], sasAsli: '', sasFinal: '', deskripsi1: '', deskripsi2: '' };
+  SAS_STATE.draftAkadBySiswa[idSiswa].lm[idx] = v;
+  if (typeof setModuleDirty === 'function') setModuleDirty('sas', true, saveNilaiAkademikAction, 'Perubahan Daftar Nilai Rapor belum disimpan');
+  recalcDaftarNilaiLive();
+}
+
+function onDnSasFinalInput(inp) {
+  var idSiswa = inp.getAttribute('data-siswa');
+  var v = sasParseNum(inp.value);
+  if (v !== '') {
+    if (v < 0) { v = 0; inp.value = '0'; }
+    if (v > 100) { v = 100; inp.value = '100'; }
+  }
+  if (!SAS_STATE.draftAkadBySiswa[idSiswa]) SAS_STATE.draftAkadBySiswa[idSiswa] = { lm: [], sasAsli: '', sasFinal: '', deskripsi1: '', deskripsi2: '' };
+  SAS_STATE.draftAkadBySiswa[idSiswa].sasFinal = v;
+  if (typeof setModuleDirty === 'function') setModuleDirty('sas', true, saveNilaiAkademikAction, 'Perubahan Daftar Nilai Rapor belum disimpan');
+  recalcDaftarNilaiLive();
+}
+
+function onDnDeskInput(ta) {
+  var idSiswa = ta.getAttribute('data-siswa');
+  var num = ta.getAttribute('data-dn-desk');
+  if (!SAS_STATE.draftAkadBySiswa[idSiswa]) return;
+  if (num === '1') SAS_STATE.draftAkadBySiswa[idSiswa].deskripsi1 = ta.value;
+  else SAS_STATE.draftAkadBySiswa[idSiswa].deskripsi2 = ta.value;
+}
+
+function recalcDaftarNilaiLive() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var lmCfg = ws.config.lingkupMateri || { bobotLm: 50, bobotSas: 50, items: [] };
+  var lmCount = (lmCfg.items || []).length;
+  var bobotLm = Number(lmCfg.bobotLm);
+  var bobotSas = Number(lmCfg.bobotSas);
+  var students = ws.students || [];
+
+  var raporVals = [];
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa] || { lm: [], sasFinal: '' };
+    var sumLm = 0;
+    var cntLm = 0;
+    for (var l = 0; l < lmCount; l++) {
+      var lv = sasParseNum(ak.lm[l]);
+      if (lv !== '') { sumLm += Number(lv); cntLm += 1; }
+    }
+    var rataLm = cntLm > 0 ? sasRound2(sumLm / cntLm) : '';
+    var sasFin = sasParseNum(ak.sasFinal);
+    var raporAsli = '';
+    if (rataLm !== '' && sasFin !== '') raporAsli = sasRound2(((rataLm * bobotLm) + (sasFin * bobotSas)) / 100);
+    else if (rataLm !== '') raporAsli = rataLm;
+    else if (sasFin !== '') raporAsli = sasFin;
+
+    var raporBulat = (raporAsli !== '') ? Math.round(raporAsli) : '';
+    if (raporBulat !== '') raporVals.push(raporBulat);
+
+    var rEl = document.getElementById('dnRataLm_' + st.idSiswa);
+    var nEl = document.getElementById('dnRapor_' + st.idSiswa);
+    if (rEl) rEl.textContent = (rataLm === '') ? '-' : String(rataLm);
+    if (nEl) {
+      if (raporBulat === '') {
+        nEl.innerHTML = '<span class="text-slate-400">-</span>';
+      } else {
+        nEl.innerHTML = '<div class="font-extrabold text-sm text-emerald-800">' + raporBulat + '</div>' +
+          '<div class="text-[9px] text-slate-400">(' + raporAsli + ')</div>';
+      }
+    }
+  }
+
+  var avg = raporVals.length ? sasRound2(raporVals.reduce(function (a, b) { return a + b; }, 0) / raporVals.length) : 0;
+  var maxV = raporVals.length ? Math.max.apply(null, raporVals) : 0;
+  var minV = raporVals.length ? Math.min.apply(null, raporVals) : 0;
+  document.getElementById('dnKpiAvg').textContent = String(avg);
+  document.getElementById('dnKpiMax').textContent = String(maxV);
+  document.getElementById('dnKpiMin').textContent = String(minV);
+  document.getElementById('dnKpiFilled').textContent = raporVals.length + ' / ' + students.length;
+}
+
+function generateAutoDeskripsiAll() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var lmItems = (ws.config.lingkupMateri && ws.config.lingkupMateri.items) ? ws.config.lingkupMateri.items : [];
+  if (lmItems.length === 0) {
+    showToast('Atur Lingkup Materi terlebih dahulu.', 'warning');
+    return;
+  }
+
+  var runGen = function () {
+    var students = ws.students || [];
+    var updated = 0;
+    for (var i = 0; i < students.length; i++) {
+      var st = students[i];
+      var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa];
+      if (!ak) continue;
+      var filled = [];
+      for (var l = 0; l < lmItems.length; l++) {
+        var v = sasParseNum(ak.lm[l]);
+        if (v !== '') filled.push({ idx: l, val: Number(v), materi: lmItems[l].materi });
+      }
+      if (filled.length === 0) continue;
+      filled.sort(function (a, b) { return b.val - a.val; });
+      var best = filled[0];
+      var low = filled[filled.length - 1];
+      ak.deskripsi1 = 'Ananda menunjukkan penguasaan yang baik dalam ' + best.materi + '.';
+      if (filled.length > 1 && low.idx !== best.idx) {
+        ak.deskripsi2 = 'Ananda perlu penguatan dalam ' + low.materi + '.';
+      } else {
+        ak.deskripsi2 = 'Ananda perlu penguatan dalam mempertahankan konsistensi pemahaman materi.';
+      }
+      var ta1 = document.querySelector('textarea[data-dn-desk="1"][data-siswa="' + st.idSiswa + '"]');
+      var ta2 = document.querySelector('textarea[data-dn-desk="2"][data-siswa="' + st.idSiswa + '"]');
+      if (ta1) ta1.value = ak.deskripsi1;
+      if (ta2) ta2.value = ak.deskripsi2;
+      updated += 1;
+    }
+    showToast('Deskripsi otomatis dibuat untuk ' + updated + ' siswa berdasarkan nilai LM tertinggi & terendah.', 'success');
+  };
+
+  var hasAnyDesc = (ws.students || []).some(function (st) {
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa];
+    return ak && (ak.deskripsi1 || ak.deskripsi2);
+  });
+  if (hasAnyDesc) {
+    showConfirmModal('Buat Deskripsi Otomatis', 'Sebagian siswa sudah memiliki teks deskripsi. Timpa seluruh deskripsi dengan hasil otomatis dari nilai LM?', runGen, 'Ya, Buat Ulang');
+  } else {
+    runGen();
+  }
+}
+
+function openSasLmConfigModal() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var lmCfg = ws.config.lingkupMateri || { bobotLm: 50, bobotSas: 50, items: [] };
+  document.getElementById('dnCfgBobotLm').value = lmCfg.bobotLm;
+  document.getElementById('dnCfgBobotSas').value = 100 - (parseInt(lmCfg.bobotLm, 10) || 50);
+  SAS_STATE.draftLmItems = JSON.parse(JSON.stringify(lmCfg.items || []));
+  renderSasLmModalRows();
+  openModal('modalSasLmConfig');
+}
+
+function syncBobotSasPreview() {
+  var bLm = parseInt(document.getElementById('dnCfgBobotLm').value, 10);
+  if (isNaN(bLm)) bLm = 50;
+  bLm = Math.max(0, Math.min(100, bLm));
+  document.getElementById('dnCfgBobotSas').value = String(100 - bLm);
+}
+
+function renderSasLmModalRows() {
+  var box = document.getElementById('dnCfgLmList');
+  var html = '';
+  for (var i = 0; i < SAS_STATE.draftLmItems.length; i++) {
+    var it = SAS_STATE.draftLmItems[i];
+    html += '<div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2">' +
+      '<span class="px-2 py-1 rounded bg-sky-100 text-robbaniNavy font-extrabold text-[11px] shrink-0">LM ' + (i + 1) + '</span>' +
+      '<input type="text" data-lm-idx="' + i + '" value="' + escapeHtmlClient(it.materi) + '" oninput="onSasLmMateriInput(this)" placeholder="contoh: memahami materi rumah" class="flex-1 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold bg-white">' +
+      '<button type="button" data-sas-action="rm-lm" data-idx="' + i + '" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">&times;</button>' +
+    '</div>';
+  }
+  box.innerHTML = html;
+}
+
+function onSasLmMateriInput(inp) {
+  var idx = parseInt(inp.getAttribute('data-lm-idx'), 10);
+  if (SAS_STATE.draftLmItems[idx]) SAS_STATE.draftLmItems[idx].materi = inp.value;
+}
+
+function addSasLmRow() {
+  if (SAS_STATE.draftLmItems.length >= 8) {
+    showToast('Maksimal 8 kolom Lingkup Materi.', 'warning');
+    return;
+  }
+  var nextNo = SAS_STATE.draftLmItems.length + 1;
+  SAS_STATE.draftLmItems.push({ kode: 'LM ' + nextNo, materi: 'memahami materi lingkup ' + nextNo });
+  renderSasLmModalRows();
+}
+
+function submitSasLmConfigForm() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  if (SAS_STATE.draftLmItems.length === 0) {
+    showToast('Minimal harus ada 1 Lingkup Materi.', 'warning');
+    return;
+  }
+  var bLm = Math.max(0, Math.min(100, parseInt(document.getElementById('dnCfgBobotLm').value, 10) || 50));
+  callServer('saveSasConfig', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel,
+    tanggalUjian: ws.config.tanggalUjian,
+    kkm: ws.config.kkm,
+    namaGuru: ws.config.namaGuru,
+    lingkupMateri: {
+      bobotLm: bLm,
+      bobotSas: 100 - bLm,
+      items: SAS_STATE.draftLmItems
+    }
+  }, { buttonId: 'btnSaveSasLmConfig', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      invalidateClientCache('sas');
+      closeModal('modalSasLmConfig');
+      loadSasWorkspace(true);
+      showToast(res.message, 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan pengaturan LM.', 'error');
+    }
+  });
+}
+
+function openSasRemedialBulkModal() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  document.getElementById('dnRemedialBulkVal').value = String(Math.max(1, (ws.config.kkm || 80) - 1));
+  openModal('modalSasRemedialBulk');
+}
+
+function applySasRemedialBulk() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var val = sasParseNum(document.getElementById('dnRemedialBulkVal').value);
+  if (val === '' || val < 0 || val > 100) {
+    showToast('Masukkan nilai 0 sampai 100.', 'warning');
+    return;
+  }
+  var kkm = Number(ws.config.kkm || 80);
+  var count = 0;
+  var students = ws.students || [];
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa];
+    if (!ak) continue;
+    var sasAsli = sasParseNum(ak.sasAsli);
+    if (sasAsli !== '' && sasAsli < kkm) {
+      ak.sasFinal = val;
+      var inp = document.querySelector('input[data-dn-sas-final="1"][data-siswa="' + st.idSiswa + '"]');
+      if (inp) inp.value = String(val);
+      count += 1;
+    }
+  }
+  closeModal('modalSasRemedialBulk');
+  recalcDaftarNilaiLive();
+  showToast('Nilai remedial ' + val + ' diterapkan ke ' + count + ' siswa remedial. Jangan lupa Simpan Nilai Rapor.', 'success');
+}
+
+function saveNilaiAkademikAction() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var entries = [];
+  var students = ws.students || [];
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa] || { lm: [], sasAsli: '', sasFinal: '', deskripsi1: '', deskripsi2: '' };
+    entries.push({
+      idSiswa: st.idSiswa,
+      lm: ak.lm || [],
+      sasAsli: ak.sasAsli,
+      sasFinal: ak.sasFinal,
+      deskripsi1: ak.deskripsi1 || '',
+      deskripsi2: ak.deskripsi2 || ''
+    });
+  }
+  callServer('saveNilaiAkademikBatch', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel,
+    entries: entries
+  }, { buttonId: 'btnSaveNilaiAkad', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      if (typeof setModuleDirty === 'function') setModuleDirty('sas', false);
+      invalidateClientCache('sas');
+      loadSasWorkspace(true);
+      showToast(res.message, 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan daftar nilai.', 'error');
+    }
+  });
+}
+
+// ============================================================================
+// CETAK BROWSER & UNDUH PDF SERVER
+// ============================================================================
+function openSasPrintWindow(htmlContent) {
+  if (typeof printHtmlInHiddenIframe === 'function') {
+    printHtmlInHiddenIframe(htmlContent);
+    return;
+  }
+  showToast('Komponen cetak inline belum siap. Gunakan Unduh PDF.', 'warning');
+}
+
+function buildSasKopHtmlClient(ws, subtitleText) {
+  var set = (ws && ws.settings) || APP_STATE.settings || {};
+  var showKop = (set.tampilkanKopAnalisis !== false);
+  var logoUrl = (typeof normalizeDriveImageUrl === 'function')
+    ? normalizeDriveImageUrl(set.logoSekolahUrl || set.logoHeaderUrl || '')
+    : (set.logoSekolahUrl || set.logoHeaderUrl || '');
+  var wmUrl = (showKop && set.tampilkanWatermark !== false && set.watermarkRaporUrl)
+    ? ((typeof normalizeDriveImageUrl === 'function') ? normalizeDriveImageUrl(set.watermarkRaporUrl) : set.watermarkRaporUrl)
+    : '';
+  var kopBawahUrl = (showKop && set.tampilkanLogoKopBawah !== false && set.logoKopBawahUrl)
+    ? ((typeof normalizeDriveImageUrl === 'function') ? normalizeDriveImageUrl(set.logoKopBawahUrl) : set.logoKopBawahUrl)
+    : '';
+  var kopHtml = '';
+  if (showKop) {
+    kopHtml += '<table style="width:100%;border-collapse:collapse;border-bottom:3px double #004578;margin-bottom:8px;padding-bottom:4px;">' +
+      '<tr>' +
+      (logoUrl && set.tampilkanLogoKop !== false ? '<td style="width:70px;vertical-align:middle;padding:0 8px 6px 0;"><img src="' + escapeHtmlClient(logoUrl) + '" style="height:54px;width:auto;object-fit:contain;" referrerpolicy="no-referrer"></td>' : '') +
+      '<td style="text-align:center;vertical-align:middle;padding-bottom:6px;">' +
+        '<div style="font-size:12pt;font-weight:bold;color:#004578;letter-spacing:0.4px;text-transform:uppercase;">' + escapeHtmlClient(set.namaSekolah || 'SDIT ROBBANI') + '</div>' +
+        (set.alamatSekolah ? '<div style="font-size:8pt;color:#475569;margin-top:2px;">' + escapeHtmlClient(set.alamatSekolah) + '</div>' : '') +
+        '<div style="font-size:10.5pt;font-weight:bold;color:#0f172a;margin-top:4px;text-transform:uppercase;">' + escapeHtmlClient(subtitleText) + '</div>' +
+      '</td>' +
+      (logoUrl && set.tampilkanLogoKop !== false ? '<td style="width:70px;"></td>' : '') +
+      '</tr></table>';
+  } else {
+    kopHtml += '<div style="text-align:center;margin-bottom:8px;">' +
+      '<div style="font-size:11pt;font-weight:bold;color:#004578;text-transform:uppercase;">' + escapeHtmlClient(subtitleText) + '</div>' +
+      '<div style="font-size:9pt;font-weight:bold;color:#334155;">' + escapeHtmlClient((set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + '</div>' +
+      '</div>';
+  }
+  return { kopHtml: kopHtml, wmUrl: wmUrl, kopBawahUrl: kopBawahUrl, set: set };
+}
+
+function printSasAnalisisBrowser() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var cfg = ws.config;
+  var exp = getSasExpandedQuestions(cfg.strukturSoal);
+  var qList = exp.questions;
+  var students = ws.students || [];
+
+  var noH = '', bbH = '';
+  for (var q = 0; q < qList.length; q++) {
+    noH += '<th>' + qList[q].no + '</th>';
+    bbH += '<th style="background:#0077C5;color:#fff;">' + qList[q].bobot + '</th>';
+  }
+
+  var colSums = [];
+  for (var z = 0; z < qList.length; z++) colSums.push(0);
+  var activeCnt = 0;
+  var naVals = [];
+  var rowsH = '';
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var sc = SAS_STATE.draftScoresBySiswa[st.idSiswa] || [];
+    var sum = 0, hasAny = false, tds = '';
+    for (var j = 0; j < qList.length; j++) {
+      var v = sasParseNum(sc[j]);
+      if (v !== '') { hasAny = true; sum += Number(v); }
+      tds += '<td style="text-align:center;">' + (v === '' ? '' : v) + '</td>';
+    }
+    sum = sasRound2(sum);
+    var na = (hasAny && exp.skorMaks > 0) ? sasRound2((sum / exp.skorMaks) * 100) : '';
+    if (hasAny) {
+      activeCnt += 1;
+      for (var j2 = 0; j2 < qList.length; j2++) {
+        var v2 = sasParseNum(sc[j2]);
+        if (v2 !== '') colSums[j2] += Number(v2);
+      }
+      if (na !== '') naVals.push(na);
+    }
+    var ket = na === '' ? '-' : (na >= cfg.kkm ? 'Tuntas' : 'Belum Tuntas');
+    var rem = na === '' ? '-' : (na >= cfg.kkm ? 'Tidak Remedial' : 'Remedial');
+    var ketStyle = na === '' ? '' : (na >= cfg.kkm ? 'background:#dcfce7;color:#166534;font-weight:bold;' : 'background:#fee2e2;color:#991b1b;font-weight:bold;');
+    var rowBg = (i % 2 === 1) ? 'background:#f8fafc;' : '';
+    rowsH += '<tr style="' + rowBg + '"><td style="text-align:center;">' + (i + 1) + '</td><td>' + escapeHtmlClient(st.namaSiswa) + '</td>' + tds +
+      '<td style="text-align:center;font-weight:bold;">' + (hasAny ? sum : '') + '</td>' +
+      '<td style="text-align:center;font-weight:bold;">' + (na === '' ? '' : na) + '</td>' +
+      '<td style="text-align:center;">' + cfg.kkm + '</td>' +
+      '<td style="text-align:center;' + ketStyle + '">' + ket + '</td><td style="text-align:center;">' + rem + '</td></tr>';
+  }
+
+  var f1 = '', f2 = '', f3 = '', f4 = '';
+  for (var qf = 0; qf < qList.length; qf++) {
+    var jS = sasRound2(colSums[qf]);
+    var jM = sasRound2(activeCnt * Number(qList[qf].bobot));
+    var tk = jM > 0 ? sasRound2(jS / jM) : 0;
+    var cr = jM > 0 ? (tk <= 0.30 ? 'S' : (tk <= 0.70 ? 'SD' : 'M')) : '-';
+    var crSt = cr === 'S' ? 'background:#fee2e2;color:#991b1b;' : (cr === 'SD' ? 'background:#fef3c7;color:#92400e;' : (cr === 'M' ? 'background:#dcfce7;color:#166534;' : ''));
+    f1 += '<td style="text-align:center;font-weight:bold;">' + (activeCnt > 0 ? jS : '') + '</td>';
+    f2 += '<td style="text-align:center;">' + (activeCnt > 0 ? jM : '') + '</td>';
+    f3 += '<td style="text-align:center;">' + (activeCnt > 0 ? tk.toFixed(2) : '') + '</td>';
+    f4 += '<td style="text-align:center;font-weight:bold;' + crSt + '">' + cr + '</td>';
+  }
+  var avg = naVals.length ? sasRound2(naVals.reduce(function (a, b) { return a + b; }, 0) / naVals.length) : 0;
+  var maxN = naVals.length ? Math.max.apply(null, naVals) : 0;
+  var minN = naVals.length ? Math.min.apply(null, naVals) : 0;
+
+  var hdr = buildSasKopHtmlClient(ws, 'Analisis Butir Soal Asesmen Sumatif Akhir Semester ' + ws.semester);
+  var set = hdr.set;
+  var metaHtml = '<table style="width:100%;border-collapse:collapse;font-size:8.2pt;margin-bottom:7px;background:#f8fafc;border:1px solid #cbd5e1;">' +
+    '<tr><td style="padding:3px 7px;width:15%;font-weight:bold;color:#004578;">Mata Pelajaran</td><td style="padding:3px 7px;width:35%;">: ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + '</td>' +
+    '<td style="padding:3px 7px;width:16%;font-weight:bold;color:#004578;">Tahun Pelajaran</td><td style="padding:3px 7px;width:34%;">: ' + escapeHtmlClient(ws.tahunAjaran) + ' (' + escapeHtmlClient(ws.semester) + ')</td></tr>' +
+    '<tr><td style="padding:3px 7px;font-weight:bold;color:#004578;">Kelas / Fase</td><td style="padding:3px 7px;">: Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + ' (Fase ' + escapeHtmlClient(ws.kelasInfo.fase || '-') + ')</td>' +
+    '<td style="padding:3px 7px;font-weight:bold;color:#004578;">Guru Pengampu</td><td style="padding:3px 7px;">: ' + escapeHtmlClient(cfg.namaGuru || '-') + '</td></tr>' +
+    '<tr><td style="padding:3px 7px;font-weight:bold;color:#004578;">KKM / Ketuntasan</td><td style="padding:3px 7px;">: ' + escapeHtmlClient(String(cfg.kkm || 80)) + ' | Skor Maks: ' + exp.skorMaks + '</td>' +
+    '<td style="padding:3px 7px;font-weight:bold;color:#004578;">Tanggal Asesmen</td><td style="padding:3px 7px;">: ' + escapeHtmlClient(cfg.tanggalUjian || '-') + '</td></tr>' +
+    '</table>';
+
+  var wmDiv = hdr.wmUrl ? '<div style="position:fixed;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;"><img src="' + escapeHtmlClient(hdr.wmUrl) + '" style="width:45%;opacity:0.08;" referrerpolicy="no-referrer"></div>' : '';
+  var footerKop = hdr.kopBawahUrl ? '<div style="margin-top:10px;text-align:center;"><img src="' + escapeHtmlClient(hdr.kopBawahUrl) + '" style="width:100%;max-height:15mm;object-fit:contain;" referrerpolicy="no-referrer"></div>' : '';
+
+  var doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Analisis SAS - ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + '</title>' +
+    '<style>@page{size:landscape;margin:8mm 10mm;}body{font-family:Arial,sans-serif;font-size:8.2pt;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact;}table.g{width:100%;border-collapse:collapse;margin-top:4px;font-size:7.8pt;position:relative;z-index:2;}table.g th,table.g td{border:1px solid #64748b;padding:2.5px 3px;}table.g thead th{background:#004578;color:#ffffff;text-align:center;}table.g tfoot td{background:#f1f5f9;}</style></head><body>' +
+    wmDiv + '<div style="position:relative;z-index:2;">' + hdr.kopHtml + metaHtml +
+    '<table class="g"><thead><tr><th rowspan="2">No</th><th rowspan="2" style="min-width:140px;">Nama Peserta Didik</th><th colspan="' + qList.length + '">Nomor Soal</th><th rowspan="2">Jumlah</th><th rowspan="2">NA</th><th rowspan="2">KKM</th><th rowspan="2">Keterangan</th><th rowspan="2">Remedial</th></tr><tr>' + noH + '</tr><tr><th colspan="2" style="text-align:right;background:#0077C5;">Bobot Soal</th>' + bbH + '<th colspan="5" style="background:#0077C5;">Skor Maks: ' + exp.skorMaks + '</th></tr></thead>' +
+    '<tbody>' + rowsH + '</tbody>' +
+    '<tfoot><tr><td colspan="2"><b>Jumlah Skor</b></td>' + f1 + '<td colspan="5" style="text-align:center;">Rata-rata: <b>' + avg + '</b></td></tr>' +
+    '<tr><td colspan="2">Jumlah Siswa &times; Bobot</td>' + f2 + '<td colspan="5" style="text-align:center;">Nilai Maks: <b>' + maxN + '</b></td></tr>' +
+    '<tr><td colspan="2">Tingkat Kesukaran (TK)</td>' + f3 + '<td colspan="5" style="text-align:center;">Nilai Min: <b>' + minN + '</b></td></tr>' +
+    '<tr><td colspan="2"><b>Kriteria TK</b></td>' + f4 + '<td colspan="5" style="text-align:center;font-size:7pt;">S: 0.00-0.30 | SD: 0.31-0.70 | M: 0.71-1.00</td></tr></tfoot></table>' +
+    '<table style="width:100%;margin-top:12px;font-size:8.2pt;"><tr>' +
+    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
+    '<td style="width:50%;text-align:center;">' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlClient(set.tanggalRapor || '') + '<br>Guru Mata Pelajaran<br><br><br><br><b><u>' + escapeHtmlClient(cfg.namaGuru || '') + '</u></b></td></tr></table>' +
+    footerKop + '</div></body></html>';
+  openSasPrintWindow(doc);
+}
+
+function printDaftarNilaiBrowser() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  var cfg = ws.config;
+  var lmCfg = cfg.lingkupMateri || { bobotLm: 50, bobotSas: 50, items: [] };
+  var lmItems = lmCfg.items || [];
+  var students = ws.students || [];
+
+  var lmTh = '';
+  for (var l = 0; l < lmItems.length; l++) lmTh += '<th style="background:#0077C5;">' + escapeHtmlClient(lmItems[l].kode) + '</th>';
+
+  var rowsH = '';
+  var rVals = [];
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa] || { lm: [], sasFinal: '', deskripsi1: '', deskripsi2: '' };
+    var sumLm = 0, cntLm = 0, lmTds = '';
+    for (var l2 = 0; l2 < lmItems.length; l2++) {
+      var lv = sasParseNum(ak.lm[l2]);
+      if (lv !== '') { sumLm += Number(lv); cntLm += 1; }
+      lmTds += '<td style="text-align:center;">' + (lv === '' ? '' : lv) + '</td>';
+    }
+    var rataLm = cntLm > 0 ? sasRound2(sumLm / cntLm) : '';
+    var sasF = sasParseNum(ak.sasFinal);
+    var rAsli = (rataLm !== '' && sasF !== '') ? sasRound2(((rataLm * lmCfg.bobotLm) + (sasF * lmCfg.bobotSas)) / 100) : (rataLm !== '' ? rataLm : sasF);
+    var rBulat = rAsli !== '' ? Math.round(rAsli) : '';
+    if (rBulat !== '') rVals.push(rBulat);
+    var rowBg = (i % 2 === 1) ? 'background:#f8fafc;' : '';
+    rowsH += '<tr style="' + rowBg + '"><td style="text-align:center;">' + (i + 1) + '</td><td>' + escapeHtmlClient(st.namaSiswa) + '</td>' + lmTds +
+      '<td style="text-align:center;">' + (rataLm === '' ? '' : rataLm) + '</td>' +
+      '<td style="text-align:center;">' + (sasF === '' ? '' : sasF) + '</td>' +
+      '<td style="text-align:center;font-weight:bold;background:#e0f2fe;color:#004578;">' + (rBulat === '' ? '' : rBulat) + '</td>' +
+      '<td>' + escapeHtmlClient(ak.deskripsi1 || '') + '</td><td>' + escapeHtmlClient(ak.deskripsi2 || '') + '</td></tr>';
+  }
+  var avg = rVals.length ? sasRound2(rVals.reduce(function (a, b) { return a + b; }, 0) / rVals.length) : 0;
+  var maxR = rVals.length ? Math.max.apply(null, rVals) : 0;
+  var minR = rVals.length ? Math.min.apply(null, rVals) : 0;
+
+  var hdr = buildSasKopHtmlClient(ws, 'Daftar Nilai Mata Pelajaran Untuk Rapor Semester ' + ws.semester);
+  var set = hdr.set;
+  var metaHtml = '<table style="width:100%;border-collapse:collapse;font-size:8.2pt;margin-bottom:7px;background:#f8fafc;border:1px solid #cbd5e1;">' +
+    '<tr><td style="padding:3px 7px;width:15%;font-weight:bold;color:#004578;">Mata Pelajaran</td><td style="padding:3px 7px;width:35%;">: ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + '</td>' +
+    '<td style="padding:3px 7px;width:16%;font-weight:bold;color:#004578;">Tahun Pelajaran</td><td style="padding:3px 7px;width:34%;">: ' + escapeHtmlClient(ws.tahunAjaran) + ' (' + escapeHtmlClient(ws.semester) + ')</td></tr>' +
+    '<tr><td style="padding:3px 7px;font-weight:bold;color:#004578;">Kelas / Fase</td><td style="padding:3px 7px;">: Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + ' (Fase ' + escapeHtmlClient(ws.kelasInfo.fase || '-') + ')</td>' +
+    '<td style="padding:3px 7px;font-weight:bold;color:#004578;">Guru Pengajar</td><td style="padding:3px 7px;">: ' + escapeHtmlClient(cfg.namaGuru || '-') + '</td></tr>' +
+    '</table>';
+
+  var wmDiv = hdr.wmUrl ? '<div style="position:fixed;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;"><img src="' + escapeHtmlClient(hdr.wmUrl) + '" style="width:45%;opacity:0.08;" referrerpolicy="no-referrer"></div>' : '';
+  var footerKop = hdr.kopBawahUrl ? '<div style="margin-top:10px;text-align:center;"><img src="' + escapeHtmlClient(hdr.kopBawahUrl) + '" style="width:100%;max-height:15mm;object-fit:contain;" referrerpolicy="no-referrer"></div>' : '';
+
+  var doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Daftar Nilai - ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + '</title>' +
+    '<style>@page{size:landscape;margin:9mm 11mm;}body{font-family:Arial,sans-serif;font-size:8.2pt;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact;}table.g{width:100%;border-collapse:collapse;margin-top:6px;font-size:7.8pt;position:relative;z-index:2;}table.g th,table.g td{border:1px solid #64748b;padding:3px 4px;vertical-align:top;}table.g thead th{background:#004578;color:#ffffff;text-align:center;vertical-align:middle;}table.g tfoot td{background:#f1f5f9;}</style></head><body>' +
+    wmDiv + '<div style="position:relative;z-index:2;">' + hdr.kopHtml + metaHtml +
+    '<table class="g"><thead><tr><th rowspan="2">No</th><th rowspan="2" style="min-width:140px;">Nama Murid</th><th colspan="' + lmItems.length + '">Sumatif Lingkup Materi</th><th rowspan="2">Rata LM (' + lmCfg.bobotLm + '%)</th><th rowspan="2">SAS (' + lmCfg.bobotSas + '%)</th><th rowspan="2">Nilai Rapor</th><th rowspan="2">Deskripsi 1 (Tuntas)</th><th rowspan="2">Deskripsi 2 (Perlu Penguatan)</th></tr><tr>' + lmTh + '</tr></thead>' +
+    '<tbody>' + rowsH + '</tbody><tfoot><tr><td colspan="' + (lmItems.length + 4) + '" style="text-align:right;font-weight:bold;">Max / Min / Rata-rata Nilai Rapor</td><td style="text-align:center;font-weight:bold;">' + maxR + ' / ' + minR + ' / ' + avg + '</td><td colspan="2"></td></tr></tfoot></table>' +
+    '<table style="width:100%;margin-top:14px;font-size:8.2pt;"><tr>' +
+    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
+    '<td style="width:50%;text-align:center;">' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlClient(set.tanggalRapor || '') + '<br>Guru Pengajar ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + '<br><br><br><br><b><u>' + escapeHtmlClient(cfg.namaGuru || '') + '</u></b></td></tr></table>' +
+    footerKop + '</div></body></html>';
+  openSasPrintWindow(doc);
+}
+
+function downloadBase64PdfClient(b64, filename) {
+  var byteChars = atob(b64);
+  var byteNums = new Array(byteChars.length);
+  for (var i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+  var blob = new Blob([new Uint8Array(byteNums)], { type: 'application/pdf' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename || 'Laporan_SAS.pdf';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+}
+
+function exportSasAnalisisPdf() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  callServer('generateSasAnalisisPDFServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel
+  }, { buttonId: 'btnDownloadSasPdf', loadingText: 'Membuat PDF...' }).then(function (res) {
+    if (res && res.status === 'success' && res.base64) {
+      downloadBase64PdfClient(res.base64, res.filename);
+      showToast('PDF Analisis SAS berhasil diunduh.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal membuat PDF Analisis SAS.', 'error');
+    }
+  });
+}
+
+function exportDaftarNilaiPdf() {
+  var ws = SAS_STATE.workspace;
+  if (!ws) return;
+  callServer('generateDaftarNilaiPDFServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel
+  }, { buttonId: 'btnDownloadDnPdf', loadingText: 'Membuat PDF...' }).then(function (res) {
+    if (res && res.status === 'success' && res.base64) {
+      downloadBase64PdfClient(res.base64, res.filename);
+      showToast('PDF Daftar Nilai Rapor berhasil diunduh.', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal membuat PDF Daftar Nilai.', 'error');
+    }
+  });
+}
+
+// Event delegation aman untuk aksi dinamis SAS
+document.addEventListener('click', function (ev) {
+  var btn = ev.target.closest('[data-sas-action]');
+  if (!btn) return;
+  var act = btn.getAttribute('data-sas-action');
+  if (act === 'fill-full') {
+    fillSasStudentFullScore(btn.getAttribute('data-siswa'));
+  } else if (act === 'clear-row') {
+    clearSasStudentRow(btn.getAttribute('data-siswa'));
+  } else if (act === 'rm-inline-rule') {
+    var idxRule = parseInt(btn.getAttribute('data-idx'), 10);
+    if (!isNaN(idxRule)) {
+      SAS_STATE.inlineWeightRules.splice(idxRule, 1);
+      renderSasInlineWeightRules();
+      applySasInlineRulesToWeights();
+      renderSasAnalisisMatrix();
+    }
+  } else if (act === 'rm-lm') {
+    var idxLm = parseInt(btn.getAttribute('data-idx'), 10);
+    if (SAS_STATE.draftLmItems.length <= 1) {
+      showToast('Minimal harus ada 1 Lingkup Materi.', 'warning');
+      return;
+    }
+    SAS_STATE.draftLmItems.splice(idxLm, 1);
+    renderSasLmModalRows();
+  }
+});
+
+function exportSasAnalisisExcel() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || typeof downloadExcelWorkbookClient !== 'function') return;
+  var cfg = ws.config || {};
+  var set = ws.settings || APP_STATE.settings || {};
+  var exp = getSasExpandedQuestions(getSasEffectiveStructure());
+  var qList = exp.questions || [];
+  var headers = ['No', 'Nama Siswa', 'NIS'].concat(qList.map(function (q) { return 'Soal ' + q.no + ' (Max ' + q.bobot + ')'; })).concat(['Jumlah Skor', 'NA', 'Status']);
+  var kkm = Number(cfg.kkm || 80);
+  var colSums = qList.map(function () { return 0; });
+  var activeCnt = 0;
+  var naVals = [];
+  var rows = (ws.students || []).map(function (st, idx) {
+    var sc = SAS_STATE.draftScoresBySiswa[st.idSiswa] || [];
+    var sum = 0;
+    var any = false;
+    var cols = [idx + 1, st.namaSiswa || '', st.nis || ''];
+    for (var j = 0; j < qList.length; j++) {
+      var v = (sc[j] !== undefined && sc[j] !== '') ? Number(sc[j]) : '';
+      if (v !== '') { any = true; sum += v; }
+      cols.push(v === '' ? '' : v);
+    }
+    sum = sasRound2(sum);
+    var na = (any && exp.skorMaks > 0) ? Math.round((sum / exp.skorMaks) * 10000) / 100 : '';
+    if (any) {
+      activeCnt++;
+      for (var j2 = 0; j2 < qList.length; j2++) {
+        var v2 = (sc[j2] !== undefined && sc[j2] !== '') ? Number(sc[j2]) : '';
+        if (v2 !== '') colSums[j2] += v2;
+      }
+      if (na !== '') naVals.push(na);
+    }
+    var status = na === '' ? '-' : (na >= kkm ? 'Tuntas' : 'Remedial');
+    cols.push(any ? sum : '', na, status);
+    return cols;
+  });
+
+  var avg = naVals.length ? sasRound2(naVals.reduce(function (a, b) { return a + b; }, 0) / naVals.length) : 0;
+  var maxN = naVals.length ? Math.max.apply(null, naVals) : 0;
+  var minN = naVals.length ? Math.min.apply(null, naVals) : 0;
+  var rSum = ['', 'Jumlah Skor', ''].concat(qList.map(function (_, qf) { return activeCnt > 0 ? sasRound2(colSums[qf]) : ''; })).concat(['Rata-rata', avg, '']);
+  var rMax = ['', 'Jumlah Siswa x Bobot', ''].concat(qList.map(function (q) { return activeCnt > 0 ? sasRound2(activeCnt * Number(q.bobot)) : ''; })).concat(['Nilai Maks', maxN, '']);
+  var rTk = ['', 'Tingkat Kesukaran (TK)', ''].concat(qList.map(function (q, qf) {
+    var jm = activeCnt * Number(q.bobot);
+    return (activeCnt > 0 && jm > 0) ? sasRound2(colSums[qf] / jm).toFixed(2) : '';
+  })).concat(['Nilai Min', minN, '']);
+  var rKr = ['', 'Kriteria TK', ''].concat(qList.map(function (q, qf) {
+    var jm = activeCnt * Number(q.bobot);
+    if (activeCnt <= 0 || jm <= 0) return '-';
+    var tk = colSums[qf] / jm;
+    return tk <= 0.30 ? 'S' : (tk <= 0.70 ? 'SD' : 'M');
+  })).concat(['Skor Maks', exp.skorMaks, 'KKM ' + kkm]);
+
+  var colWidths = [36, 195, 88].concat(qList.map(function () { return 48; })).concat([68, 54, 82]);
+  var alignCols = ['center', 'left', 'center'].concat(qList.map(function () { return 'center'; })).concat(['center', 'center', 'center']);
+
+  downloadExcelWorkbookClient('Analisis_SAS_' + ws.mapelInfo.namaMapel + '_' + ws.kelasInfo.namaKelas, 'AnalisisSAS', headers, rows, {
+    title: 'ANALISIS BUTIR SOAL ASESMEN SUMATIF AKHIR SEMESTER ' + String(ws.semester || '').toUpperCase(),
+    subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Skor Maksimal: ' + exp.skorMaks,
+    schoolName: set.namaSekolah || 'SDIT Robbani',
+    metaRows: [
+      ['Mata Pelajaran', ws.mapelInfo.namaMapel, 'Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')'],
+      ['Guru Pengampu', cfg.namaGuru || '-', 'KKM / Tanggal Ujian', kkm + ' | ' + (cfg.tanggalUjian || '-')]
+    ],
+    colWidths: colWidths,
+    textCols: [2],
+    alignCols: alignCols,
+    statusCol: headers.length - 1,
+    footerRows: [rSum, rMax, rTk, rKr],
+    signatureBlock: {
+      kepsek: set.namaKepalaSekolah || '',
+      nipKepsek: set.nipKepalaSekolah || '',
+      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''),
+      jabatanKanan: 'Guru Mata Pelajaran',
+      namaKanan: cfg.namaGuru || ''
+    }
+  });
+  showToast('Excel Analisis SAS berhasil diunduh.', 'success');
+}
+
+function exportDaftarNilaiExcel() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || typeof downloadExcelWorkbookClient !== 'function') return;
+  var cfg = ws.config || {};
+  var set = ws.settings || APP_STATE.settings || {};
+  var lmCfg = cfg.lingkupMateri || { bobotLm: 50, bobotSas: 50, items: [] };
+  var lmItems = lmCfg.items || [];
+  var headers = ['No', 'Nama Siswa', 'NIS'].concat(lmItems.map(function (it) { return it.kode; })).concat(['Rata LM', 'SAS Asli', 'SAS Final', 'Nilai Rapor', 'Deskripsi 1', 'Deskripsi 2']);
+  var rVals = [];
+  var rows = (ws.students || []).map(function (st, idx) {
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa] || { lm: [], sasAsli: '', sasFinal: '', deskripsi1: '', deskripsi2: '' };
+    var lmNums = [];
+    var cols = [idx + 1, st.namaSiswa || '', st.nis || ''];
+    for (var i = 0; i < lmItems.length; i++) {
+      var val = (ak.lm && ak.lm[i] !== undefined && ak.lm[i] !== '') ? Number(ak.lm[i]) : '';
+      if (val !== '') lmNums.push(val);
+      cols.push(val);
+    }
+    var rataLm = lmNums.length ? Math.round((lmNums.reduce(function (a, b) { return a + b; }, 0) / lmNums.length) * 100) / 100 : '';
+    var sasF = (ak.sasFinal !== undefined && ak.sasFinal !== '') ? Number(ak.sasFinal) : ((ak.sasAsli !== undefined && ak.sasAsli !== '') ? Number(ak.sasAsli) : '');
+    var raporBulat = '';
+    if (rataLm !== '' && sasF !== '') raporBulat = Math.round(((rataLm * lmCfg.bobotLm) + (sasF * lmCfg.bobotSas)) / 100);
+    else if (rataLm !== '') raporBulat = Math.round(rataLm);
+    else if (sasF !== '') raporBulat = Math.round(sasF);
+    if (raporBulat !== '') rVals.push(raporBulat);
+    cols.push(rataLm, ak.sasAsli === undefined ? '' : ak.sasAsli, ak.sasFinal === undefined ? '' : ak.sasFinal, raporBulat, ak.deskripsi1 || '', ak.deskripsi2 || '');
+    return cols;
+  });
+
+  var avg = rVals.length ? sasRound2(rVals.reduce(function (a, b) { return a + b; }, 0) / rVals.length) : 0;
+  var maxR = rVals.length ? Math.max.apply(null, rVals) : 0;
+  var minR = rVals.length ? Math.min.apply(null, rVals) : 0;
+  var emptyLm = lmItems.map(function () { return ''; });
+  var fRow = ['', 'Statistik Nilai Rapor (Max / Min / Rata-rata)', ''].concat(emptyLm).concat(['Max: ' + maxR, 'Min: ' + minR, 'Rata-rata', avg, '', '']);
+  var colWidths = [36, 195, 88].concat(lmItems.map(function () { return 58; })).concat([66, 62, 62, 70, 230, 230]);
+  var alignCols = ['center', 'left', 'center'].concat(lmItems.map(function () { return 'center'; })).concat(['center', 'center', 'center', 'center', 'left', 'left']);
+
+  downloadExcelWorkbookClient('Daftar_Nilai_' + ws.mapelInfo.namaMapel + '_' + ws.kelasInfo.namaKelas, 'DaftarNilai', headers, rows, {
+    title: 'DAFTAR NILAI MATA PELAJARAN UNTUK RAPOR',
+    subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Semester ' + (ws.semester || '-'),
+    schoolName: set.namaSekolah || 'SDIT Robbani',
+    metaRows: [
+      ['Mata Pelajaran', ws.mapelInfo.namaMapel, 'Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')'],
+      ['Guru Pengajar', cfg.namaGuru || '-', 'Bobot Nilai', 'LM ' + lmCfg.bobotLm + '% | SAS ' + lmCfg.bobotSas + '%']
+    ],
+    colWidths: colWidths,
+    textCols: [2],
+    alignCols: alignCols,
+    footerRows: [fRow],
+    signatureBlock: {
+      kepsek: set.namaKepalaSekolah || '',
+      nipKepsek: set.nipKepalaSekolah || '',
+      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''),
+      jabatanKanan: 'Guru Mata Pelajaran',
+      namaKanan: cfg.namaGuru || ''
+    }
+  });
+  showToast('Excel Daftar Nilai berhasil diunduh.', 'success');
+}
+</script>

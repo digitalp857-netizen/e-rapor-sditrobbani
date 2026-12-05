@@ -1,0 +1,794 @@
+<!-- ======================================================================== -->
+<!-- VIEW 4: PENGATURAN & MASTER DATA (KHUSUS ADMIN)                          -->
+<!-- ======================================================================== -->
+<section id="viewPengaturan" class="hidden space-y-4 no-print">
+
+  <div class="card-surface p-4 space-y-3">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900">Pengaturan &amp; Master Data</h2>
+        <p class="text-xs text-slate-500">Kelola identitas rapor, indikator Outstanding per Fase &amp; Semester, template catatan, kelas, siswa, dan akun pengguna.</p>
+      </div>
+    </div>
+
+    <!-- Sub-Tab Navigasi Pengaturan -->
+    <div class="flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+      <button type="button" data-settab="rapor" onclick="switchSettingsSubTab('rapor')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-robbaniBlue text-white cursor-pointer">Pengaturan Rapor</button>
+      <button type="button" data-settab="aturan" onclick="switchSettingsSubTab('aturan')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Aturan &amp; Master PD/QA</button>
+      <button type="button" data-settab="program" onclick="switchSettingsSubTab('program')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Program &amp; Indikator</button>
+      <button type="button" data-settab="template" onclick="switchSettingsSubTab('template')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Template Catatan</button>
+      <button type="button" data-settab="kelas" onclick="switchSettingsSubTab('kelas')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Kelas &amp; Wali Kelas</button>
+      <button type="button" data-settab="mapel" onclick="switchSettingsSubTab('mapel')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Mata Pelajaran</button>
+      <button type="button" data-settab="siswa" onclick="switchSettingsSubTab('siswa')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Data Siswa</button>
+      <button type="button" data-settab="pengguna" onclick="switchSettingsSubTab('pengguna')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Pengguna &amp; Sandi<span id="setTabPendingBadge" class="hidden ml-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[9px] font-extrabold">0</span></button>
+      <button type="button" data-settab="qa_master" onclick="switchSettingsSubTab('qa_master')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Indikator QA (Per Fase)</button>
+      <button type="button" data-settab="reset" onclick="switchSettingsSubTab('reset')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer">Reset Data</button>
+    </div>
+  </div>
+
+  <!-- 4.1 PENGATURAN RAPOR & SEKOLAH -->
+  <div id="setPanelRapor" class="card-surface p-5">
+    <form onsubmit="event.preventDefault(); submitSettingsRapor();" class="space-y-4">
+      <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2">Identitas Sekolah, Tanggal Rapor &amp; Periode Aktif</h3>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div>
+          <label for="setNamaSekolah" class="block font-bold text-slate-600 mb-1">Nama Sekolah</label>
+          <input type="text" id="setNamaSekolah" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setNamaKepsek" class="block font-bold text-slate-600 mb-1">Nama Kepala Sekolah</label>
+          <input type="text" id="setNamaKepsek" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div class="md:col-span-2">
+          <label for="setAlamatSekolah" class="block font-bold text-slate-600 mb-1">Alamat Sekolah</label>
+          <input type="text" id="setAlamatSekolah" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setTempatTitimangsa" class="block font-bold text-slate-600 mb-1">Diberikan di (Kota)</label>
+          <input type="text" id="setTempatTitimangsa" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Tanggal Rapor (Pilih Kalender atau Ketik)</label>
+          <div class="flex gap-2">
+            <input type="date" id="setTanggalPicker" onchange="onDatePickerFormatIndo()" class="border border-slate-200 rounded-xl px-2.5 py-2 bg-slate-50">
+            <input type="text" id="setTanggalRapor" required placeholder="23 Desember 2025" class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+        </div>
+        <div>
+          <label for="setTahunAjaran" class="block font-bold text-slate-600 mb-1">Tahun Ajaran Bawaan</label>
+          <select id="setTahunAjaran" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="2025/2026">2025/2026</option>
+            <option value="2026/2027">2026/2027</option>
+            <option value="2027/2028">2027/2028</option>
+            <option value="2028/2029">2028/2029</option>
+          </select>
+        </div>
+        <div>
+          <label for="setSemester" class="block font-bold text-slate-600 mb-1">Semester Bawaan</label>
+          <select id="setSemester" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div>
+          <label for="setUkuranKertas" class="block font-bold text-slate-600 mb-1">Ukuran Kertas Cetak</label>
+          <select id="setUkuranKertas" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="F4">F4 (215 x 330 mm)</option>
+            <option value="A4">A4 (210 x 297 mm)</option>
+          </select>
+        </div>
+        <div>
+          <label for="setJudulRapor" class="block font-bold text-slate-600 mb-1">Judul Lembar Rapor</label>
+          <input type="text" id="setJudulRapor" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setLogoHeaderUrl" class="block font-bold text-slate-600 mb-1">Link Logo Header (Sebelum Judul)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setLogoHeaderUrl" oninput="onLogoUrlInput('setLogoHeaderUrl','prevLogoHeader')" placeholder="Tempel link Google Drive atau URL gambar..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevLogoHeader" src="" alt="Preview" class="h-9 w-9 rounded-lg border border-slate-200 object-contain bg-slate-50 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setLogoHeaderUrl','prevLogoHeader')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-0.5">Link Google Drive otomatis dikonversi ke format tampil Web App.</p>
+        </div>
+        <div>
+          <label for="setLogoSidebarUrl" class="block font-bold text-slate-600 mb-1">Link Logo Sidebar (Kiri Atas)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setLogoSidebarUrl" oninput="onLogoUrlInput('setLogoSidebarUrl','prevLogoSidebar')" placeholder="Tempel link Google Drive atau URL gambar..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevLogoSidebar" src="" alt="Preview" class="h-9 w-9 rounded-lg border border-slate-200 object-contain bg-robbaniBlueDark p-0.5 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setLogoSidebarUrl','prevLogoSidebar')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-0.5">Jika dikosongkan, otomatis memakai Logo Header.</p>
+        </div>
+        <div>
+          <label for="setLogoSekolahUrl" class="block font-bold text-slate-600 mb-1">Link Logo Kop Atas Rapor (Kiri Atas di Atas Judul)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setLogoSekolahUrl" oninput="onLogoUrlInput('setLogoSekolahUrl','prevLogoKopAtas')" placeholder="Tempel link Google Drive atau URL gambar..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevLogoKopAtas" src="" alt="Preview" class="h-9 w-auto max-w-[72px] rounded-lg border border-slate-200 object-contain bg-slate-50 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setLogoSekolahUrl','prevLogoKopAtas')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <input type="checkbox" id="setTampilkanLogoKop" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <label for="setTampilkanLogoKop" class="font-semibold text-slate-700 cursor-pointer">Tampilkan logo kop atas di lembar cetak rapor</label>
+          </div>
+        </div>
+        <div>
+          <label for="setLogoKopBawahUrl" class="block font-bold text-slate-600 mb-1">Link Logo Kop Bawah Rapor (Full di Bagian Bawah)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setLogoKopBawahUrl" oninput="onLogoUrlInput('setLogoKopBawahUrl','prevLogoKopBawah')" placeholder="Tempel link Google Drive atau URL gambar kop bawah..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevLogoKopBawah" src="" alt="Preview" class="h-9 w-auto max-w-[96px] rounded-lg border border-slate-200 object-contain bg-slate-50 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setLogoKopBawahUrl','prevLogoKopBawah')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <input type="checkbox" id="setTampilkanLogoKopBawah" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <label for="setTampilkanLogoKopBawah" class="font-semibold text-slate-700 cursor-pointer">Tampilkan logo kop bawah full di bagian bawah rapor</label>
+          </div>
+        </div>
+        <div>
+          <label for="setWatermarkRaporUrl" class="block font-bold text-slate-600 mb-1">Link Watermark Rapor (Tengah Lembar, Opasitas Samar)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setWatermarkRaporUrl" oninput="onLogoUrlInput('setWatermarkRaporUrl','prevWatermarkRapor')" placeholder="Tempel link Google Drive atau URL gambar watermark..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevWatermarkRapor" src="" alt="Preview" class="h-9 w-9 rounded-lg border border-slate-200 object-contain bg-slate-50 opacity-30 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setWatermarkRaporUrl','prevWatermarkRapor')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <input type="checkbox" id="setTampilkanWatermark" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <label for="setTampilkanWatermark" class="font-semibold text-slate-700 cursor-pointer">Tampilkan watermark transparan di belakang teks rapor</label>
+          </div>
+        </div>
+        <div>
+          <label for="setLoginCoverUrl" class="block font-bold text-slate-600 mb-1">Link Gambar Cover Halaman Login (Sisi Kiri)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setLoginCoverUrl" oninput="onLogoUrlInput('setLoginCoverUrl','prevLoginCover')" placeholder="Tempel link Google Drive atau URL gambar cover login..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevLoginCover" src="" alt="Preview" class="h-9 w-16 rounded-lg border border-slate-200 object-cover bg-slate-50 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setLoginCoverUrl','prevLoginCover')" title="Kosongkan link cover" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-0.5">Gunakan gambar cover desain penuh (otomatis konversi link Google Drive).</p>
+        </div>
+
+        <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+          <div>
+            <label for="setNamaAplikasi" class="block font-bold text-slate-600 mb-1">Nama Aplikasi</label>
+            <input type="text" id="setNamaAplikasi" placeholder="E-Rapor Terpadu" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+          <div>
+            <label for="setNipKepalaSekolah" class="block font-bold text-slate-600 mb-1">NIP Kepala Sekolah (Opsional)</label>
+            <input type="text" id="setNipKepalaSekolah" placeholder="contoh: 19800101..." class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+          <div>
+            <label for="setFooterAplikasi" class="block font-bold text-slate-600 mb-1">Teks Footer Aplikasi</label>
+            <input type="text" id="setFooterAplikasi" placeholder="E-Rapor Terpadu — SDIT Robbani" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+        </div>
+
+        <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label for="setDaftarTahunAjaran" class="block font-bold text-slate-600 mb-1">Daftar Tahun Ajaran (pisah koma)</label>
+            <input type="text" id="setDaftarTahunAjaran" placeholder="2025/2026, 2026/2027, 2027/2028" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+          <div>
+            <label for="setBulanGanjil" class="block font-bold text-slate-600 mb-1">5 Bulan Sem. Ganjil (koma)</label>
+            <input type="text" id="setBulanGanjil" placeholder="Juli, Agt, Sept, Okt, Nov" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+          <div>
+            <label for="setBulanGenap" class="block font-bold text-slate-600 mb-1">5 Bulan Sem. Genap (koma)</label>
+            <input type="text" id="setBulanGenap" placeholder="Jan, Feb, Mar, Apr, Mei" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+        </div>
+
+        <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+          <div>
+            <label for="setLockedPeriodsText" class="block font-bold text-slate-600 mb-1">Kunci Input Periode Tertentu (pisah koma, format: Tahun|Semester)</label>
+            <input type="text" id="setLockedPeriodsText" placeholder="contoh: 2024/2025|Ganjil, 2024/2025|Genap" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <p class="text-[10px] text-slate-400 mt-0.5">Periode terkunci mencegah perubahan nilai oleh Wali Kelas/Guru Mapel.</p>
+          </div>
+          <div class="space-y-2 pt-1">
+            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="setPendaftaranTerbuka" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+              <span>Buka pendaftaran mandiri akun Guru/Wali di halaman login</span>
+            </label>
+            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="setTampilkanMenuBulanan" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+              <span>Tampilkan slot menu Laporan Bulanan Walas (siap integrasi)</span>
+            </label>
+            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="setTampilkanKopAnalisis" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+              <span>Tampilkan Kop, Watermark &amp; Kop Bawah pada Cetak/PDF Analisis SAS &amp; Daftar Nilai</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="submit" id="btnSaveSettingsRapor"
+          class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Simpan Pengaturan Rapor
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4.1B ATURAN NILAI, QA, OUTSTANDING & MASTER PD DEFAULT (ZERO HARDCODE) -->
+  <div id="setPanelAturan" class="hidden card-surface p-5">
+    <form onsubmit="event.preventDefault(); submitAturanSettingsForm();" class="space-y-5 text-xs">
+      <div class="border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">Aturan Nilai, Batas TK/QA, Label Outstanding &amp; Default Pengembangan Diri</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Semua ambang batas perhitungan, template deskripsi, meta 8 aspek QA, dan daftar default ICB/Ekskul diatur di sini tanpa mengubah kode.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div>
+          <label for="setDefaultBobotLm" class="block font-bold text-slate-600 mb-1">Bobot LM Default (%)</label>
+          <input type="number" id="setDefaultBobotLm" min="0" max="100" step="1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setDefaultKkm" class="block font-bold text-slate-600 mb-1">KKM Default</label>
+          <input type="number" id="setDefaultKkm" min="1" max="100" step="1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setTkSukarMax" class="block font-bold text-slate-600 mb-1">Batas Maks TK Sukar (S)</label>
+          <input type="number" id="setTkSukarMax" min="0" max="1" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setTkSedangMax" class="block font-bold text-slate-600 mb-1">Batas Maks TK Sedang (SD)</label>
+          <input type="number" id="setTkSedangMax" min="0" max="1" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label for="setDesk1Prefix" class="block font-bold text-slate-600 mb-1">Awalan Deskripsi 1 (Tuntas)</label>
+          <input type="text" id="setDesk1Prefix" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setDesk2Prefix" class="block font-bold text-slate-600 mb-1">Awalan Deskripsi 2 (Perlu Penguatan)</label>
+          <input type="text" id="setDesk2Prefix" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-6 gap-3 pt-3 border-t border-slate-100">
+        <div>
+          <label for="setQaBatasTuntas" class="block font-bold text-slate-600 mb-1">QA Sangat Baik (&ge;)</label>
+          <input type="number" id="setQaBatasTuntas" min="0" max="2" step="0.05" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setQaBatasBaik" class="block font-bold text-slate-600 mb-1">QA Baik (&ge;)</label>
+          <input type="number" id="setQaBatasBaik" min="0" max="2" step="0.05" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setOutLevel1" class="block font-bold text-slate-600 mb-1">Label Level 1</label>
+          <input type="text" id="setOutLevel1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setOutLevel2" class="block font-bold text-slate-600 mb-1">Label Level 2</label>
+          <input type="text" id="setOutLevel2" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setOutLevel3" class="block font-bold text-slate-600 mb-1">Label Level 3</label>
+          <input type="text" id="setOutLevel3" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setOutLevel4" class="block font-bold text-slate-600 mb-1">Label Level 4</label>
+          <input type="text" id="setOutLevel4" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 space-y-2">
+        <div class="font-extrabold text-slate-800">Meta 8 Aspek Quality Assurance (QA)</div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full border-collapse text-xs">
+            <thead class="bg-slate-100 text-slate-700 text-[10px] uppercase">
+              <tr>
+                <th class="p-2 text-center w-10">No</th>
+                <th class="p-2 text-left w-24">Kode</th>
+                <th class="p-2 text-left">Nama Lengkap Aspek</th>
+                <th class="p-2 text-left">Keterangan Singkat</th>
+                <th class="p-2 text-center w-24">Warna Grafik</th>
+              </tr>
+            </thead>
+            <tbody id="tbodySetQaAspek" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 space-y-3">
+        <div class="font-extrabold text-slate-800">Default Pengembangan Diri (ICB, Pramuka &amp; Ekskul)</div>
+        <div>
+          <label for="setPdDefaultPramuka" class="block font-bold text-slate-600 mb-1">Keterampilan Pramuka Default</label>
+          <input type="text" id="setPdDefaultPramuka" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label for="setPdDefaultIcb" class="block font-bold text-slate-600 mb-1">7 Materi ICB Default (1 baris per poin)</label>
+            <textarea id="setPdDefaultIcb" rows="6" class="w-full border border-slate-200 rounded-xl p-2.5 text-[11px]"></textarea>
+          </div>
+          <div>
+            <label for="setPdDefaultEkskul" class="block font-bold text-slate-600 mb-1">Daftar Ekskul Default (format per baris: <code>Nama Ekskul | Keterampilan</code>)</label>
+            <textarea id="setPdDefaultEkskul" rows="6" class="w-full border border-slate-200 rounded-xl p-2.5 font-mono text-[11px]"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="submit" id="btnSaveAturanSettings"
+          class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Simpan Aturan &amp; Master Default
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4.1B INDIKATOR QA PER FASE -->
+  <div id="setPanelQaMaster" class="hidden space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Master Indikator Rapor Quality Assurance (Per Fase)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Kelola daftar aspek dan butir indikator QA untuk Fase A (Kelas 1&ndash;2), Fase B (Kelas 3&ndash;4), dan Fase C (Kelas 5&ndash;6). Bebas tambah, ubah, urutkan, hapus, atau reset ke 44 indikator bawaan.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="admQaStatusPill" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Memuat...</span>
+          <span id="admQaCountBadge" class="px-2.5 py-1 rounded-full bg-sky-50 text-robbaniNavy text-[11px] font-extrabold">0 butir</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+        <div>
+          <label for="admQaTahun" class="block font-bold text-slate-600 mb-1">Tahun Ajaran</label>
+          <select id="admQaTahun" onchange="loadAdminQaMaster()" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+        </div>
+        <div>
+          <label for="admQaSemester" class="block font-bold text-slate-600 mb-1">Semester</label>
+          <select id="admQaSemester" onchange="loadAdminQaMaster()" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 bg-white font-semibold">
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div>
+          <label for="admQaFase" class="block font-bold text-slate-600 mb-1">Fase</label>
+          <select id="admQaFase" onchange="loadAdminQaMaster()" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 bg-white font-semibold">
+            <option value="A">Fase A (Kelas 1&ndash;2)</option>
+            <option value="B">Fase B (Kelas 3&ndash;4)</option>
+            <option value="C">Fase C (Kelas 5&ndash;6)</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2 flex flex-wrap items-center gap-2">
+          <select id="admQaCopySource" class="flex-1 min-w-[140px] border border-slate-200 rounded-xl px-2.5 py-2 bg-white font-semibold">
+            <option value="">-- Salin dari Fase/Periode --</option>
+          </select>
+          <button type="button" onclick="copyAdminQaFromOtherFase()" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold cursor-pointer">Salin</button>
+          <button type="button" onclick="resetAdminQaMasterDefault()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">Reset 44 Bawaan</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-[520px]">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-robbaniNavy text-white sticky top-0 z-10">
+            <tr>
+              <th class="px-2.5 py-2 w-10 text-center">No</th>
+              <th class="px-2.5 py-2 w-16 text-center">Aspek</th>
+              <th class="px-2.5 py-2 w-16 text-center">Kode</th>
+              <th class="px-2.5 py-2 min-w-[180px]">Nama Aspek</th>
+              <th class="px-2.5 py-2 w-20 text-center">No. Butir</th>
+              <th class="px-2.5 py-2 min-w-[260px]">Uraian Indikator QA</th>
+              <th class="px-2.5 py-2 w-28 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admQaTableBody" class="divide-y divide-slate-100 bg-white">
+            <tr><td colspan="7" class="p-6 text-center text-slate-400">Memuat indikator QA...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="addAdminQaRow()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">+ Tambah Indikator QA</button>
+        <button type="button" id="btnSaveAdmQa" onclick="saveAdminQaMaster()" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniNavy text-white text-xs font-bold cursor-pointer">Simpan Indikator QA Fase Ini</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.2 PROGRAM & INDIKATOR -->
+  <div id="setPanelProgram" class="hidden space-y-4">
+    <div class="card-surface p-4 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
+            <select id="progFilterTahun" onchange="loadMasterPrograms()" class="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+              <option value="2025/2026">2025/2026</option>
+              <option value="2026/2027">2026/2027</option>
+              <option value="2027/2028">2027/2028</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester</label>
+            <select id="progFilterSemester" onchange="loadMasterPrograms()" class="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+              <option value="Ganjil">Ganjil</option>
+              <option value="Genap">Genap</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Fase</label>
+            <select id="progFilterFase" onchange="loadMasterPrograms()" class="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+              <option value="A">Fase A (Kelas 1-2)</option>
+              <option value="B">Fase B (Kelas 3-4)</option>
+              <option value="C">Fase C (Kelas 5-6)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openCopyProgramModal()"
+            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+            Salin dari Periode Lain
+          </button>
+          <button type="button" onclick="openProgramFormModal('')"
+            class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+            + Tambah Program
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="fluid-table text-left">
+          <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+            <tr>
+              <th class="w-12 text-center">Urut</th>
+              <th class="w-56">Nama Program</th>
+              <th>Deskripsi Indikator</th>
+              <th class="w-24 text-center">Status</th>
+              <th class="w-24 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMasterProgram" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.3 TEMPLATE CATATAN OTOMATIS -->
+  <div id="setPanelTemplate" class="hidden card-surface p-5 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Template Catatan Otomatis per Program</h3>
+        <p class="text-[11px] text-slate-500">Gunakan <code class="bg-slate-100 px-1 rounded font-bold">Ananda {nama}</code> agar otomatis diganti menjadi <span class="font-semibold">Ananda [Nama Siswa]</span>.</p>
+      </div>
+      <select id="tplSelProgram" onchange="onSelectTemplateProgram()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white w-full sm:w-auto sm:min-w-[240px]"></select>
+    </div>
+
+    <form onsubmit="event.preventDefault(); saveTemplateCatatanForm();" class="space-y-3 text-xs">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label for="tplLevel1" class="block font-bold text-amber-800">Level 1 - Mulai Berkembang</label>
+          <button type="button" onclick="insertTemplateNamaPlaceholder('tplLevel1')"
+            class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">+ Sisipkan {nama}</button>
+        </div>
+        <textarea id="tplLevel1" rows="2" placeholder="Ananda {nama} mulai berproses..." class="w-full border border-slate-200 rounded-xl p-2.5"></textarea>
+      </div>
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label for="tplLevel2" class="block font-bold text-blue-800">Level 2 - Sudah Berkembang</label>
+          <button type="button" onclick="insertTemplateNamaPlaceholder('tplLevel2')"
+            class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">+ Sisipkan {nama}</button>
+        </div>
+        <textarea id="tplLevel2" rows="2" placeholder="Ananda {nama} sudah menunjukkan perkembangan..." class="w-full border border-slate-200 rounded-xl p-2.5"></textarea>
+      </div>
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label for="tplLevel3" class="block font-bold text-emerald-800">Level 3 - Berkembang Sesuai Harapan</label>
+          <button type="button" onclick="insertTemplateNamaPlaceholder('tplLevel3')"
+            class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">+ Sisipkan {nama}</button>
+        </div>
+        <textarea id="tplLevel3" rows="2" placeholder="Ananda {nama} konsisten menjalankan..." class="w-full border border-slate-200 rounded-xl p-2.5"></textarea>
+      </div>
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label for="tplLevel4" class="block font-bold text-indigo-800">Level 4 - Sangat Berkembang</label>
+          <button type="button" onclick="insertTemplateNamaPlaceholder('tplLevel4')"
+            class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">+ Sisipkan {nama}</button>
+        </div>
+        <textarea id="tplLevel4" rows="2" placeholder="Ananda {nama} sangat baik dan menjadi teladan..." class="w-full border border-slate-200 rounded-xl p-2.5"></textarea>
+      </div>
+      <div class="flex justify-end pt-2">
+        <button type="submit" id="btnSaveTemplate" class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Simpan Template Catatan
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4.4 KELAS & WALI KELAS -->
+  <div id="setPanelKelas" class="hidden space-y-4">
+    <div class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Daftar Kelas &amp; Wali Kelas</h3>
+        <p class="text-[11px] text-slate-500">Tambahkan kelas terlebih dahulu, lalu tetapkan Wali Kelas (otomatis membuat/memperbarui akun login). Fase otomatis mengikuti jenjang.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" onclick="openKelasFormModal('')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold cursor-pointer">
+          + Tambah Kelas
+        </button>
+        <button type="button" onclick="openWaliKelasModal('')" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          + Tambah Wali Kelas
+        </button>
+      </div>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="fluid-table text-left">
+          <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+            <tr>
+              <th>Kelas</th>
+              <th class="text-center">Jenjang</th>
+              <th class="text-center">Fase Otomatis</th>
+              <th>Wali Kelas</th>
+              <th class="text-center">Siswa</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMasterKelas" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.4B MATA PELAJARAN (FLEKSIBEL) -->
+  <div id="setPanelMapel" class="hidden space-y-4">
+    <div class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Daftar Mata Pelajaran (Rapor Hasil Belajar &amp; Guru Mapel)</h3>
+        <p class="text-[11px] text-slate-500">Atur mata pelajaran Muatan Nasional &amp; Muatan Lokal, jenjang berlaku, dan KKM bawaan secara fleksibel.</p>
+      </div>
+      <button type="button" onclick="openMapelFormModal('')" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shrink-0 cursor-pointer">
+        + Tambah Mapel
+      </button>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="fluid-table text-left">
+          <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+            <tr>
+              <th class="col-no-cell text-center">Urut</th>
+              <th>Kelompok</th>
+              <th>Nama Mata Pelajaran</th>
+              <th class="text-center">Jenjang</th>
+              <th class="text-center">KKM</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMasterMapel" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.5 DATA SISWA (BACKEND SEARCH & PAGINATION + IMPOR) -->
+  <div id="setPanelSiswa" class="hidden space-y-4">
+    <div class="card-surface p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+        <input type="text" id="masterSiswaSearch" placeholder="Cari nama / NIS / NISN..."
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); masterSiswaPage=1; loadMasterSiswa();}"
+          class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs bg-white w-full sm:w-52">
+        <select id="masterSiswaFilterKelas" onchange="masterSiswaPage=1; loadMasterSiswa();"
+          class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold bg-white flex-1 sm:flex-none cursor-pointer">
+          <option value="">Semua Kelas</option>
+        </select>
+        <button type="button" onclick="masterSiswaPage=1; loadMasterSiswa();"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">Cari</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openNaikKelasModal()"
+          class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-bold cursor-pointer">
+          Naik Kelas Massal
+        </button>
+        <button type="button" onclick="exportMasterSiswaExcel()"
+          class="px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-robbaniNavy hover:bg-sky-100 text-xs font-bold cursor-pointer">
+          Unduh Excel
+        </button>
+        <button type="button" onclick="openImportSiswaModal()"
+          class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold cursor-pointer">
+          Impor dari Excel
+        </button>
+        <button type="button" onclick="openSiswaFormModal('')"
+          class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          + Tambah Siswa
+        </button>
+      </div>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="fluid-table text-left">
+          <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+            <tr>
+              <th>Nama Siswa</th>
+              <th>NIS</th>
+              <th>NISN</th>
+              <th class="text-center">L/P</th>
+              <th>Kelas</th>
+              <th class="text-center">Fase</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMasterSiswa" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+        <span id="masterSiswaPageInfo" class="text-slate-600 font-semibold">Halaman 1 dari 1</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="changeMasterSiswaPage(-1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-bold cursor-pointer">Sebelumnya</button>
+          <button type="button" onclick="changeMasterSiswaPage(1)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-bold cursor-pointer">Berikutnya</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.6 PENGGUNA & KATA SANDI -->
+  <div id="setPanelPengguna" class="hidden space-y-4">
+    <div class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Akun Pengguna (Admin, Wali Kelas &amp; Guru Mapel)</h3>
+        <p class="text-[11px] text-slate-500">Kelola persetujuan pendaftar baru, hak akses peran, tahun ajaran, kelas/mapel ampu, dan kata sandi pengguna.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="masterUserFilterTahun" onchange="renderMasterUsersTable()"
+          class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white cursor-pointer">
+          <option value="">Semua Tahun Ajaran</option>
+        </select>
+        <button type="button" onclick="openArchiveUsersModal()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold shrink-0 cursor-pointer">
+          Nonaktifkan Akun Tahun Lama
+        </button>
+        <button type="button" onclick="openPenggunaFormModal('')" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shrink-0 cursor-pointer">
+          + Tambah Pengguna
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel Sorotan Persetujuan Akun Baru -->
+    <div id="pendingApprovalCard" class="hidden card-surface border border-amber-300 bg-amber-50/40 overflow-hidden">
+      <div class="px-4 py-3 bg-amber-100/80 border-b border-amber-200 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <h4 class="text-xs font-extrabold text-amber-950">Permintaan Akun Baru (Menunggu Persetujuan Admin)</h4>
+        </div>
+        <span id="pendingApprovalCountBadge" class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0 menunggu</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="fluid-table text-left">
+          <thead class="bg-amber-50 text-amber-900 uppercase text-[10px] font-extrabold border-b border-amber-200">
+            <tr>
+              <th>Nama Pendaftar</th>
+              <th>Peran Diminta</th>
+              <th>Kelas / Mapel Ampu</th>
+              <th>Info Daftar</th>
+              <th class="text-center">Aksi Persetujuan</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPendingUsers" class="divide-y divide-amber-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-surface overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="fluid-table text-left">
+          <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+            <tr>
+              <th>Nama Pengguna</th>
+              <th>Peran</th>
+              <th>Tahun Ajaran</th>
+              <th>Kelas / Mapel Ampu</th>
+              <th class="text-center">Status</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMasterPengguna" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.7 RESET DATA SELEKTIF -->
+  <div id="setPanelReset" class="hidden space-y-4">
+    <div class="card-surface p-5 border border-rose-200 space-y-5">
+      <div class="flex items-start gap-3 border-b border-rose-100 pb-4">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-sm font-extrabold text-rose-900">Reset Data Database (Selektif &amp; Aman)</h3>
+          <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
+            Pilih kategori data yang ingin dibersihkan dari Google Sheets, misalnya untuk membersihkan nilai tahun ajaran sebelumnya, pergantian angkatan siswa, atau reset total menjelang tahun pelajaran baru.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="md:col-span-2">
+          <label for="resetCategorySelect" class="block font-bold text-slate-700 mb-1.5">1. Pilih Kategori Reset Data</label>
+          <select id="resetCategorySelect" onchange="onResetCategoryChange()"
+            class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <option value="nilai_periode">Reset Nilai Rapor Outstanding per Periode</option>
+            <option value="sas_periode">Reset Skor SAS &amp; Daftar Nilai Mapel per Periode</option>
+            <option value="pd_periode">Reset Nilai Pengembangan Diri per Periode</option>
+            <option value="qa_periode">Reset Nilai Quality Assurance (QA) per Periode</option>
+            <option value="semua_nilai_periode">Reset Semua Nilai (Outstanding + SAS + PD + QA) per Periode</option>
+            <option value="nilai_semua">Reset Semua Nilai Rapor Outstanding (Semua Periode &amp; Semua Kelas)</option>
+            <option value="program_periode">Reset Program &amp; Template Catatan per Periode</option>
+            <option value="siswa_kelas">Reset Data Siswa per Kelas (beserta nilai siswa kelas tsb)</option>
+            <option value="siswa_semua">Reset Semua Data Siswa (beserta seluruh nilai siswa)</option>
+            <option value="kelas_semua">Reset Semua Kelas, Siswa &amp; Nilai (Tautan Wali Kelas dilepas)</option>
+            <option value="total_kecuali_admin">Reset Total Database (Hapus semua data &amp; akun non-Admin; Akun Admin tetap aman)</option>
+          </select>
+        </div>
+
+        <div id="resetScopePeriodeWrap" class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="resetTahunSelect" class="block font-bold text-slate-600 mb-1">Tahun Ajaran</label>
+            <select id="resetTahunSelect" onchange="updateResetPreviewWarning()"
+              class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              <option value="2025/2026">2025/2026</option>
+              <option value="2026/2027">2026/2027</option>
+              <option value="2027/2028">2027/2028</option>
+            </select>
+          </div>
+          <div>
+            <label for="resetSemesterSelect" class="block font-bold text-slate-600 mb-1">Semester</label>
+            <select id="resetSemesterSelect" onchange="updateResetPreviewWarning()"
+              class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+              <option value="Ganjil">Ganjil</option>
+              <option value="Genap">Genap</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="resetScopeKelasWrap">
+          <label for="resetKelasSelect" class="block font-bold text-slate-600 mb-1">Cakupan Kelas</label>
+          <select id="resetKelasSelect" onchange="updateResetPreviewWarning()"
+            class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+            <option value="">-- Semua Kelas --</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="resetPreviewWarningBox" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
+        <div class="font-extrabold">Ringkasan Dampak Reset:</div>
+        <div id="resetPreviewWarningText" class="leading-relaxed text-rose-800"></div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <p class="text-[11px] text-slate-500">
+          Tips: Pastikan Anda sudah melakukan cadangan / ekspor spreadsheet jika data tahun lalu masih diperlukan sebagai arsip.
+        </p>
+        <button type="button" onclick="openResetDataConfirmModal()"
+          class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm cursor-pointer shrink-0">
+          Jalankan Reset Data Terpilih...
+        </button>
+      </div>
+    </div>
+  </div>
+
+</section>
