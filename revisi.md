@@ -113,3 +113,7 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - Menambahkan `.gitignore` (mengecualikan `.env`, `.clasprc.json`, `.vercel/`, `scratch/`, `node_modules/`) dan memperbarui `.claspignore` agar `public/`, `vercel.json`, `.gitignore`, dan `.vercel/` tidak terunggah ke Google Apps Script.
 - Inisialisasi repositori Git lokal, commit awal (`abf9ce1`), push ke GitHub, pembuatan & deployment produksi di Vercel (`dpl_CVELyoJWZrayWCAV4iuhNHP7VoVb`, status `READY`).
 - Hasil verifikasi URL live `https://e-rapor-sditrobbani.vercel.app`: HTTP `200`, judul `E-Rapor Terpadu` dan URL `/exec` `<iframe>` terkonfirmasi aktif tanpa pengalihan login Vercel.
+
+### Pembaruan Ikon Web, PWA & Cover Preview WhatsApp (`2026-12-05`)
+- Menambahkan paket ikon lokal 1:1 berbasis logo baru `E-RAPOR SDIT ROBBANI`: `public/favicon-32x32.png` (`32×32`, sudut transparan), `public/icon-192.png` (`192×192`), `public/icon-512.png` (`512×512`), dan `public/apple-touch-icon.png` (`180×180`, latar solid iOS).
+- Menambahkan banner cover preview link WhatsApp/Open Graph `public/og-cover.jpg` (`1200×630`, ~98 KB) berpalet warna Robbani beserta meta tag `og:image` dan `twitter:card` (`summary_large_image`) di `public/index.html`, serta pembaruan `public/manifest.json` & `public/sw.js` (`v2`).
