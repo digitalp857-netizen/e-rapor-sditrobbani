@@ -14,12 +14,20 @@
         <p class="text-[11px] text-slate-500 mt-0.5">Periksa kelengkapan 5 laporan rapor per siswa dan unduh gabungan Paket Rapor PDF dalam satu klik.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnPcPrintAll" onclick="printPaketRaporKelas()"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold cursor-pointer">
+          Cetak Semua
+        </button>
+        <button type="button" id="btnPcPdfAll" onclick="downloadPaketRaporKelasPdf()"
+          class="px-3.5 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Unduh Semua PDF
+        </button>
         <button type="button" onclick="exportPusatCetakExcel()"
           class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
           Unduh Excel Kesiapan
         </button>
         <button type="button" onclick="loadPusatCetakReadiness(true)"
-          class="px-3.5 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-extrabold cursor-pointer">
           Segarkan Status
         </button>
       </div>
@@ -82,7 +90,7 @@
             <th class="text-center">3. QA 1</th>
             <th class="text-center">4. QA 2</th>
             <th class="text-center">5. Outstanding</th>
-            <th class="text-center">Unduh Paket PDF</th>
+            <th class="text-center">Aksi Cetak &amp; PDF</th>
           </tr>
         </thead>
         <tbody id="tbodyPusatCetak" class="divide-y divide-slate-100 bg-white"></tbody>

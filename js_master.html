@@ -80,7 +80,6 @@
       document.getElementById('setTahunAjaran').value = set.tahunAjaran || '2025/2026';
       document.getElementById('setSemester').value = set.semester || 'Ganjil';
       document.getElementById('setUkuranKertas').value = set.ukuranKertas || 'F4';
-      document.getElementById('setJudulRapor').value = set.judulRapor || 'OUTSTANDING STUDENT PROFILE';
       document.getElementById('setLogoHeaderUrl').value = set.logoHeaderUrl || '';
       document.getElementById('setLogoSidebarUrl').value = set.logoSidebarUrl || '';
       document.getElementById('setLogoSekolahUrl').value = set.logoSekolahUrl || '';
@@ -170,7 +169,6 @@
       tahunAjaran: document.getElementById('setTahunAjaran').value,
       semester: document.getElementById('setSemester').value,
       ukuranKertas: document.getElementById('setUkuranKertas').value,
-      judulRapor: document.getElementById('setJudulRapor').value.trim(),
       logoHeaderUrl: headerLogo,
       logoSidebarUrl: sidebarLogo,
       logoSekolahUrl: kopAtasLogo,
@@ -1427,7 +1425,7 @@
       var ur = results[2];
       if (kr && kr.items) {
         masterKelasCache = kr.items;
-        var kHtml = '';
+        var kHtml = '<option value="">-- Tidak Merangkap Wali Kelas --</option>';
         for (var i = 0; i < kr.items.length; i++) {
           kHtml += '<option value="' + escapeHtmlClient(kr.items[i].idKelas) + '">Kelas ' + escapeHtmlClient(kr.items[i].namaKelas) + '</option>';
         }
@@ -1448,10 +1446,12 @@
   }
 
   function formatUserScopeLabel(u) {
-    if (u.peran === 'Admin') return '<span class="text-slate-400">Semua Akses</span>';
     var parts = [];
-    if (u.peran === 'Wali Kelas') {
-      parts.push(u.namaKelas ? ('<div class="font-bold text-robbaniNavy">Wali Kelas ' + escapeHtmlClient(u.namaKelas) + '</div>') : '<div class="text-rose-600 font-bold">Belum ada kelas</div>');
+    if (u.peran === 'Admin') {
+      parts.push('<div class="font-bold text-slate-700">Akses Penuh Pimpinan / Sekolah</div>');
+    }
+    if (u.peran === 'Wali Kelas' || (u.peran === 'Admin' && u.idKelas)) {
+      parts.push(u.namaKelas ? ('<div class="font-bold text-robbaniNavy">Wali Kelas ' + escapeHtmlClient(u.namaKelas) + '</div>') : (u.peran === 'Wali Kelas' ? '<div class="text-rose-600 font-bold">Belum ada kelas</div>' : ''));
     }
     var penList = Array.isArray(u.penugasanMapel) ? u.penugasanMapel : [];
     if (penList.length > 0) {
@@ -1469,7 +1469,7 @@
       var mArr = Array.isArray(u.mapelAmpu) ? u.mapelAmpu : [];
       parts.push('<div class="font-semibold text-slate-800">' + (mArr.length ? escapeHtmlClient(mArr.join(', ')) : '-') + '</div>');
     }
-    return parts.join('');
+    return parts.filter(Boolean).join('');
   }
 
   function renderPendingUsersCard() {
@@ -1562,12 +1562,23 @@
 
   function onFormUserPeranChange() {
     var peran = document.getElementById('formUserPeran').value;
-    document.getElementById('formUserKelasWrap').classList.toggle('hidden', peran !== 'Wali Kelas');
+    var showKelas = (peran === 'Wali Kelas' || peran === 'Admin');
+    document.getElementById('formUserKelasWrap').classList.toggle('hidden', !showKelas);
+    var kLabel = document.getElementById('formUserKelasLabel');
+    if (kLabel) {
+      kLabel.textContent = peran === 'Admin'
+        ? 'Kelas Binaan (Opsional — bila merangkap Wali Kelas)'
+        : 'Kelas Binaan (Wajib — Wali Kelas)';
+    }
     var gmWrap = document.getElementById('formUserGuruMapelWrap');
-    if (gmWrap) gmWrap.classList.toggle('hidden', peran === 'Admin');
+    if (gmWrap) gmWrap.classList.remove('hidden');
     var hintEl = document.getElementById('formUserMapelHint');
-    if (hintEl) hintEl.textContent = peran === 'Wali Kelas' ? '(Opsional, bila Wali Kelas mengajar mapel)' : '(Wajib pilih min. 1 mapel & kelas)';
-    _PENUGASAN_WALI_DEFAULT_CLASS.formUser = peran === 'Wali Kelas' ? (document.getElementById('formUserKelas').value || '') : '';
+    if (hintEl) {
+      hintEl.textContent = peran === 'Admin'
+        ? '(Opsional, bila Kepsek/Wakakur juga mengajar mapel)'
+        : (peran === 'Wali Kelas' ? '(Opsional, bila Wali Kelas mengajar mapel)' : '(Wajib pilih min. 1 mapel & kelas)');
+    }
+    _PENUGASAN_WALI_DEFAULT_CLASS.formUser = showKelas ? (document.getElementById('formUserKelas').value || '') : '';
   }
 
   function openPenggunaFormModal(idPengguna) {
@@ -1581,11 +1592,16 @@
       document.getElementById('formUserTahunAjaran').value = item ? (item.tahunAjaran || '') : (APP_STATE.selectedTahun || '');
     }
     document.getElementById('formUserStatus').value = item ? item.status : 'Aktif';
-    if (item && item.idKelas) document.getElementById('formUserKelas').value = item.idKelas;
+    var selKlsForm = document.getElementById('formUserKelas');
+    if (selKlsForm) {
+      if (item && item.idKelas) selKlsForm.value = item.idKelas;
+      else if (item && item.peran === 'Admin') selKlsForm.value = '';
+      else if (selKlsForm.options.length > 1 && selKlsForm.options[0].value === '') selKlsForm.selectedIndex = 1;
+    }
     var initAsg = (item && Array.isArray(item.penugasanMapel) && item.penugasanMapel.length > 0)
       ? item.penugasanMapel
       : (item && Array.isArray(item.mapelAmpu) ? item.mapelAmpu.map(function (mn) { return { namaMapel: mn, kelasIds: item.kelasAmpu || [] }; }) : []);
-    var waliKls = (item && item.peran === 'Wali Kelas') ? item.idKelas : document.getElementById('formUserKelas').value;
+    var waliKls = (item && (item.peran === 'Wali Kelas' || item.peran === 'Admin')) ? (item.idKelas || '') : (selKlsForm ? selKlsForm.value : '');
     renderFormUserGuruMapelChoices(initAsg, waliKls);
     document.getElementById('formUserPass').value = '';
     if (typeof resetPasswordInputToHidden === 'function') {
@@ -1600,7 +1616,11 @@
     var idU = document.getElementById('formUserId').value;
     var pass = document.getElementById('formUserPass').value.trim();
     var peran = document.getElementById('formUserPeran').value;
-    var idKelasWali = peran === 'Wali Kelas' ? document.getElementById('formUserKelas').value : '';
+    var idKelasWali = (peran === 'Wali Kelas' || peran === 'Admin') ? document.getElementById('formUserKelas').value : '';
+    if (peran === 'Wali Kelas' && !idKelasWali) {
+      showToast('Pilih kelas binaan untuk Wali Kelas.', 'warning');
+      return;
+    }
     if (!idU && pass.length < 4) {
       showToast('Kata sandi minimal 4 karakter untuk akun baru.', 'warning');
       return;
@@ -1610,8 +1630,8 @@
       return;
     }
 
-    var penugasanMapel = peran === 'Admin' ? [] : collectPenugasanMapelPicker('formUser');
-    if (peran === 'Wali Kelas' && idKelasWali) {
+    var penugasanMapel = collectPenugasanMapelPicker('formUser');
+    if ((peran === 'Wali Kelas' || peran === 'Admin') && idKelasWali) {
       penugasanMapel.forEach(function (p) {
         if (p.kelasIds.length === 0) p.kelasIds = [idKelasWali];
       });

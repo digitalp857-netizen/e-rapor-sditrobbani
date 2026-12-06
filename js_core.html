@@ -47,11 +47,20 @@ var CLIENT_CACHE = {
 };
 
 function getCurrentRoleFlags() {
-  var p = (APP_STATE.user && APP_STATE.user.peran) ? String(APP_STATE.user.peran).trim().toLowerCase() : '';
+  var u = APP_STATE.user || {};
+  var p = u.peran ? String(u.peran).trim().toLowerCase() : '';
+  var isAdmin = p === 'admin';
+  var isWali = p === 'wali kelas';
+  var isGm = p === 'guru mapel';
+  var hasWali = Boolean(u.hasWaliKelas) || isWali || (isAdmin && Boolean(u.idKelas));
+  var hasGm = Boolean(u.hasGuruMapel) || isGm || ((isWali || isAdmin) && ((Array.isArray(u.penugasanMapel) && u.penugasanMapel.length > 0) || (Array.isArray(u.mapelAmpu) && u.mapelAmpu.length > 0)));
   return {
-    isAdmin: p === 'admin',
-    isWaliKelas: p === 'wali kelas',
-    isGuruMapel: p === 'guru mapel'
+    isAdmin: isAdmin,
+    isWaliKelas: isWali,
+    isGuruMapel: isGm,
+    hasWaliKelas: hasWali,
+    hasGuruMapel: hasGm,
+    canInputWali: isWali || isAdmin
   };
 }
 
@@ -217,7 +226,7 @@ function toggleSidebar() {
   if (!sb) return;
   var collapsed = sb.classList.toggle('sidebar-collapsed');
   try {
-    localStorage.setItem('ros_sidebar_collapsed', collapsed ? '1' : '0');
+    localStorage.setItem('ros_sidebar_collapsed_v2', collapsed ? '1' : '0');
   } catch (e) {}
 }
 
@@ -298,10 +307,10 @@ function applyBrandingSettingsUI(set) {
   var regBtn = document.getElementById('btnOpenRegisterModal');
   if (regBtn) regBtn.classList.toggle('hidden', set.pendaftaranTerbuka === false);
 
-  var navBul = document.getElementById('navDesktopLaporanBulanan');
-  if (navBul) {
+  var grpBul = document.getElementById('sidebarGroupBulanan');
+  if (grpBul) {
     var roles = getCurrentRoleFlags();
-    navBul.classList.toggle('hidden', !(set.tampilkanMenuBulanan === true && !roles.isGuruMapel && Boolean(APP_STATE.sessionToken)));
+    grpBul.classList.toggle('hidden', roles.isGuruMapel || !Boolean(APP_STATE.sessionToken));
   }
 
   populateAllTahunAjaranSelects(set);
@@ -1176,8 +1185,9 @@ function initApplication() {
   }
 
   try {
-    var savedCollapsed = localStorage.getItem('ros_sidebar_collapsed');
-    if (savedCollapsed === null || savedCollapsed === '1') {
+    // Sidebar desktop default TERBUKA; hanya diciutkan bila pengguna sendiri menciutkannya (kunci v2).
+    var savedCollapsed = localStorage.getItem('ros_sidebar_collapsed_v2');
+    if (savedCollapsed === '1') {
       var sbEl = document.getElementById('appSidebar');
       if (sbEl) sbEl.classList.add('sidebar-collapsed');
     }
@@ -1269,7 +1279,9 @@ function applyAuthUIState() {
   document.getElementById('sidebarAdminDivider').classList.toggle('hidden', !roles.isAdmin);
 
   var navSiswaWali = document.getElementById('navDesktopSiswaWali');
-  if (navSiswaWali) navSiswaWali.classList.toggle('hidden', !roles.isWaliKelas);
+  if (navSiswaWali) navSiswaWali.classList.toggle('hidden', !roles.hasWaliKelas || !isLoggedIn);
+  var grpKelasSaya = document.getElementById('sidebarGroupKelasSaya');
+  if (grpKelasSaya) grpKelasSaya.classList.toggle('hidden', !roles.hasWaliKelas || !isLoggedIn);
 
   var grpOut = document.getElementById('sidebarGroupOutstanding');
   if (grpOut) grpOut.classList.toggle('hidden', !isLoggedIn);
@@ -1289,11 +1301,8 @@ function applyAuthUIState() {
   var navPc = document.getElementById('navDesktopPusatCetak');
   if (navPc) navPc.classList.toggle('hidden', roles.isGuruMapel);
 
-  var navBul = document.getElementById('navDesktopLaporanBulanan');
-  if (navBul) {
-    var showBul = Boolean(APP_STATE.settings && APP_STATE.settings.tampilkanMenuBulanan);
-    navBul.classList.toggle('hidden', !showBul || roles.isGuruMapel || !isLoggedIn);
-  }
+  var grpBulAuth = document.getElementById('sidebarGroupBulanan');
+  if (grpBulAuth) grpBulAuth.classList.toggle('hidden', roles.isGuruMapel || !isLoggedIn);
 
   var btnChPass = document.getElementById('btnSidebarChangePass');
   if (btnChPass) btnChPass.classList.toggle('hidden', !isLoggedIn);
@@ -1989,7 +1998,8 @@ function bootstrapAuthenticatedWorkspace() {
       }
     }
 
-    switchMainTab('dashboard');
+    // Halaman pertama setelah login: Dashboard Bulanan
+    switchMainTab('dashboard_bulanan');
   }).catch(function (err) {
     showToast('Gagal memuat workspace: ' + err, 'error');
   });
@@ -2043,22 +2053,22 @@ function updateHeaderAndFilterControls() {
 function switchMainTab(tabName) {
   var roles = getCurrentRoleFlags();
   if (tabName === 'rapor_outstanding') {
-    tabName = roles.isWaliKelas ? 'input' : 'rekap';
+    tabName = roles.canInputWali ? 'input' : 'rekap';
   }
   if (tabName === 'pengaturan' && !roles.isAdmin) {
     showToast('Menu Pengaturan hanya untuk Admin.', 'warning');
     return;
   }
-  if (tabName === 'siswa_wali' && !roles.isWaliKelas) {
-    showToast('Menu Siswa Kelas Saya khusus untuk Wali Kelas.', 'warning');
+  if (tabName === 'siswa_wali' && !roles.hasWaliKelas) {
+    showToast('Menu Siswa Kelas Saya khusus untuk Wali Kelas atau Pimpinan berkelas binaan.', 'warning');
     return;
   }
   if (roles.isGuruMapel && (tabName === 'input' || tabName === 'rekap' || tabName === 'cetak' || tabName === 'rapor_akademik' || tabName === 'rapor_qa' || tabName === 'pusat_cetak' || tabName === 'laporan_bulanan')) {
     showToast('Menu tersebut khusus Admin dan Wali Kelas.', 'warning');
-    tabName = 'dashboard';
+    tabName = 'dashboard_bulanan';
   }
-  if (tabName === 'input' && !roles.isWaliKelas) {
-    showToast('Admin hanya memantau data; pengisian nilai dilakukan oleh Wali Kelas.', 'warning');
+  if (tabName === 'input' && !roles.canInputWali) {
+    showToast('Pengisian nilai dilakukan oleh Wali Kelas atau Admin Pimpinan.', 'warning');
     tabName = 'rekap';
   }
 
@@ -2067,6 +2077,8 @@ function switchMainTab(tabName) {
   var isPusatCetakOrBulanan = (tabName === 'pusat_cetak' || tabName === 'laporan_bulanan');
 
   document.getElementById('viewDashboard').classList.toggle('hidden', tabName !== 'dashboard');
+  var vwDashBul = document.getElementById('viewDashboardBulanan');
+  if (vwDashBul) vwDashBul.classList.toggle('hidden', tabName !== 'dashboard_bulanan');
   var vwSiswaWali = document.getElementById('viewSiswaWali');
   if (vwSiswaWali) vwSiswaWali.classList.toggle('hidden', tabName !== 'siswa_wali');
   var vwSas = document.getElementById('viewSas');
@@ -2084,7 +2096,7 @@ function switchMainTab(tabName) {
     var bIn = document.getElementById('btnOutSubInput');
     var bRk = document.getElementById('btnOutSubRekap');
     var bCt = document.getElementById('btnOutSubCetak');
-    if (bIn) bIn.classList.toggle('hidden', !roles.isWaliKelas);
+    if (bIn) bIn.classList.toggle('hidden', !roles.canInputWali);
     [
       { el: bIn, key: 'input' },
       { el: bRk, key: 'rekap' },
@@ -2123,7 +2135,7 @@ function switchMainTab(tabName) {
   for (var m = 0; m < mobBtns.length; m++) {
     var mb = mobBtns[m];
     var mk = mb.getAttribute('data-mobnav');
-    var mAct = (mk === tabName) || (mk === 'pusat_cetak' && isPusatCetakOrBulanan) || (mk === 'rapor_akademik' && (tabName === 'rapor_qa' || isOutstandingTab));
+    var mAct = (mk === tabName) || (mk === 'pusat_cetak' && tabName === 'pusat_cetak') || (mk === 'dashboard_bulanan' && tabName === 'laporan_bulanan');
     mb.classList.toggle('text-robbaniBlue', mAct);
     mb.classList.toggle('bg-sky-50', mAct);
     mb.classList.toggle('font-extrabold', mAct);
@@ -2134,6 +2146,7 @@ function switchMainTab(tabName) {
   }
 
   if (tabName === 'dashboard') initDashboardView();
+  else if (tabName === 'dashboard_bulanan' && typeof initDashboardBulananView === 'function') initDashboardBulananView(false);
   else if (tabName === 'siswa_wali' && typeof initWaliSiswaView === 'function') initWaliSiswaView();
   else if (tabName === 'sas_analisis' && typeof initSasView === 'function') initSasView();
   else if (tabName === 'rapor_akademik' && typeof initRaporAkademikView === 'function') initRaporAkademikView();
@@ -2153,6 +2166,8 @@ function forceRefreshWorkspace() {
   } else if (APP_STATE.activeTab === 'dashboard') {
     _dashInitialized = false;
     initDashboardView();
+  } else if (APP_STATE.activeTab === 'dashboard_bulanan' && typeof initDashboardBulananView === 'function') {
+    initDashboardBulananView(true);
   } else if (APP_STATE.activeTab === 'sas_analisis' && typeof loadSasWorkspace === 'function') {
     loadSasWorkspace(true);
   } else if (APP_STATE.activeTab === 'rapor_akademik' && typeof loadRaporAkademikWorkspace === 'function') {

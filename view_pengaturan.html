@@ -39,7 +39,10 @@
   <!-- 4.1 PENGATURAN RAPOR & SEKOLAH -->
   <div id="setPanelRapor" class="card-surface p-5">
     <form onsubmit="event.preventDefault(); submitSettingsRapor();" class="space-y-4">
-      <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-100 pb-2">Identitas Sekolah, Tanggal Rapor &amp; Periode Aktif</h3>
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Identitas Sekolah, Tanggal Rapor &amp; Periode Aktif</h3>
+        <p class="text-[11px] text-slate-500 border-b border-slate-100 pb-2 mt-0.5">Pengaturan identitas, ukuran kertas, tanggal, logo kop atas, kop bawah, dan watermark di bawah ini berlaku seragam untuk seluruh jenis rapor.</p>
+      </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         <div>
@@ -82,15 +85,11 @@
           </select>
         </div>
         <div>
-          <label for="setUkuranKertas" class="block font-bold text-slate-600 mb-1">Ukuran Kertas Cetak</label>
+          <label for="setUkuranKertas" class="block font-bold text-slate-600 mb-1">Ukuran Kertas Cetak (Berlaku Semua Rapor)</label>
           <select id="setUkuranKertas" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
             <option value="F4">F4 (215 x 330 mm)</option>
             <option value="A4">A4 (210 x 297 mm)</option>
           </select>
-        </div>
-        <div>
-          <label for="setJudulRapor" class="block font-bold text-slate-600 mb-1">Judul Lembar Rapor</label>
-          <input type="text" id="setJudulRapor" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
         </div>
         <div>
           <label for="setLogoHeaderUrl" class="block font-bold text-slate-600 mb-1">Link Logo Header (Sebelum Judul)</label>

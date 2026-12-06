@@ -132,3 +132,29 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Berkas diperbarui:** `Kode.gs`, `css.html`, `index.html`, `js_core.html`, `js_master.html`, `js_rapor.html`, `public/index.html`, `view_input.html`, `view_pengaturan.html`, `view_rekap.html`, `revisi.md`.
 - **Verifikasi penuh `verify.js`:** **20/20 pemeriksaan lolos** (`css.html` `56 KB < 300 KB`).
 - **Auto-release Google Apps Script** ke versi **`@4`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+---
+
+## RENCANA REVISI BESAR TERPADU (TAHAP 1–6 — 17 POIN + MULTI-PERAN PIMPINAN)
+- **Keputusan Desain Final:**
+  1. **Multi-Peran Pimpinan (Kepala Sekolah / Waka Kurikulum):** Tidak ada peran Admin Sistem terpisah; semua Admin memiliki hak setara penuh, serta opsional dapat merangkap Wali Kelas (termasuk akses *Siswa Kelas Saya*) dan/atau Guru Mapel ampuan.
+  2. **Alur & 2 Dashboard:** Sidebar desktop default terbuka; urutan menu dimulai dari `Dashboard Bulanan` (halaman awal setelah login), `Dashboard Rapor`, `Laporan Bulanan`, lalu kelompok `Rapor & Penilaian`, `Siswa Kelas Saya`, dan `Pengaturan & Master`.
+  3. **Tab Seragam & UX Input:** Tiga tab seragam (`① Input`, `② Pratinjau`, `③ Print`), pengelompokan tombol SAS, tambah/hapus kolom Sumatif Lingkup Materi oleh guru pengampu mapel/Admin, serta tombol geser tabel kiri/kanan `◀ ▶`.
+  4. **Pengaturan Bebas Kode & Kertas F4:** Hapus kolom *Judul Lembar Rapor* agar seluruh pengaturan berlaku global ke semua jenis rapor; penataan sub-tab Pengaturan mengikuti menu utama; dukungan penuh pratinjau & cetak F4 (`215 × 327.5 mm` pratinjau, `215 × 330 mm` cetak/PDF).
+  5. **Data Dummy Kelas 1:** Generator dummy 20 siswa Kelas 1 + 10 guru mapel + nilai lengkap berawalan ID `DMY-` beserta tombol **Hapus Data Dummy**.
+- **Status Tahapan:**
+  - **Tahap 1** *(Navigasi, 2 Dashboard, Multi-Peran Pimpinan, Hapus Judul Rapor & Cetak Pusat Cetak)*: **SELESAI** (`@5`, `2026-12-06`)
+  - **Tahap 2** *(Tab Seragam 3 Langkah, Kelompokkan Tombol SAS, +/- Kolom LM, Tombol Geser ◀ ▶)*: **TERENCANA**
+  - **Tahap 3** *(Modul Laporan Bulanan Terintegrasi Rapor & Dashboard Bulanan Lengkap)*: **TERENCANA**
+  - **Tahap 4** *(Dashboard Rapor Analitis Mutu Pendidikan + Heatmap & Early Warning)*: **TERENCANA**
+  - **Tahap 5** *(Pengaturan Mengikuti Menu Utama & Parameter Bebas Kode/DB)*: **TERENCANA**
+  - **Tahap 6** *(Data Dummy Kelas 1 + Tombol Hapus Data Dummy & Verifikasi Logo/F4)*: **TERENCANA**
+
+### Rilis Tahap 1: Navigasi, 2 Dashboard, Multi-Peran Pimpinan, Hapus Judul Rapor & Cetak Pusat Cetak — Auto-Release GAS `@5` (`2026-12-06`)
+- **Navigasi & Sidebar Terbuka Default (`index.html`, `js_core.html`):** Menata ulang urutan sidebar dengan `Dashboard Bulanan` di posisi pertama (otomatis dibuka saat login), diikuti `Dashboard Rapor`, kelompok `Laporan Bulanan`, `Rapor & Penilaian`, `Kelas Saya`, dan `Administrasi`. Sidebar desktop terbuka secara default (`ros_sidebar_collapsed_v2`).
+- **2 Dashboard & Pengalih Sudut Pandang Pimpinan (`view_dashboard_bulanan.html`, `view_dashboard.html`, `js_dashboard.html`):** Menambahkan tampilan `Dashboard Laporan Bulanan` lengkap dengan filter Periode/Kelas/Bulan, 4 KPI bulanan, tabel perbandingan antarkelas, aksi cepat, serta sakelar sudut pandang `Seluruh Sekolah` / `Tugas Saya` bagi Admin yang merangkap tugas.
+- **Dukungan Multi-Peran Pimpinan (`auth.gs`, `rapor.gs`, `modals.html`, `js_master.html`, `js_core.html`):** Semua akun `Admin (Kepsek / Wakakur)` memiliki hak setara penuh dan opsional dapat ditautkan ke Kelas Binaan (Wali Kelas) dan/atau Mapel Ampu (`hasWaliKelas`, `hasGuruMapel`, `canInputWali`) tanpa mengunci ruang lingkup Admin di endpoint backend.
+- **Hapus Judul Lembar Rapor (`view_pengaturan.html`, `js_master.html`, `js_rapor.html`, `rapor.gs`):** Menghapus input `Judul Lembar Rapor` di Pengaturan sehingga pengaturan kop, logo, watermark, tanggal, dan kertas berlaku menyeluruh, sementara Rapor Outstanding memakai judul baku `OUTSTANDING STUDENT PROFILE`.
+- **Cetak & Unduh Massal di Pusat Cetak (`dashboard_terpadu.gs`, `view_pusat_cetak.html`, `js_pusat_cetak.html`):** Menambahkan `buildPaketRaporDocumentServer`, `getPaketRaporPrintHtmlServer`, `generatePaketRaporKelasPDFServer`, tombol **Cetak** & **PDF** per siswa, serta **Cetak Semua** dan **Unduh Semua PDF** per kelas melalui hidden print iframe.
+- **Verifikasi penuh `verify.js`:** **21/21 pemeriksaan lolos** (`css.html` `57 KB < 300 KB`).
+- **Auto-release Google Apps Script** ke versi **`@5`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.

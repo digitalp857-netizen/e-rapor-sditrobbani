@@ -233,8 +233,8 @@ function saveRaporNilaiBatch(payload) {
     if (!payload) return { status: 'error', message: 'Data simpan kosong.' };
     var auth = requireAuthSession(payload.sessionToken);
     if (!auth.ok) return { status: 'error', message: auth.message };
-    if (!auth.user.isWaliKelas) {
-      return { status: 'error', message: 'Akses ditolak: hanya Wali Kelas yang dapat mengisi atau mengubah nilai dan catatan Rapor Outstanding.' };
+    if (!auth.user.isWaliKelas && !auth.user.isAdmin) {
+      return { status: 'error', message: 'Akses ditolak: hanya Wali Kelas atau Admin Pimpinan yang dapat mengisi atau mengubah nilai dan catatan Rapor Outstanding.' };
     }
 
     var tahun = sanitizeInputText(payload.tahunAjaran, 20);
@@ -385,7 +385,7 @@ function formatSigneeNameHtml(name, refMaxLen) {
 }
 
 function buildSingleRaporPageHtml(studentData, programs, set, logoDataUri, watermarkDataUri, kopBawahDataUri, hasPageBreak) {
-  var judul = escapeHtmlServer(set.judulRapor || 'OUTSTANDING STUDENT PROFILE');
+  var judul = 'OUTSTANDING STUDENT PROFILE';
   var namaSiswa = escapeHtmlServer(formatNamaTitleCase(studentData.namaSiswa || '-'));
   var nis = escapeHtmlServer(studentData.nis || '-');
   var nisn = escapeHtmlServer(studentData.nisn || '-');

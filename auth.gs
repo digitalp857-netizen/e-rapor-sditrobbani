@@ -187,6 +187,9 @@ function loginUser(idPengguna, password) {
         };
         CacheService.getScriptCache().put(SESSION_CACHE_PREFIX + sessionToken, JSON.stringify(sessionPayload), 21600);
 
+        var hasWaliKelas = Boolean(idKelas) && (pLow === 'wali kelas' || pLow === 'admin');
+        var hasGuruMapel = ((penugasanMapel && penugasanMapel.length > 0) || (mapelAmpu && mapelAmpu.length > 0)) && (pLow === 'guru mapel' || pLow === 'wali kelas' || pLow === 'admin');
+
         return {
           status: 'success',
           message: 'Selamat datang, ' + sessionPayload.nama + '!',
@@ -198,6 +201,8 @@ function loginUser(idPengguna, password) {
             isAdmin: pLow === 'admin',
             isWaliKelas: pLow === 'wali kelas',
             isGuruMapel: pLow === 'guru mapel',
+            hasWaliKelas: hasWaliKelas,
+            hasGuruMapel: hasGuruMapel,
             idKelas: idKelas,
             namaKelas: kInfo ? kInfo.namaKelas : '',
             fase: kInfo ? kInfo.fase : '',
@@ -272,6 +277,8 @@ function requireAuthSession(sessionToken, requiredRole) {
 
       // Perpanjang TTL sesi aktif
       CacheService.getScriptCache().put(SESSION_CACHE_PREFIX + token, rawSess, 21600);
+      var hasWaliKelasSess = Boolean(idKelas) && (pLow === 'wali kelas' || pLow === 'admin');
+      var hasGuruMapelSess = ((penugasanMapel && penugasanMapel.length > 0) || (mapelAmpu && mapelAmpu.length > 0)) && (pLow === 'guru mapel' || pLow === 'wali kelas' || pLow === 'admin');
       return {
         ok: true,
         user: {
@@ -281,6 +288,8 @@ function requireAuthSession(sessionToken, requiredRole) {
           isAdmin: pLow === 'admin',
           isWaliKelas: pLow === 'wali kelas',
           isGuruMapel: pLow === 'guru mapel',
+          hasWaliKelas: hasWaliKelasSess,
+          hasGuruMapel: hasGuruMapelSess,
           idKelas: idKelas,
           tahunAjaran: String(r[COL_PENGGUNA.TAHUN_AJARAN] || '').trim(),
           mapelAmpu: mapelAmpu,
@@ -337,9 +346,6 @@ function parsePenugasanMapelSafe(rawPenugasan, fallbackMapelArr, fallbackKelasAr
 }
 
 function normalizePenugasanPayloadServer(rawPenugasan, fallbackMapelArr, fallbackKelasArr, defaultWaliKelasId, peran) {
-  if (peran === 'Admin') {
-    return { penugasanList: [], penugasanJson: '', mapelAmpuArr: [], mapelJson: '', kelasAmpuArr: [], kelasJson: '' };
-  }
   var parsed = parsePenugasanMapelSafe(rawPenugasan, fallbackMapelArr, fallbackKelasArr);
   var byMapel = {};
   var order = [];
@@ -352,7 +358,7 @@ function normalizePenugasanPayloadServer(rawPenugasan, fallbackMapelArr, fallbac
       order.push(low);
     }
     var kList = Array.isArray(item.kelasIds) ? item.kelasIds : [];
-    if (peran === 'Wali Kelas' && kList.length === 0 && defaultWaliKelasId) {
+    if ((peran === 'Wali Kelas' || peran === 'Admin') && kList.length === 0 && defaultWaliKelasId) {
       kList = [defaultWaliKelasId];
     }
     for (var k = 0; k < kList.length; k++) {
@@ -450,7 +456,7 @@ function savePenggunaItem(payload) {
     var defTahun = (typeof getRaporSettings === 'function') ? (getRaporSettings().tahunAjaran || '') : '';
     var tahunAjaran = peran === 'Admin' ? '' : (sanitizeInputText(payload.tahunAjaran, 20) || defTahun);
 
-    var idKelas = (peran === 'Wali Kelas') ? sanitizeInputText(payload.idKelas, 40) : '';
+    var idKelas = (peran === 'Wali Kelas' || peran === 'Admin') ? sanitizeInputText(payload.idKelas, 40) : '';
     var normAsg = normalizePenugasanPayloadServer(
       payload.penugasanMapel,
       parseJsonArraySafe(payload.mapelAmpu),

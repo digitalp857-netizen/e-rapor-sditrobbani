@@ -983,7 +983,7 @@ function formatSigneeNameHtml(name, refMaxLen) {
 }
 
 function buildPreviewSheetHtml(stu, programs, set) {
-  var judul = escapeHtmlClient(set.judulRapor || 'OUTSTANDING STUDENT PROFILE');
+  var judul = 'OUTSTANDING STUDENT PROFILE';
   var namaSiswa = escapeHtmlClient(formatNamaTitleCase(stu.namaSiswa || '-'));
   var nis = escapeHtmlClient(stu.nis || '-');
   var nisn = escapeHtmlClient(stu.nisn || '-');
