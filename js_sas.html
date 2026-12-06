@@ -1398,6 +1398,20 @@ function renderDaftarNilaiTable() {
     lmItems.length + ' Lingkup Materi | Bobot ' + lmCfg.bobotLm + '% LM + ' + lmCfg.bobotSas + '% SAS | Pembulatan Bilangan Bulat';
   document.getElementById('dnKpiBobotSub').textContent = 'Bobot LM ' + lmCfg.bobotLm + '% : SAS ' + lmCfg.bobotSas + '%';
 
+  var hintEl = document.getElementById('dnLmHintText');
+  var addBarBtn = document.getElementById('btnDnInlineAddLm');
+  if (hintEl) {
+    if (canEdit) {
+      hintEl.innerHTML = 'Gunakan tombol <strong>+ Tambah LM</strong> / <strong>&times;</strong> di kolom untuk menambah atau menghapus Sumatif Lingkup Materi:';
+    } else {
+      var gNama = (cfg && cfg.namaGuru) ? String(cfg.namaGuru).trim() : '';
+      hintEl.innerHTML = '<span class="text-amber-800">Mode Pantau (Mapel Guru Lain' + (gNama ? (' &mdash; ' + escapeHtmlClient(gNama)) : '') + ').</span> Tambah/hapus kolom LM &amp; edit nilai hanya aktif pada mapel yang Anda ajar sendiri atau akun Admin.';
+    }
+  }
+  if (addBarBtn) {
+    addBarBtn.classList.toggle('hidden', !(canEdit && lmItems.length < 8));
+  }
+
   var thead = document.getElementById('dnThead');
   var addLmBtnHtml = canEdit && lmItems.length < 8
     ? ' <button type="button" onclick="addInlineLmColumn()" title="Tambah kolom Lingkup Materi" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer">+ LM</button>'

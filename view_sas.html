@@ -311,8 +311,14 @@
 
     <!-- Tabel Daftar Nilai Untuk Rapor -->
     <div class="card-surface overflow-hidden">
-      <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
-        <span class="font-bold text-slate-600">Gunakan <strong>+ LM</strong> / <strong>&times;</strong> di kolom untuk menambah atau menghapus Sumatif Lingkup Materi:</span>
+      <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+          <span id="dnLmHintText" class="font-bold text-slate-600">Gunakan tombol <strong>+ Tambah LM</strong> / <strong>&times;</strong> di kolom untuk menambah atau menghapus Sumatif Lingkup Materi:</span>
+          <button type="button" id="btnDnInlineAddLm" onclick="addInlineLmColumn()"
+            class="hidden whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">
+            + Tambah LM
+          </button>
+        </div>
         <div class="inline-flex items-center gap-1 shrink-0">
           <button type="button" data-hscroll-left="dnTableScrollWrap" onclick="scrollTableWrapBy('dnTableScrollWrap', -320)"
             class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">&larr; Kiri</button>

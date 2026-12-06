@@ -222,3 +222,11 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **`css.html`:** Tailwind CSS terkompilasi ulang (`58 KB < 300 KB`).
 - **Verifikasi penuh `verify.js`:** **30/30 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@12`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### UX `@13`: Sinkronisasi Tombol `+ Tambah LM` & Keterangan *Mode Pantau* (`2026-12-06`)
+- **`view_sas.html` & `js_sas.html`:**
+  - Menambahkan tombol langsung `#btnDnInlineAddLm` (**`+ Tambah LM`**) tepat di sebelah petunjuk tabel Daftar Nilai saat `canEdit === true` (di samping tombol `+ LM` & `×` di header kolom).
+  - Mengubah teks petunjuk `#dnLmHintText` secara dinamis menjadi pemberitahuan **`Mode Pantau (Mapel Guru Lain — [Nama Guru])`** ketika pengguna tidak memiliki hak edit pada mapel tersebut, sehingga tidak membingungkan.
+- **`css.html`:** Tailwind CSS terkompilasi ulang (`58 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **30/30 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@13`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
