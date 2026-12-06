@@ -5,23 +5,32 @@
  * ============================================================================
  */
 
-function buildDefaultSasStructure() {
+function buildDefaultSasStructure(settings) {
+  var defSoal = (settings && settings.aturanNilai && Number(settings.aturanNilai.defaultJumlahSoalSas) > 0)
+    ? Math.max(1, Math.min(120, Number(settings.aturanNilai.defaultJumlahSoalSas)))
+    : 20;
   return {
     sections: [
-      { kode: 'SOAL', nama: 'Nomor Soal', jumlah: 20, bobot: 1 }
+      { kode: 'SOAL', nama: 'Nomor Soal', jumlah: defSoal, bobot: 1 }
     ],
     itemWeights: []
   };
 }
 
-function buildDefaultLmConfig() {
+function buildDefaultLmConfig(settings) {
+  var an = (settings && settings.aturanNilai) ? settings.aturanNilai : {};
+  var defLmCount = Number(an.defaultJumlahLm) > 0 ? Math.max(1, Math.min(10, Number(an.defaultJumlahLm))) : 2;
+  var defBobotLm = (an.defaultBobotLm !== undefined && !isNaN(Number(an.defaultBobotLm)))
+    ? Math.max(0, Math.min(100, Number(an.defaultBobotLm)))
+    : 50;
+  var items = [];
+  for (var i = 1; i <= defLmCount; i++) {
+    items.push({ kode: 'LM ' + i, materi: 'memahami materi lingkup ' + i });
+  }
   return {
-    bobotLm: 50,
-    bobotSas: 50,
-    items: [
-      { kode: 'LM 1', materi: 'memahami materi lingkup 1' },
-      { kode: 'LM 2', materi: 'memahami materi lingkup 2' }
-    ]
+    bobotLm: defBobotLm,
+    bobotSas: 100 - defBobotLm,
+    items: items
   };
 }
 
@@ -201,7 +210,7 @@ function doesPenugasanMatchInternal(user, idKelas, mapelObj) {
 
 function resolveSasAccess(user, idKelas, mapelObj) {
   if (!user) return { allowed: false, canEdit: false, canEditWeights: false, message: 'Sesi tidak valid.' };
-  if (user.isAdmin) return { allowed: true, canEdit: false, canEditWeights: true };
+  if (user.isAdmin) return { allowed: true, canEdit: true, canEditWeights: true };
   if (user.isWaliKelas) {
     var hasCustomAsg = (Array.isArray(user.penugasanMapel) && user.penugasanMapel.length > 0) ||
       (Array.isArray(user.mapelAmpu) && user.mapelAmpu.length > 0);
@@ -308,7 +317,8 @@ function findSasConfigRowInternal(ss, tahun, sem, idKelas, idMapel) {
 }
 
 function buildConfigObjectFromRow(row, mapelObj, fallbackGuruName) {
-  var defAt = (typeof getRaporSettings === 'function') ? (getRaporSettings().aturanNilai || {}) : {};
+  var settings = (typeof getRaporSettings === 'function') ? getRaporSettings() : {};
+  var defAt = settings.aturanNilai || {};
   var fallbackKkm = (mapelObj && mapelObj.kkmDefault) ? mapelObj.kkmDefault : (Number(defAt.defaultKkm) || 80);
   if (!row) {
     return {
@@ -316,8 +326,8 @@ function buildConfigObjectFromRow(row, mapelObj, fallbackGuruName) {
       tanggalUjian: '',
       kkm: fallbackKkm,
       namaGuru: fallbackGuruName || '',
-      strukturSoal: buildDefaultSasStructure(),
-      lingkupMateri: buildDefaultLmConfig(),
+      strukturSoal: buildDefaultSasStructure(settings),
+      lingkupMateri: buildDefaultLmConfig(settings),
       isCustomSaved: false
     };
   }

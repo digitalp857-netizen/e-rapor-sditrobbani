@@ -23,16 +23,34 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
-        <button type="button" id="btnSasTabAnalisis" onclick="switchSasSubTab('analisis')"
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+        <button type="button" id="btnSasTabInput" onclick="switchSasSubTab('input')"
           class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
-          1. Analisis Butir Soal SAS
+          &#9312; Input <span id="sasTabInputProg" class="ml-1 px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-extrabold">0/0</span>
         </button>
-        <button type="button" id="btnSasTabNilai" onclick="switchSasSubTab('nilai')"
+        <button type="button" id="btnSasTabPreview" onclick="switchSasSubTab('preview')"
           class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-          2. Daftar Nilai Rapor
+          &#9313; Pratinjau
+        </button>
+        <button type="button" id="btnSasTabPrint" onclick="switchSasSubTab('print')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+          &#9314; Print
         </button>
       </div>
+    </div>
+
+    <div id="sasInputSubModeBar" class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+      <div class="inline-flex items-center gap-1 bg-sky-50 border border-sky-200 p-1 rounded-xl text-xs">
+        <button type="button" id="btnSasSubAnalisis" onclick="switchSasInputSubMode('analisis')"
+          class="px-3 py-1 rounded-lg font-extrabold bg-white text-robbaniNavy shadow-xs cursor-pointer">
+          Skor Butir Soal SAS
+        </button>
+        <button type="button" id="btnSasSubNilai" onclick="switchSasInputSubMode('nilai')"
+          class="px-3 py-1 rounded-lg font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+          Daftar Nilai &amp; Sumatif LM
+        </button>
+      </div>
+      <span class="text-[11px] text-slate-500">Cetak, PDF &amp; Excel tersedia di tab <strong>&#9314; Print</strong>.</span>
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
@@ -99,34 +117,42 @@
         <div class="text-[11px] text-slate-500">Tips: Panah <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">&larr;</kbd> <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">&rarr;</kbd> atau <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">Tab</kbd> pindah soal, Panah <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">&uarr;</kbd> <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">&darr;</kbd> atur skor, <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">Enter</kbd> turun ke siswa berikutnya.</div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="btnSasToggleWeights" onclick="toggleSasInlineWeightMode()"
-          class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold cursor-pointer">
-          Atur Bobot Soal
-        </button>
-        <button type="button" id="btnSasOpenConfig" onclick="openSasConfigModal()"
-          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
-          Atur Jumlah Soal &amp; KKM
-        </button>
-        <button type="button" id="btnSasCopyConfig" onclick="openSasCopyConfigModal()"
-          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
-          Salin dari Kelas Lain
-        </button>
-        <button type="button" id="btnSasPasteExcel" onclick="openSasPasteModal()"
-          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
-          Tempel Skor Excel
-        </button>
-        <button type="button" onclick="exportSasAnalisisExcel()"
-          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
-          Unduh Excel
-        </button>
-        <button type="button" onclick="printSasAnalisisBrowser()"
-          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy text-xs font-bold cursor-pointer">
-          Cetak
-        </button>
-        <button type="button" id="btnDownloadSasPdf" onclick="exportSasAnalisisPdf()"
-          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-bold cursor-pointer">
-          Unduh PDF
-        </button>
+        <div class="toolbar-dropdown-wrap relative">
+          <button type="button" onclick="toggleToolbarDropdown('sasCfgDropdownMenu', event)"
+            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+            <span>&#9881; Pengaturan Soal</span>
+            <span class="text-[10px]">&#9662;</span>
+          </button>
+          <div id="sasCfgDropdownMenu" class="toolbar-dropdown-menu hidden absolute top-full right-0 mt-1.5 w-56 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-30 space-y-1 text-xs">
+            <button type="button" id="btnSasToggleWeights" onclick="closeAllToolbarDropdowns(''); toggleSasInlineWeightMode()"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-amber-50 text-amber-900 font-bold cursor-pointer">
+              Atur Bobot Soal
+            </button>
+            <button type="button" id="btnSasOpenConfig" onclick="closeAllToolbarDropdowns(''); openSasConfigModal()"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-slate-800 font-bold cursor-pointer">
+              Atur Jumlah Soal &amp; KKM
+            </button>
+            <button type="button" id="btnSasCopyConfig" onclick="closeAllToolbarDropdowns(''); openSasCopyConfigModal()"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-slate-800 font-bold cursor-pointer">
+              Salin dari Kelas Lain
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-dropdown-wrap relative">
+          <button type="button" onclick="toggleToolbarDropdown('sasImporDropdownMenu', event)"
+            class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+            <span>Impor</span>
+            <span class="text-[10px]">&#9662;</span>
+          </button>
+          <div id="sasImporDropdownMenu" class="toolbar-dropdown-menu hidden absolute top-full right-0 mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-30 space-y-1 text-xs">
+            <button type="button" id="btnSasPasteExcel" onclick="closeAllToolbarDropdowns(''); openSasPasteModal()"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-emerald-50 text-emerald-800 font-bold cursor-pointer">
+              Tempel Skor dari Excel
+            </button>
+          </div>
+        </div>
+
         <button type="button" id="btnSaveSasScores" onclick="saveSasScoresAction()"
           class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shadow-xs cursor-pointer">
           Simpan Skor SAS
@@ -190,7 +216,16 @@
 
     <!-- Matriks Analisis Butir Soal -->
     <div class="card-surface overflow-hidden">
-      <div class="overflow-x-auto max-h-[68vh]">
+      <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+        <span class="font-bold text-slate-600">Geser tabel ke kanan/kiri untuk melihat seluruh nomor soal &amp; Keterangan TK:</span>
+        <div class="inline-flex items-center gap-1 shrink-0">
+          <button type="button" data-hscroll-left="sasMatrixScrollWrap" onclick="scrollTableWrapBy('sasMatrixScrollWrap', -320)"
+            class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">&larr; Kiri</button>
+          <button type="button" data-hscroll-right="sasMatrixScrollWrap" onclick="scrollTableWrapBy('sasMatrixScrollWrap', 320)"
+            class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">Kanan &rarr;</button>
+        </div>
+      </div>
+      <div id="sasMatrixScrollWrap" class="overflow-x-auto max-h-[68vh]">
         <table id="sasMatrixTable" class="w-full border-collapse text-xs">
           <thead id="sasMatrixThead" class="bg-slate-100 text-slate-800 sticky top-0 z-20"></thead>
           <tbody id="sasMatrixTbody" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -245,30 +280,28 @@
         <div class="text-[11px] text-slate-500">Siswa Remedial (NA SAS &lt; KKM) ditandai kuning agar dapat diisi nilai SAS setelah remedial secara manual.</div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="btnDnOpenLmConfig" onclick="openSasLmConfigModal()"
-          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
-          Atur Lingkup Materi &amp; Bobot
-        </button>
-        <button type="button" id="btnDnRemedialBulk" onclick="openSasRemedialBulkModal()"
-          class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer">
-          Isi Remedial Masal
-        </button>
-        <button type="button" id="btnDnAutoDesc" onclick="generateAutoDeskripsiAll()"
-          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
-          Buat Deskripsi Otomatis
-        </button>
-        <button type="button" onclick="exportDaftarNilaiExcel()"
-          class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
-          Unduh Excel
-        </button>
-        <button type="button" onclick="printDaftarNilaiBrowser()"
-          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy text-xs font-bold cursor-pointer">
-          Cetak
-        </button>
-        <button type="button" id="btnDownloadDnPdf" onclick="exportDaftarNilaiPdf()"
-          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-bold cursor-pointer">
-          Unduh PDF
-        </button>
+        <div class="toolbar-dropdown-wrap relative">
+          <button type="button" onclick="toggleToolbarDropdown('dnCfgDropdownMenu', event)"
+            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+            <span>&#9881; Pengaturan &amp; Alat</span>
+            <span class="text-[10px]">&#9662;</span>
+          </button>
+          <div id="dnCfgDropdownMenu" class="toolbar-dropdown-menu hidden absolute top-full right-0 mt-1.5 w-60 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-30 space-y-1 text-xs">
+            <button type="button" id="btnDnOpenLmConfig" onclick="closeAllToolbarDropdowns(''); openSasLmConfigModal()"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-slate-800 font-bold cursor-pointer">
+              Atur Materi LM &amp; Bobot Nilai
+            </button>
+            <button type="button" id="btnDnRemedialBulk" onclick="closeAllToolbarDropdowns(''); openSasRemedialBulkModal()"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-amber-50 text-amber-900 font-bold cursor-pointer">
+              Isi Remedial Masal
+            </button>
+            <button type="button" id="btnDnAutoDesc" onclick="closeAllToolbarDropdowns(''); generateAutoDeskripsiAll()"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-emerald-50 text-emerald-800 font-bold cursor-pointer">
+              Buat Deskripsi Otomatis
+            </button>
+          </div>
+        </div>
+
         <button type="button" id="btnSaveNilaiAkad" onclick="saveNilaiAkademikAction()"
           class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shadow-xs cursor-pointer">
           Simpan Nilai Rapor
@@ -278,11 +311,92 @@
 
     <!-- Tabel Daftar Nilai Untuk Rapor -->
     <div class="card-surface overflow-hidden">
-      <div class="overflow-x-auto max-h-[68vh]">
+      <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+        <span class="font-bold text-slate-600">Gunakan <strong>+ LM</strong> / <strong>&times;</strong> di kolom untuk menambah atau menghapus Sumatif Lingkup Materi:</span>
+        <div class="inline-flex items-center gap-1 shrink-0">
+          <button type="button" data-hscroll-left="dnTableScrollWrap" onclick="scrollTableWrapBy('dnTableScrollWrap', -320)"
+            class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">&larr; Kiri</button>
+          <button type="button" data-hscroll-right="dnTableScrollWrap" onclick="scrollTableWrapBy('dnTableScrollWrap', 320)"
+            class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">Kanan &rarr;</button>
+        </div>
+      </div>
+      <div id="dnTableScrollWrap" class="overflow-x-auto max-h-[68vh]">
         <table id="sasDaftarNilaiTable" class="w-full border-collapse text-xs">
           <thead id="dnThead" class="bg-slate-100 text-slate-800 sticky top-0 z-20"></thead>
           <tbody id="dnTbody" class="divide-y divide-slate-100 bg-white"></tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 2: PRATINJAU ANALISIS SAS & DAFTAR NILAI                           -->
+  <!-- ====================================================================== -->
+  <div id="sasPanelPreview" class="hidden space-y-4">
+    <div class="card-surface p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="btnSasPrevAnalisis" onclick="renderSasPreviewPanel('analisis')"
+          class="px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer">
+          Pratinjau Analisis SAS
+        </button>
+        <button type="button" id="btnSasPrevNilai" onclick="renderSasPreviewPanel('nilai')"
+          class="px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer">
+          Pratinjau Daftar Nilai Rapor
+        </button>
+      </div>
+      <button type="button" onclick="switchSasSubTab('print')"
+        class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue font-extrabold cursor-pointer">
+        Lanjut ke &#9314; Print &rarr;
+      </button>
+    </div>
+    <div id="sasPreviewContent" class="card-surface p-4 overflow-x-auto bg-white"></div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 3: CETAK & UNDUH PDF / EXCEL (ANALISIS SAS & DAFTAR NILAI)         -->
+  <!-- ====================================================================== -->
+  <div id="sasPanelPrint" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="card-surface p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">1. Lembar Analisis Butir Soal SAS</h3>
+        <span class="px-2 py-0.5 rounded-full bg-sky-50 text-robbaniBlue text-[10px] font-bold">F4 Landscape</span>
+      </div>
+      <p class="text-slate-500">Cetak langsung lewat browser atau unduh dokumen resmi berkop SDIT Robbani beserta Tingkat Kesukaran per soal.</p>
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button type="button" onclick="printSasAnalisisBrowser()"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold cursor-pointer">
+          Cetak Browser
+        </button>
+        <button type="button" id="btnDownloadSasPdf" onclick="exportSasAnalisisPdf()"
+          class="px-3.5 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
+          Unduh PDF
+        </button>
+        <button type="button" onclick="exportSasAnalisisExcel()"
+          class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold cursor-pointer">
+          Unduh Excel (.xlsx)
+        </button>
+      </div>
+    </div>
+
+    <div class="card-surface p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">2. Daftar Nilai &amp; Deskripsi Rapor Mapel</h3>
+        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold">F4 Landscape</span>
+      </div>
+      <p class="text-slate-500">Unduh rekap Sumatif LM, nilai SAS, Nilai Rapor Bulat, dan Deskripsi capaian kompetensi per mata pelajaran.</p>
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button type="button" onclick="printDaftarNilaiBrowser()"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold cursor-pointer">
+          Cetak Browser
+        </button>
+        <button type="button" id="btnDownloadDnPdf" onclick="exportDaftarNilaiPdf()"
+          class="px-3.5 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
+          Unduh PDF
+        </button>
+        <button type="button" onclick="exportDaftarNilaiExcel()"
+          class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold cursor-pointer">
+          Unduh Excel (.xlsx)
+        </button>
       </div>
     </div>
   </div>

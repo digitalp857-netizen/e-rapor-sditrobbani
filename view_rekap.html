@@ -50,12 +50,8 @@
           class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">
           Filter
         </button>
-        <button type="button" onclick="exportRekapOutstandingExcel()"
-          class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
-          Unduh Excel
-        </button>
       </div>
-      <div id="rekapHintText" class="text-[11px] text-slate-500 font-medium">Klik tombol Catatan di sebelah kanan untuk melihat atau mengubah catatan proses siswa.</div>
+      <div id="rekapHintText" class="text-[11px] text-slate-500 font-medium">Klik Catatan untuk edit, atau pindah ke tab <strong>&#9314; Print</strong> untuk unduh PDF &amp; Excel.</div>
     </div>
 
     <div id="rekapFilterStrip" data-contextual-strip="1" class="hidden px-4 py-2 bg-sky-50/90 border-b border-sky-200/70 flex flex-wrap items-center justify-between gap-2 text-xs text-robbaniNavy">
@@ -63,7 +59,16 @@
       <button type="button" onclick="resetRekapFilters()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-robbaniBlue font-bold text-[11px] cursor-pointer">Reset Filter</button>
     </div>
 
-    <div class="overflow-x-auto">
+    <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+      <span class="font-bold text-slate-600">Geser tabel ke kanan/kiri untuk melihat semua program Outstanding:</span>
+      <div class="inline-flex items-center gap-1 shrink-0">
+        <button type="button" data-hscroll-left="rekapTableScrollWrap" onclick="scrollTableWrapBy('rekapTableScrollWrap', -300)"
+          class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">&larr; Kiri</button>
+        <button type="button" data-hscroll-right="rekapTableScrollWrap" onclick="scrollTableWrapBy('rekapTableScrollWrap', 300)"
+          class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">Kanan &rarr;</button>
+      </div>
+    </div>
+    <div id="rekapTableScrollWrap" class="overflow-x-auto">
       <table class="fluid-table text-left">
         <thead id="theadRekap" class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
         </thead>

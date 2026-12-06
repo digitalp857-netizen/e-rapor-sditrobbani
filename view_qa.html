@@ -25,15 +25,15 @@
       <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
         <button type="button" id="btnQaTabInput" onclick="switchQaSubTab('input')"
           class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
-          1. Input Jaminan Mutu
+          &#9312; Input <span id="qaTabInputProg" class="ml-1 px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-extrabold">0/0</span>
         </button>
-        <button type="button" id="btnQaTabMaster" onclick="switchQaSubTab('master')"
+        <button type="button" id="btnQaTabPreview" onclick="switchQaSubTab('preview')"
           class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-          2. Master Indikator QA
+          &#9313; Pratinjau
         </button>
-        <button type="button" id="btnQaTabCetak" onclick="switchQaSubTab('cetak')"
+        <button type="button" id="btnQaTabPrint" onclick="switchQaSubTab('print')"
           class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-          3. Pratinjau, Cetak &amp; PDF
+          &#9314; Print
         </button>
       </div>
     </div>
@@ -108,9 +108,9 @@
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="exportQaNilaiExcel()"
-          class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
-          Unduh Excel QA
+        <button type="button" id="btnQaJumpPengaturan" onclick="switchMainTab('pengaturan'); switchSettingsSubTab('qa_master');"
+          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+          &#9881; Kelola Indikator QA
         </button>
         <button type="button" id="btnQaFillMonth" onclick="openQaFillMonthModal()"
           class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold cursor-pointer">
@@ -156,7 +156,16 @@
         </button>
       </div>
       <div class="card-surface overflow-hidden">
-        <div class="overflow-x-auto max-h-[65vh]">
+        <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+          <span class="font-bold text-slate-600">Geser tabel ke kanan/kiri untuk mengisi seluruh 5 bulan aktif:</span>
+          <div class="inline-flex items-center gap-1 shrink-0">
+            <button type="button" data-hscroll-left="qaInputScrollWrap" onclick="scrollTableWrapBy('qaInputScrollWrap', -260)"
+              class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">&larr; Kiri</button>
+            <button type="button" data-hscroll-right="qaInputScrollWrap" onclick="scrollTableWrapBy('qaInputScrollWrap', 260)"
+              class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">Kanan &rarr;</button>
+          </div>
+        </div>
+        <div id="qaInputScrollWrap" class="overflow-x-auto max-h-[65vh]">
           <table class="w-full border-collapse text-xs">
             <thead id="qaMassalThead" class="bg-slate-100 text-slate-800 sticky top-0 z-20"></thead>
             <tbody id="qaMassalTbody" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -237,8 +246,30 @@
         <button type="button" onclick="togglePaperFitMobile('qaCetakScrollWrap', this)" class="md:hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
           Fit Layar
         </button>
-        <button type="button" onclick="printQaSingleBrowser()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
-          Cetak Browser (1 Siswa)
+        <button type="button" onclick="switchQaSubTab('print')" class="px-3.5 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
+          Lanjut ke &#9314; Print &rarr;
+        </button>
+      </div>
+    </div>
+
+    <div id="qaCetakScrollWrap" class="paper-preview-scroll">
+      <div id="qaCetakPreviewArea" class="space-y-6 flex flex-col items-center"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SUB-TAB 3: CETAK & UNDUH PDF / EXCEL RAPOR QA 1 & QA 2                 -->
+  <!-- ====================================================================== -->
+  <div id="qaPanelPrint" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+    <div class="card-surface p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">1. Rapor QA 1 &amp; QA 2 Resmi (F4)</h3>
+        <span class="px-2 py-0.5 rounded-full bg-lime-100 text-lime-900 text-[10px] font-bold">QA 1 &amp; Grafik QA 2</span>
+      </div>
+      <p class="text-slate-500">Cetak langsung lewat browser atau unduh dokumen PDF resmi sesuai pilihan siswa &amp; lembar pada tab Pratinjau.</p>
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button type="button" onclick="printQaSingleBrowser()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold cursor-pointer">
+          Cetak (1 Siswa)
         </button>
         <button type="button" onclick="printQaBulkBrowser()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniNavy font-bold cursor-pointer">
           Cetak Massal (1 Kelas)
@@ -252,8 +283,17 @@
       </div>
     </div>
 
-    <div id="qaCetakScrollWrap" class="paper-preview-scroll">
-      <div id="qaCetakPreviewArea" class="space-y-6 flex flex-col items-center"></div>
+    <div class="card-surface p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">2. Ekspor Data Nilai QA Kelas</h3>
+        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold">Excel (.xlsx)</span>
+      </div>
+      <p class="text-slate-500">Unduh rekap capaian 8 aspek Quality Assurance 5 bulan aktif untuk seluruh siswa di kelas terpilih.</p>
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button type="button" onclick="exportQaNilaiExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold cursor-pointer">
+          Unduh Excel QA (.xlsx)
+        </button>
+      </div>
     </div>
   </div>
 

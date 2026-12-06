@@ -752,6 +752,66 @@ function printHtmlInHiddenIframe(htmlContent) {
   }
 }
 
+function scrollTableWrapBy(wrapId, deltaPx) {
+  var el = document.getElementById(wrapId);
+  if (!el) return;
+  if (typeof el.scrollBy === 'function') {
+    el.scrollBy({ left: deltaPx, behavior: 'smooth' });
+  } else {
+    el.scrollLeft = (el.scrollLeft || 0) + deltaPx;
+  }
+  setTimeout(function () { syncScrollArrowButtons(wrapId); }, 260);
+}
+
+function syncScrollArrowButtons(wrapId) {
+  var el = document.getElementById(wrapId);
+  var btnL = document.querySelector('[data-hscroll-left="' + wrapId + '"]');
+  var btnR = document.querySelector('[data-hscroll-right="' + wrapId + '"]');
+  if (!el) return;
+  var maxScroll = Math.max(0, (el.scrollWidth || 0) - (el.clientWidth || 0));
+  var cur = el.scrollLeft || 0;
+  if (btnL) btnL.disabled = (cur <= 2);
+  if (btnR) btnR.disabled = (maxScroll <= 2 || cur >= maxScroll - 2);
+}
+
+function attachHorizontalScrollWatcher(wrapId) {
+  var el = document.getElementById(wrapId);
+  if (!el) return;
+  if (!el.dataset.hscrollBound) {
+    el.dataset.hscrollBound = '1';
+    el.addEventListener('scroll', function () {
+      syncScrollArrowButtons(wrapId);
+    }, { passive: true });
+    window.addEventListener('resize', function () {
+      syncScrollArrowButtons(wrapId);
+    });
+  }
+  syncScrollArrowButtons(wrapId);
+}
+
+function closeAllToolbarDropdowns(exceptId) {
+  var menus = document.querySelectorAll('.toolbar-dropdown-menu');
+  for (var i = 0; i < menus.length; i++) {
+    if (exceptId && menus[i].id === exceptId) continue;
+    menus[i].classList.add('hidden');
+  }
+}
+
+function toggleToolbarDropdown(menuId, ev) {
+  if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+  var target = document.getElementById(menuId);
+  if (!target) return;
+  var willOpen = target.classList.contains('hidden');
+  closeAllToolbarDropdowns(menuId);
+  target.classList.toggle('hidden', !willOpen);
+}
+
+document.addEventListener('click', function (ev) {
+  if (!ev.target.closest('.toolbar-dropdown-wrap')) {
+    closeAllToolbarDropdowns('');
+  }
+});
+
 var _excelJsLoadPromise = null;
 function ensureExcelJsLoaded() {
   if (typeof ExcelJS !== 'undefined') return Promise.resolve(ExcelJS);
@@ -2074,7 +2134,6 @@ function switchMainTab(tabName) {
 
   APP_STATE.activeTab = tabName;
   var isOutstandingTab = (tabName === 'input' || tabName === 'rekap' || tabName === 'cetak');
-  var isPusatCetakOrBulanan = (tabName === 'pusat_cetak' || tabName === 'laporan_bulanan');
 
   document.getElementById('viewDashboard').classList.toggle('hidden', tabName !== 'dashboard');
   var vwDashBul = document.getElementById('viewDashboardBulanan');
@@ -2088,7 +2147,9 @@ function switchMainTab(tabName) {
   var vwQa = document.getElementById('viewQa');
   if (vwQa) vwQa.classList.toggle('hidden', tabName !== 'rapor_qa');
   var vwPc = document.getElementById('viewPusatCetak');
-  if (vwPc) vwPc.classList.toggle('hidden', !isPusatCetakOrBulanan);
+  if (vwPc) vwPc.classList.toggle('hidden', tabName !== 'pusat_cetak');
+  var vwLb = document.getElementById('viewLaporanBulanan');
+  if (vwLb) vwLb.classList.toggle('hidden', tabName !== 'laporan_bulanan');
 
   var outSubBar = document.getElementById('outstandingSubTabBar');
   if (outSubBar) {
@@ -2151,7 +2212,8 @@ function switchMainTab(tabName) {
   else if (tabName === 'sas_analisis' && typeof initSasView === 'function') initSasView();
   else if (tabName === 'rapor_akademik' && typeof initRaporAkademikView === 'function') initRaporAkademikView();
   else if (tabName === 'rapor_qa' && typeof initQaView === 'function') initQaView();
-  else if (isPusatCetakOrBulanan && typeof initPusatCetakView === 'function') initPusatCetakView(tabName === 'laporan_bulanan');
+  else if (tabName === 'pusat_cetak' && typeof initPusatCetakView === 'function') initPusatCetakView(false);
+  else if (tabName === 'laporan_bulanan' && typeof initLaporanBulananView === 'function') initLaporanBulananView(false);
   else if (tabName === 'rekap') renderRekapView();
   else if (tabName === 'cetak') renderCetakPreview();
   else if (tabName === 'pengaturan') initSettingsView();

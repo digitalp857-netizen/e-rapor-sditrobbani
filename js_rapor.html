@@ -95,8 +95,21 @@ function applyWorkspaceData(res) {
 
   renderPerSiswaForm();
   renderQuickFillTable();
+  if (typeof updateOutTabProgress === 'function') updateOutTabProgress();
   if (APP_STATE.activeTab === 'rekap') renderRekapView();
   if (APP_STATE.activeTab === 'cetak') renderCetakPreview();
+}
+
+function updateOutTabProgress() {
+  var ws = APP_STATE.workspace;
+  var progEl = document.getElementById('outTabInputProg');
+  if (!progEl || !ws) return;
+  var students = ws.students || [];
+  var filled = 0;
+  for (var i = 0; i < students.length; i++) {
+    if ((students[i].filledCount || 0) > 0) filled += 1;
+  }
+  progEl.textContent = filled + '/' + students.length;
 }
 
 function populateStudentSelectors() {
@@ -566,6 +579,9 @@ function renderQuickFillTable() {
     tbHtml += '</tr>';
   }
   tbody.innerHTML = tbHtml;
+  if (typeof attachHorizontalScrollWatcher === 'function') {
+    setTimeout(function () { attachHorizontalScrollWatcher('rekapTableScrollWrap'); }, 40);
+  }
 }
 
 function toggleQuickCheckAll(checked) {
@@ -808,6 +824,9 @@ function renderRekapView() {
     tbHtml += '<td class="text-center"><button type="button" data-rekap-note-idx="' + s + '" class="px-2.5 py-1 rounded-lg ' + (isAdmin ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-sky-50 hover:bg-sky-100 text-robbaniBlue') + ' text-[11px] font-bold cursor-pointer whitespace-nowrap">' + (isAdmin ? 'Lihat Catatan' : 'Edit Catatan') + '</button></td></tr>';
   }
   tbody.innerHTML = tbHtml;
+  if (typeof attachHorizontalScrollWatcher === 'function') {
+    setTimeout(function () { attachHorizontalScrollWatcher('rekapTableScrollWrap'); }, 40);
+  }
 }
 
 var _activeRekapCatatanStuIdx = -1;

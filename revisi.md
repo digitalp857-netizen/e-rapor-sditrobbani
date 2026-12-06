@@ -144,11 +144,11 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   5. **Data Dummy Kelas 1:** Generator dummy 20 siswa Kelas 1 + 10 guru mapel + nilai lengkap berawalan ID `DMY-` beserta tombol **Hapus Data Dummy**.
 - **Status Tahapan:**
   - **Tahap 1** *(Navigasi, 2 Dashboard, Multi-Peran Pimpinan, Hapus Judul Rapor & Cetak Pusat Cetak)*: **SELESAI** (`@5`, `2026-12-06`)
-  - **Tahap 2** *(Tab Seragam 3 Langkah, Kelompokkan Tombol SAS, +/- Kolom LM, Tombol Geser ◀ ▶)*: **TERENCANA**
-  - **Tahap 3** *(Modul Laporan Bulanan Terintegrasi Rapor & Dashboard Bulanan Lengkap)*: **TERENCANA**
-  - **Tahap 4** *(Dashboard Rapor Analitis Mutu Pendidikan + Heatmap & Early Warning)*: **TERENCANA**
-  - **Tahap 5** *(Pengaturan Mengikuti Menu Utama & Parameter Bebas Kode/DB)*: **TERENCANA**
-  - **Tahap 6** *(Data Dummy Kelas 1 + Tombol Hapus Data Dummy & Verifikasi Logo/F4)*: **TERENCANA**
+  - **Tahap 2** *(Tab Seragam 3 Langkah, Kelompokkan Tombol SAS, +/- Kolom LM, Tombol Geser ◀ ▶)*: **SELESAI** (`@6`, `2026-12-06`)
+  - **Tahap 3** *(Modul Laporan Bulanan Terintegrasi Rapor & Dashboard Bulanan Lengkap)*: **SELESAI** (`@6`, `2026-12-06`)
+  - **Tahap 4** *(Dashboard Rapor Analitis Mutu Pendidikan + Heatmap & Early Warning)*: **SELESAI** (`@6`, `2026-12-06`)
+  - **Tahap 5** *(Pengaturan Mengikuti Menu Utama & Parameter Bebas Kode/DB)*: **SELESAI** (`@6`, `2026-12-06`)
+  - **Tahap 6** *(Data Dummy Kelas 1 + Tombol Hapus Data Dummy & Verifikasi Logo/F4)*: **SELESAI** (`@6`, `2026-12-06`)
 
 ### Rilis Tahap 1: Navigasi, 2 Dashboard, Multi-Peran Pimpinan, Hapus Judul Rapor & Cetak Pusat Cetak — Auto-Release GAS `@5` (`2026-12-06`)
 - **Navigasi & Sidebar Terbuka Default (`index.html`, `js_core.html`):** Menata ulang urutan sidebar dengan `Dashboard Bulanan` di posisi pertama (otomatis dibuka saat login), diikuti `Dashboard Rapor`, kelompok `Laporan Bulanan`, `Rapor & Penilaian`, `Kelas Saya`, dan `Administrasi`. Sidebar desktop terbuka secara default (`ros_sidebar_collapsed_v2`).
@@ -158,3 +158,23 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Cetak & Unduh Massal di Pusat Cetak (`dashboard_terpadu.gs`, `view_pusat_cetak.html`, `js_pusat_cetak.html`):** Menambahkan `buildPaketRaporDocumentServer`, `getPaketRaporPrintHtmlServer`, `generatePaketRaporKelasPDFServer`, tombol **Cetak** & **PDF** per siswa, serta **Cetak Semua** dan **Unduh Semua PDF** per kelas melalui hidden print iframe.
 - **Verifikasi penuh `verify.js`:** **21/21 pemeriksaan lolos** (`css.html` `57 KB < 300 KB`).
 - **Auto-release Google Apps Script** ke versi **`@5`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### Rilis Tahap 2–6: Tab 3 Langkah, Laporan Bulanan, Analitik Dashboard, Pengaturan 9 Tab & Data Dummy Kelas 1 — Auto-Release GAS `@6` (`2026-12-06`)
+- **Tahap 2 — Tab Seragam 3 Langkah & Kenyamanan Input (`sas.gs`, `index.html`, `js_core.html`, `view_sas.html`, `js_sas.html`, `view_rapor_akademik.html`, `js_rapor_akademik.html`, `view_qa.html`, `js_qa.html`, `view_rekap.html`, `view_cetak.html`, `js_rapor.html`):**
+  - Menyeragamkan seluruh modul penilaian/rapor menjadi 3 tab (`1. Input`, `2. Pratinjau`, `3. Print` tempat unduhan PDF & Excel).
+  - Mengelompokkan toolbar SAS yang bertumpuk ke dalam menu dropdown terstruktur (`sasCfgDropdownMenu`, `sasImporDropdownMenu`, `dnCfgDropdownMenu`) melalui `toggleToolbarDropdown()`.
+  - Menambahkan tombol inline `+ LM` (`addInlineLmColumn`) dan hapus kolom LM (`removeInlineLmColumn` via `showConfirmModal`) oleh guru pengampu mapel dan Admin (`resolveSasAccess`), serta panah geser tabel horizontal (`scrollTableWrapBy`, `attachHorizontalScrollWatcher`).
+- **Tahap 3 — Modul & Dashboard Laporan Bulanan Terintegrasi (`setup.gs`, `laporan_bulanan.gs`, `view_laporan_bulanan.html`, `js_laporan_bulanan.html`, `view_dashboard_bulanan.html`, `js_dashboard.html`):**
+  - Menambahkan sheet `LaporanBulanan` (`DB_SCHEMA.LaporanBulanan`, `COL_LAPORAN_BULANAN`) beserta endpoint `getLaporanBulananWorkspace` (otomatis menarik capaian `NilaiQa` & `NilaiAkademik`), `saveLaporanBulananBatch` (sinkronisasi 2 arah S/I/A & TB/BB terbaru ke `DataPengembanganDiri` lewat `syncLaporanBulananToPdInternal`), dan cetak/PDF F4 (`getLaporanBulananPrintHtmlServer`, `generateLaporanBulananPdfServer`).
+  - Memutakhirkan `Dashboard Bulanan` (`getDashboardBulananData`) dengan tren kehadiran 5 bulan, perbandingan antarkelas, watchlist siswa kehadiran rendah/Alpha tinggi, aspek QA terlemah, sakelar `Seluruh Sekolah` / `Kelas Saya`, serta ekspor Excel `.xlsx`.
+- **Tahap 4 — Dashboard Rapor Analitis Mutu Pendidikan (`dashboard_terpadu.gs`, `view_dashboard.html`, `js_dashboard.html`):**
+  - Menambahkan `ketuntasan` (persentase KKM & distribusi predikat A/B/C/D), matriks `heatmap` Kelas × Mapel, `earlyWarning` gabungan akademik < KKM + Alpha Laporan Bulanan, `topStudents` (Top 10), `soalTersulit` (10 butir SAS daya serap terendah), `selisihLmSas` (komparasi rata-rata LM vs SAS), sakelar cakupan pimpinan (`#dashRaporScopeWrap`), dan `exportDashboardMutuExcel()`.
+- **Tahap 5 — Pengaturan Mengikuti Menu Utama & Bebas Hardcode (`master.gs`, `sas.gs`, `view_pengaturan.html`, `js_master.html`):**
+  - Menata ulang sub-tab Pengaturan menjadi 9 tab sejajar menu utama (`rapor`, `bulanan`, `sas_cfg`, `pd_cfg`, `qa_master`, `outstanding_cfg`, `cetak_cfg`, `master_data`, `reset`) sambil mempertahankan alias rute lama.
+  - Menambahkan parameter `aturanBulanan` (`hariEfektifDefault`, `batasKehadiranMin`, `batasAlphaMaks`, 6 toggle komponen laporan bulanan) serta memperluas `aturanNilai` (`defaultJumlahLm`, `defaultJumlahSoalSas`, `predikatA/B/C`) yang langsung dibaca oleh `sas.gs` (`buildDefaultSasStructure(settings)`, `buildDefaultLmConfig(settings)`).
+- **Tahap 6 — Data Dummy Kelas 1 & Verifikasi Akhir (`master.gs`, `view_pengaturan.html`, `js_master.html`, `css.html`):**
+  - Menambahkan generator batch `seedDummyKelas1DataServer` (20 siswa Kelas 1A, 10 guru mapel aktif, konfigurasi & skor SAS, nilai LM & rapor, PD, QA 5 bulan, Rapor Outstanding, serta Laporan Bulanan 5 bulan) dan `clearDummyDataServer` berprefiks `DMY-` dengan penjagaan `Admin` & `LockService`.
+  - Kompilasi ulang Tailwind CSS statis ke dalam `css.html` (`58 KB < 300 KB`).
+  - Memastikan konsistensi logo (`tampilkanLogoKop`, `tampilkanWatermark`, `tampilkanLogoKopBawah`) dan ukuran kertas F4 (`215mm × 327.5mm` pratinjau, `215mm 330mm` cetak/PDF) pada seluruh modul rapor.
+- **Verifikasi penuh `verify.js`:** **26/26 pemeriksaan lolos** (`css.html` `58 KB < 300 KB`).
+- **Auto-release Google Apps Script** ke versi **`@6`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.

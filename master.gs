@@ -16,6 +16,11 @@ function getDefaultAturanNilaiServer() {
     tkSedangMax: 0.70,
     defaultBobotLm: 50,
     defaultKkm: 80,
+    defaultJumlahLm: 2,
+    defaultJumlahSoalSas: 20,
+    predikatA: 90,
+    predikatB: 80,
+    predikatC: 70,
     qaBatasTuntas: 1.80,
     qaBatasBaik: 1.60,
     levelLabels: {
@@ -26,6 +31,22 @@ function getDefaultAturanNilaiServer() {
     },
     desk1Prefix: 'Menunjukkan penguasaan yang sangat baik dalam',
     desk2Prefix: 'Perlu bimbingan lebih lanjut dalam'
+  };
+}
+
+function getDefaultAturanBulananServer() {
+  return {
+    hariEfektifDefault: 20,
+    batasKehadiranMin: 90,
+    batasAlphaMaks: 3,
+    sections: {
+      kehadiran: true,
+      sikap: true,
+      fisik: true,
+      literasi: true,
+      qa: true,
+      catatan: true
+    }
   };
 }
 
@@ -81,6 +102,7 @@ function normalizeBulanArrServer(rawList, defArr) {
 
 function getRaporSettings() {
   var defAturan = getDefaultAturanNilaiServer();
+  var defBulanan = getDefaultAturanBulananServer();
   var defPd = getDefaultMasterPdServer();
   var defQaAspek = getDefaultQaAspekMetaServer();
   var defGanjil = ['Juli', 'Agt', 'Sept', 'Okt', 'Nov'];
@@ -93,6 +115,8 @@ function getRaporSettings() {
       var parsed = JSON.parse(raw);
       var thnAktif = parsed.tahunAjaran || '2025/2026';
       var pAt = (parsed.aturanNilai && typeof parsed.aturanNilai === 'object') ? parsed.aturanNilai : {};
+      var pBul = (parsed.aturanBulanan && typeof parsed.aturanBulanan === 'object') ? parsed.aturanBulanan : {};
+      var pBulSec = (pBul.sections && typeof pBul.sections === 'object') ? pBul.sections : {};
       var pLvl = (pAt.levelLabels && typeof pAt.levelLabels === 'object') ? pAt.levelLabels : {};
       var pPd = (parsed.masterPdDefault && typeof parsed.masterPdDefault === 'object') ? parsed.masterPdDefault : {};
       var pQa = (Array.isArray(parsed.qaAspekMeta) && parsed.qaAspekMeta.length === 8) ? parsed.qaAspekMeta : defQaAspek;
@@ -120,6 +144,11 @@ function getRaporSettings() {
           tkSedangMax: Number(pAt.tkSedangMax) > 0 ? Number(pAt.tkSedangMax) : defAturan.tkSedangMax,
           defaultBobotLm: (pAt.defaultBobotLm !== undefined && !isNaN(Number(pAt.defaultBobotLm))) ? Math.max(0, Math.min(100, Number(pAt.defaultBobotLm))) : defAturan.defaultBobotLm,
           defaultKkm: Number(pAt.defaultKkm) > 0 ? Math.min(100, Number(pAt.defaultKkm)) : defAturan.defaultKkm,
+          defaultJumlahLm: Number(pAt.defaultJumlahLm) > 0 ? Math.max(1, Math.min(10, Number(pAt.defaultJumlahLm))) : defAturan.defaultJumlahLm,
+          defaultJumlahSoalSas: Number(pAt.defaultJumlahSoalSas) > 0 ? Math.max(1, Math.min(120, Number(pAt.defaultJumlahSoalSas))) : defAturan.defaultJumlahSoalSas,
+          predikatA: Number(pAt.predikatA) > 0 ? Math.min(100, Number(pAt.predikatA)) : defAturan.predikatA,
+          predikatB: Number(pAt.predikatB) > 0 ? Math.min(100, Number(pAt.predikatB)) : defAturan.predikatB,
+          predikatC: Number(pAt.predikatC) > 0 ? Math.min(100, Number(pAt.predikatC)) : defAturan.predikatC,
           qaBatasTuntas: Number(pAt.qaBatasTuntas) > 0 ? Number(pAt.qaBatasTuntas) : defAturan.qaBatasTuntas,
           qaBatasBaik: Number(pAt.qaBatasBaik) > 0 ? Number(pAt.qaBatasBaik) : defAturan.qaBatasBaik,
           levelLabels: {
@@ -130,6 +159,19 @@ function getRaporSettings() {
           },
           desk1Prefix: sanitizeInputText(pAt.desk1Prefix || defAturan.desk1Prefix, 180),
           desk2Prefix: sanitizeInputText(pAt.desk2Prefix || defAturan.desk2Prefix, 180)
+        },
+        aturanBulanan: {
+          hariEfektifDefault: Number(pBul.hariEfektifDefault) > 0 ? Math.min(31, Number(pBul.hariEfektifDefault)) : defBulanan.hariEfektifDefault,
+          batasKehadiranMin: Number(pBul.batasKehadiranMin) > 0 ? Math.min(100, Number(pBul.batasKehadiranMin)) : defBulanan.batasKehadiranMin,
+          batasAlphaMaks: Number(pBul.batasAlphaMaks) > 0 ? Math.min(31, Number(pBul.batasAlphaMaks)) : defBulanan.batasAlphaMaks,
+          sections: {
+            kehadiran: pBulSec.kehadiran !== false,
+            sikap: pBulSec.sikap !== false,
+            fisik: pBulSec.fisik !== false,
+            literasi: pBulSec.literasi !== false,
+            qa: pBulSec.qa !== false,
+            catatan: pBulSec.catatan !== false
+          }
         },
         masterPdDefault: {
           materiIcb: (Array.isArray(pPd.materiIcb) && pPd.materiIcb.length > 0) ? pPd.materiIcb : defPd.materiIcb,
@@ -173,6 +215,7 @@ function getRaporSettings() {
     lockedPeriods: [],
     tampilkanMenuBulanan: false,
     aturanNilai: defAturan,
+    aturanBulanan: defBulanan,
     masterPdDefault: defPd,
     qaAspekMeta: defQaAspek,
     tampilkanLogoKop: false,
@@ -217,6 +260,11 @@ function saveRaporSettings(payload) {
       if (inAt.tkSedangMax !== undefined && Number(inAt.tkSedangMax) > nextAturan.tkSukarMax && Number(inAt.tkSedangMax) <= 1) nextAturan.tkSedangMax = roundTwoDecimals(Number(inAt.tkSedangMax));
       if (inAt.defaultBobotLm !== undefined && !isNaN(parseInt(inAt.defaultBobotLm, 10))) nextAturan.defaultBobotLm = Math.max(0, Math.min(100, parseInt(inAt.defaultBobotLm, 10)));
       if (inAt.defaultKkm !== undefined && !isNaN(parseInt(inAt.defaultKkm, 10))) nextAturan.defaultKkm = Math.max(1, Math.min(100, parseInt(inAt.defaultKkm, 10)));
+      if (inAt.defaultJumlahLm !== undefined && !isNaN(parseInt(inAt.defaultJumlahLm, 10))) nextAturan.defaultJumlahLm = Math.max(1, Math.min(10, parseInt(inAt.defaultJumlahLm, 10)));
+      if (inAt.defaultJumlahSoalSas !== undefined && !isNaN(parseInt(inAt.defaultJumlahSoalSas, 10))) nextAturan.defaultJumlahSoalSas = Math.max(1, Math.min(120, parseInt(inAt.defaultJumlahSoalSas, 10)));
+      if (inAt.predikatA !== undefined && !isNaN(parseInt(inAt.predikatA, 10))) nextAturan.predikatA = Math.max(1, Math.min(100, parseInt(inAt.predikatA, 10)));
+      if (inAt.predikatB !== undefined && !isNaN(parseInt(inAt.predikatB, 10))) nextAturan.predikatB = Math.max(1, Math.min(100, parseInt(inAt.predikatB, 10)));
+      if (inAt.predikatC !== undefined && !isNaN(parseInt(inAt.predikatC, 10))) nextAturan.predikatC = Math.max(1, Math.min(100, parseInt(inAt.predikatC, 10)));
       if (inAt.qaBatasTuntas !== undefined && Number(inAt.qaBatasTuntas) > 0 && Number(inAt.qaBatasTuntas) <= 2) nextAturan.qaBatasTuntas = roundTwoDecimals(Number(inAt.qaBatasTuntas));
       if (inAt.qaBatasBaik !== undefined && Number(inAt.qaBatasBaik) > 0 && Number(inAt.qaBatasBaik) <= 2) nextAturan.qaBatasBaik = roundTwoDecimals(Number(inAt.qaBatasBaik));
       if (inAt.levelLabels && typeof inAt.levelLabels === 'object') {
@@ -226,6 +274,20 @@ function saveRaporSettings(payload) {
       }
       if (inAt.desk1Prefix !== undefined) nextAturan.desk1Prefix = sanitizeInputText(inAt.desk1Prefix, 180) || nextAturan.desk1Prefix;
       if (inAt.desk2Prefix !== undefined) nextAturan.desk2Prefix = sanitizeInputText(inAt.desk2Prefix, 180) || nextAturan.desk2Prefix;
+    }
+
+    var nextBulanan = JSON.parse(JSON.stringify(existing.aturanBulanan || getDefaultAturanBulananServer()));
+    if (payload.aturanBulanan && typeof payload.aturanBulanan === 'object') {
+      var inBul = payload.aturanBulanan;
+      if (inBul.hariEfektifDefault !== undefined && !isNaN(parseInt(inBul.hariEfektifDefault, 10))) nextBulanan.hariEfektifDefault = Math.max(1, Math.min(31, parseInt(inBul.hariEfektifDefault, 10)));
+      if (inBul.batasKehadiranMin !== undefined && !isNaN(parseInt(inBul.batasKehadiranMin, 10))) nextBulanan.batasKehadiranMin = Math.max(1, Math.min(100, parseInt(inBul.batasKehadiranMin, 10)));
+      if (inBul.batasAlphaMaks !== undefined && !isNaN(parseInt(inBul.batasAlphaMaks, 10))) nextBulanan.batasAlphaMaks = Math.max(1, Math.min(31, parseInt(inBul.batasAlphaMaks, 10)));
+      if (inBul.sections && typeof inBul.sections === 'object') {
+        if (!nextBulanan.sections) nextBulanan.sections = {};
+        ['kehadiran', 'sikap', 'fisik', 'literasi', 'qa', 'catatan'].forEach(function (sk) {
+          if (inBul.sections[sk] !== undefined) nextBulanan.sections[sk] = Boolean(inBul.sections[sk]);
+        });
+      }
     }
 
     var nextPd = JSON.parse(JSON.stringify(existing.masterPdDefault || getDefaultMasterPdServer()));
@@ -289,6 +351,7 @@ function saveRaporSettings(payload) {
       lockedPeriods: nextLocked,
       tampilkanMenuBulanan: (payload.tampilkanMenuBulanan !== undefined) ? Boolean(payload.tampilkanMenuBulanan) : Boolean(existing.tampilkanMenuBulanan),
       aturanNilai: nextAturan,
+      aturanBulanan: nextBulanan,
       masterPdDefault: nextPd,
       qaAspekMeta: nextQaAspek,
       tampilkanLogoKop: (payload.tampilkanLogoKop !== undefined) ? Boolean(payload.tampilkanLogoKop) : Boolean(existing.tampilkanLogoKop),
@@ -1991,6 +2054,521 @@ function promoteStudentsBatch(payload) {
       message: 'Naik kelas massal selesai: ' + promoted + ' siswa naik jenjang, ' + graduated + ' siswa kelas 6 diluluskan.'
     };
   } catch (err) {
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * ============================================================================
+ * 8. DATA DUMMY PENGUJIAN KHUSUS KELAS 1 (PREFIKS ID: DMY-)
+ * ============================================================================
+ */
+function clearDummyRowsInSheetFast(sheet, colCount, textCols) {
+  if (!sheet || sheet.getLastRow() <= 1) return 0;
+  var lastRow = sheet.getLastRow();
+  var rows = sheet.getRange(2, 1, lastRow - 1, colCount).getDisplayValues();
+  var keep = [];
+  var removed = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var rowId = String(rows[i][0] || '').trim();
+    if (rowId.indexOf('DMY-') === 0) {
+      removed += 1;
+    } else {
+      keep.push(rows[i]);
+    }
+  }
+  if (removed > 0) {
+    sheet.getRange(2, 1, rows.length, colCount).clearContent();
+    if (keep.length > 0) {
+      if (Array.isArray(textCols)) {
+        for (var tc = 0; tc < textCols.length; tc++) {
+          sheet.getRange(textCols[tc]).setNumberFormat('@');
+        }
+      }
+      sheet.getRange(2, 1, keep.length, colCount).setValues(keep);
+    }
+  }
+  return removed;
+}
+
+function clearDummyDataInternal(ss) {
+  var targets = [
+    { name: SHEET_NAMES.SISWA, cols: DB_SCHEMA.DataSiswa.length, textCols: ['C:D'] },
+    { name: SHEET_NAMES.PENGGUNA, cols: DB_SCHEMA.DataPengguna.length, textCols: ['E:E'] },
+    { name: SHEET_NAMES.KONFIG_SAS, cols: DB_SCHEMA.KonfigurasiSas.length },
+    { name: SHEET_NAMES.SKOR_SAS, cols: DB_SCHEMA.SkorSas.length },
+    { name: SHEET_NAMES.NILAI_AKAD, cols: DB_SCHEMA.NilaiAkademik.length },
+    { name: SHEET_NAMES.DATA_PD, cols: DB_SCHEMA.DataPengembanganDiri.length },
+    { name: SHEET_NAMES.NILAI_QA, cols: DB_SCHEMA.NilaiQa.length },
+    { name: SHEET_NAMES.NILAI, cols: DB_SCHEMA.NilaiRapor.length },
+    { name: SHEET_NAMES.LAPORAN_BULANAN, cols: DB_SCHEMA.LaporanBulanan.length }
+  ];
+  var totalRemoved = 0;
+  for (var t = 0; t < targets.length; t++) {
+    var sh = ss.getSheetByName(targets[t].name);
+    if (sh) {
+      totalRemoved += clearDummyRowsInSheetFast(sh, targets[t].cols, targets[t].textCols);
+    }
+  }
+  return totalRemoved;
+}
+
+function appendBatchDummyRowsFast(sheet, colCount, rows, textCols) {
+  if (!sheet || !rows || rows.length === 0) return;
+  if (Array.isArray(textCols)) {
+    for (var tc = 0; tc < textCols.length; tc++) {
+      sheet.getRange(textCols[tc]).setNumberFormat('@');
+    }
+  }
+  var startRow = Math.max(2, sheet.getLastRow() + 1);
+  sheet.getRange(startRow, 1, rows.length, colCount).setValues(rows);
+}
+
+function clearDummyDataServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    ensureDatabaseReady();
+    if (!payload) return { status: 'error', message: 'Permintaan kosong.' };
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var removed = clearDummyDataInternal(ss);
+    SpreadsheetApp.flush();
+    invalidateAppCaches();
+    return {
+      status: 'success',
+      deletedCount: removed,
+      message: removed > 0
+        ? ('Berhasil menghapus ' + removed + ' baris data dummy (prefiks DMY-) tanpa mengganggu data asli.')
+        : 'Tidak ada data dummy (DMY-) yang ditemukan.'
+    };
+  } catch (err) {
+    Logger.log('Error clearDummyDataServer: ' + err.toString());
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function seedDummyKelas1DataServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    ensureDatabaseReady();
+    if (!payload) return { status: 'error', message: 'Permintaan kosong.' };
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var settings = getRaporSettings();
+    var tahun = sanitizeInputText(payload.tahunAjaran, 20) || settings.tahunAjaran;
+    var semester = sanitizeInputText(payload.semester, 20) === 'Genap' ? 'Genap' : (settings.semester === 'Genap' ? 'Genap' : 'Ganjil');
+    var an = settings.aturanNilai || {};
+    var lmCount = Math.max(2, Math.min(10, Number(an.defaultJumlahLm) || 2));
+    var soalCount = Math.max(5, Math.min(40, Number(an.defaultJumlahSoalSas) || 20));
+    var bobotLm = (an.defaultBobotLm !== undefined) ? Number(an.defaultBobotLm) : 50;
+    var bobotSas = 100 - bobotLm;
+    var desk1Pref = an.desk1Prefix || 'Menunjukkan penguasaan materi yang baik dalam';
+    var desk2Pref = an.desk2Prefix || 'Perlu pendampingan dan penguatan lebih lanjut pada materi';
+
+    // Bersihkan dummy lama terlebih dahulu agar idempoten
+    clearDummyDataInternal(ss);
+
+    // 1. Temukan kelas 1A (fallback kelas jenjang 1 pertama)
+    var kSheet = ss.getSheetByName(SHEET_NAMES.KELAS);
+    var kRows = (kSheet && kSheet.getLastRow() > 1)
+      ? kSheet.getRange(2, 1, kSheet.getLastRow() - 1, DB_SCHEMA.DataKelas.length).getDisplayValues()
+      : [];
+    var targetKelasId = '';
+    var targetKelasName = '1A';
+    for (var k = 0; k < kRows.length; k++) {
+      var kNm = String(kRows[k][COL_KELAS.NAMA] || '').trim().toUpperCase();
+      var kJen = String(kRows[k][COL_KELAS.JENJANG] || '').trim();
+      var kSt = String(kRows[k][COL_KELAS.STATUS] || 'Aktif').trim().toLowerCase();
+      if (kSt !== 'aktif') continue;
+      if (kNm === '1A') {
+        targetKelasId = String(kRows[k][COL_KELAS.ID] || '').trim();
+        targetKelasName = kNm;
+        break;
+      }
+      if (!targetKelasId && (kJen === '1' || kNm.indexOf('1') === 0)) {
+        targetKelasId = String(kRows[k][COL_KELAS.ID] || '').trim();
+        targetKelasName = kNm;
+      }
+    }
+    if (!targetKelasId) {
+      return { status: 'error', message: 'Kelas 1A belum tersedia di DataKelas.' };
+    }
+
+    // 2. Mapel aktif untuk jenjang 1
+    var mSheet = ss.getSheetByName(SHEET_NAMES.MAPEL);
+    var mRows = (mSheet && mSheet.getLastRow() > 1)
+      ? mSheet.getRange(2, 1, mSheet.getLastRow() - 1, DB_SCHEMA.MasterMapel.length).getDisplayValues()
+      : [];
+    var grade1Mapels = [];
+    for (var m = 0; m < mRows.length; m++) {
+      if (String(mRows[m][COL_MAPEL.STATUS] || 'Aktif').trim().toLowerCase() !== 'aktif') continue;
+      var jenStr = String(mRows[m][COL_MAPEL.JENJANG] || '1,2,3,4,5,6');
+      if (jenStr.indexOf('1') === -1) continue;
+      grade1Mapels.push({
+        idMapel: String(mRows[m][COL_MAPEL.ID] || '').trim(),
+        namaMapel: String(mRows[m][COL_MAPEL.NAMA] || '').trim(),
+        kkm: Number(mRows[m][COL_MAPEL.KKM]) || Number(an.defaultKkm) || 80
+      });
+    }
+
+    // 3. Program Outstanding Fase A
+    var pSheet = ss.getSheetByName(SHEET_NAMES.PROGRAM);
+    var pRows = (pSheet && pSheet.getLastRow() > 1)
+      ? pSheet.getRange(2, 1, pSheet.getLastRow() - 1, DB_SCHEMA.MasterProgram.length).getDisplayValues()
+      : [];
+    var faseAProgs = [];
+    for (var pr = 0; pr < pRows.length; pr++) {
+      if (String(pRows[pr][COL_PROGRAM.STATUS] || 'Aktif').trim().toLowerCase() !== 'aktif') continue;
+      var pFase = String(pRows[pr][COL_PROGRAM.FASE] || 'A').trim().toUpperCase();
+      var pThn = String(pRows[pr][COL_PROGRAM.TAHUN] || '').trim();
+      var pSem = String(pRows[pr][COL_PROGRAM.SEMESTER] || '').trim().toLowerCase();
+      if (pFase === 'A' && pThn === tahun && pSem === semester.toLowerCase()) {
+        faseAProgs.push({
+          idProgram: String(pRows[pr][COL_PROGRAM.ID] || '').trim(),
+          namaProgram: String(pRows[pr][COL_PROGRAM.NAMA] || '').trim()
+        });
+      }
+    }
+    if (faseAProgs.length === 0) {
+      for (var pr2 = 0; pr2 < pRows.length; pr2++) {
+        if (String(pRows[pr2][COL_PROGRAM.FASE] || 'A').trim().toUpperCase() === 'A') {
+          faseAProgs.push({
+            idProgram: String(pRows[pr2][COL_PROGRAM.ID] || '').trim(),
+            namaProgram: String(pRows[pr2][COL_PROGRAM.NAMA] || '').trim()
+          });
+        }
+      }
+    }
+
+    // 4. 20 Siswa Dummy Kelas 1A
+    var studentDefs = [
+      ['Ahmad Fauzan', 'L'], ['Aisyah Humaira', 'P'], ['Ali Zainal Abidin', 'L'], ['Anisa Rahmah', 'P'],
+      ['Bilal Pratama', 'L'], ['Chayla Nabila', 'P'], ['Dafa Alfarizi', 'L'], ['Elsa Fitriani', 'P'],
+      ['Farhan Maulana', 'L'], ['Gita Permata', 'P'], ['Hafizh Abdurrahman', 'L'], ['Indah Lestari', 'P'],
+      ['Jibril Hakim', 'L'], ['Khansa Aulia', 'P'], ['Luthfi Ramadhan', 'L'], ['Maira Azzahra', 'P'],
+      ['Naufal Syahputra', 'L'], ['Qonita Salma', 'P'], ['Raka Wijaya', 'L'], ['Zahra Khairunnisa', 'P']
+    ];
+    var nowStr = nowJakartaStr();
+    var siswaRows = [];
+    var dummyStudents = [];
+    for (var s = 0; s < studentDefs.length; s++) {
+      var sid = 'DMY-SIS-' + ('0' + (s + 1)).slice(-2);
+      var nis = '202510' + ('0' + (s + 1)).slice(-2);
+      var nisn = '01760500' + ('0' + (s + 1)).slice(-2);
+      siswaRows.push([sid, studentDefs[s][0], nis, nisn, targetKelasId, 'Aktif', studentDefs[s][1], 'Data Dummy Kelas 1A']);
+      dummyStudents.push({ idSiswa: sid, namaSiswa: studentDefs[s][0], idx: s });
+    }
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.SISWA), DB_SCHEMA.DataSiswa.length, siswaRows, ['C:D']);
+
+    // 5. Guru Mapel Dummy (maks 10 sesuai mapel jenjang 1)
+    var teacherNames = [
+      'Ustadz Abdurrahman, S.Pd.I', 'Ustadzah Nurul Hidayah, S.Pd', 'Ustadzah Rahmawati, S.Pd',
+      'Ustadz Muhammad Rizki, S.Pd', 'Ustadzah Siti Aminah, S.Sn', 'Ustadz Hendra Saputra, S.Or',
+      'Ustadzah Melinda Putri, S.Pd', 'Ustadz Ahmad Syauqi, Lc', 'Ustadzah Dewi Kartika, S.Pd',
+      'Ustadz Fajar Nugroho, S.Kom'
+    ];
+    var userRows = [];
+    var teacherCount = Math.min(teacherNames.length, grade1Mapels.length);
+    for (var u = 0; u < teacherCount; u++) {
+      var uid = 'DMY-USR-' + ('0' + (u + 1)).slice(-2);
+      var mpl = grade1Mapels[u];
+      var penugasan = [{ namaMapel: mpl.namaMapel, idMapel: mpl.idMapel, kelasIds: [targetKelasId] }];
+      userRows.push([
+        uid,
+        teacherNames[u],
+        'Guru Mapel',
+        '',
+        'guru123',
+        'Aktif',
+        JSON.stringify([mpl.namaMapel]),
+        JSON.stringify([targetKelasId]),
+        'Guru Mapel Dummy (' + mpl.namaMapel + ')',
+        JSON.stringify(penugasan),
+        tahun
+      ]);
+    }
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.PENGGUNA), DB_SCHEMA.DataPengguna.length, userRows, ['E:E']);
+
+    // 6. KonfigurasiSas, SkorSas & NilaiAkademik (20 siswa x mapel jenjang 1)
+    var konfigRows = [];
+    var skorRows = [];
+    var akadRows = [];
+    var lmItemsDef = [];
+    for (var li = 1; li <= lmCount; li++) {
+      lmItemsDef.push({ kode: 'LM ' + li, materi: 'memahami konsep dasar unit ' + li });
+    }
+    var strukturObj = { sections: [{ kode: 'SOAL', nama: 'Nomor Soal', jumlah: soalCount, bobot: 1 }], itemWeights: [] };
+    var lmCfgObj = { bobotLm: bobotLm, bobotSas: bobotSas, items: lmItemsDef };
+
+    for (var mp = 0; mp < grade1Mapels.length; mp++) {
+      var mInfo = grade1Mapels[mp];
+      var guruName = teacherNames[mp % teacherNames.length];
+      konfigRows.push([
+        'DMY-CFG-' + ('0' + (mp + 1)).slice(-2),
+        tahun,
+        semester,
+        targetKelasId,
+        mInfo.idMapel,
+        settings.tanggalRapor || '23 Desember 2025',
+        mInfo.kkm,
+        guruName,
+        JSON.stringify(strukturObj),
+        JSON.stringify(lmCfgObj),
+        nowStr,
+        auth.user.nama
+      ]);
+
+      for (var st = 0; st < dummyStudents.length; st++) {
+        var stObj = dummyStudents[st];
+        // Profil nilai terstratifikasi (unggul, reguler, remedial)
+        var baseTarget = (st < 5) ? (92 - (st % 3)) : (st < 15 ? (82 + ((st + mp) % 7)) : (67 + ((st * 3 + mp * 2) % 14)));
+        if (st >= 16 && mp % 2 === 0) baseTarget = 68 + (mp % 7); // beberapa di bawah KKM 80
+        var sasCorrectCount = Math.max(1, Math.min(soalCount, Math.round((baseTarget / 100) * soalCount)));
+        var sArr = [];
+        var hit = 0;
+        for (var q = 0; q < soalCount; q++) {
+          // Buat butir ke-7, 14, 19 lebih sulit agar muncul di Top Soal SAS Tersulit
+          var hardSlot = (q === 6 || q === 13 || q === 18);
+          var okBit = (!hardSlot && hit < sasCorrectCount) || (hardSlot && st < 4);
+          if (okBit) hit++;
+          sArr.push(okBit ? 1 : 0);
+        }
+        var sumSkor = 0;
+        for (var q2 = 0; q2 < sArr.length; q2++) sumSkor += sArr[q2];
+        var naSas = Math.round((sumSkor / soalCount) * 100);
+        var stTuntas = naSas >= mInfo.kkm ? 'Tuntas' : 'Belum Tuntas';
+        skorRows.push([
+          'DMY-SAS-' + ('0' + (mp + 1)).slice(-2) + '-' + ('0' + (st + 1)).slice(-2),
+          nowStr,
+          tahun,
+          semester,
+          targetKelasId,
+          mInfo.idMapel,
+          stObj.idSiswa,
+          JSON.stringify(sArr),
+          sumSkor,
+          naSas,
+          stTuntas,
+          guruName
+        ]);
+
+        var lmVals = [];
+        var lmSum = 0;
+        for (var lIdx = 0; lIdx < lmCount; lIdx++) {
+          var vLm = Math.max(60, Math.min(100, baseTarget + ((lIdx % 2 === 0) ? 3 : -2)));
+          lmVals.push(vLm);
+          lmSum += vLm;
+        }
+        var rataLm = Math.round((lmSum / lmCount) * 10) / 10;
+        var sasFin = (naSas < mInfo.kkm && st < 17) ? mInfo.kkm : naSas;
+        var raporAsli = Math.round((((rataLm * bobotLm) + (sasFin * bobotSas)) / 100) * 10) / 10;
+        var raporBulat = Math.round(raporAsli);
+        var d1 = desk1Pref + ' ' + mInfo.namaMapel.toLowerCase() + ' (' + lmItemsDef[0].materi + ').';
+        var d2 = (raporBulat < mInfo.kkm || naSas < mInfo.kkm)
+          ? (desk2Pref + ' ' + lmItemsDef[lmItemsDef.length - 1].materi + '.')
+          : '';
+        akadRows.push([
+          'DMY-AKD-' + ('0' + (mp + 1)).slice(-2) + '-' + ('0' + (st + 1)).slice(-2),
+          nowStr,
+          tahun,
+          semester,
+          targetKelasId,
+          mInfo.idMapel,
+          stObj.idSiswa,
+          JSON.stringify(lmVals),
+          rataLm,
+          naSas,
+          sasFin,
+          raporAsli,
+          raporBulat,
+          d1,
+          d2,
+          guruName
+        ]);
+      }
+    }
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.KONFIG_SAS), DB_SCHEMA.KonfigurasiSas.length, konfigRows);
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.SKOR_SAS), DB_SCHEMA.SkorSas.length, skorRows);
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.NILAI_AKAD), DB_SCHEMA.NilaiAkademik.length, akadRows);
+
+    // 7. DataPengembanganDiri & LaporanBulanan (5 bulan aktif)
+    var activeMonths = (typeof lbGetActiveMonthsForSemester === 'function')
+      ? lbGetActiveMonthsForSemester(semester, settings)
+      : ['Juli', 'Agt', 'Sept', 'Okt', 'Nov'];
+    var abDef = settings.aturanBulanan || {};
+    var defEfektif = Number(abDef.hariEfektifDefault) > 0 ? Number(abDef.hariEfektifDefault) : 20;
+    var ekskulOpts = ['Futsal', 'Panahan', 'Tahfidz', 'Melukis', 'Kaligrafi', 'Pramuka'];
+    var literasiTitles = ['Kisah 25 Nabi', 'Adab Anak Muslim', 'Sains Cilik Seru', 'Sahabat Rasulullah', 'Aku Cinta Al-Quran'];
+
+    var pdRows = [];
+    var lbRows = [];
+    for (var pIdx = 0; pIdx < dummyStudents.length; pIdx++) {
+      var stPd = dummyStudents[pIdx];
+      var totS = 0;
+      var totI = 0;
+      var totA = 0;
+      var lastTb = 117 + (pIdx % 9);
+      var lastBb = 20 + (pIdx % 7);
+
+      for (var mo = 0; mo < activeMonths.length; mo++) {
+        var bName = activeMonths[mo];
+        var mS = (pIdx % 4 === 0 && mo === 1) ? 1 : 0;
+        var mI = (pIdx % 5 === 0 && mo === 2) ? 1 : 0;
+        // 3 siswa terakhir (idx 17, 18, 19) diberi Alpha tinggi agar muncul di Watchlist & Early Warning
+        var mA = (pIdx >= 17 && mo >= 2) ? 1 : ((pIdx === 18 && mo === 1) ? 2 : 0);
+        var mH = Math.max(0, defEfektif - mS - mI - mA);
+        totS += mS;
+        totI += mI;
+        totA += mA;
+        var curTb = Math.round((lastTb + (mo * 0.3)) * 10) / 10;
+        var curBb = Math.round((lastBb + (mo * 0.2)) * 10) / 10;
+        var curSikap = (pIdx < 6) ? 'Sangat Baik' : 'Baik';
+        var curDis = (pIdx >= 17) ? 'Cukup' : 'Baik';
+        var curBer = 'Baik';
+        var curLit = 'Membaca buku "' + literasiTitles[(pIdx + mo) % literasiTitles.length] + '" (' + (2 + (mo % 2)) + ' buku)';
+        var curEks = ekskulOpts[pIdx % ekskulOpts.length] + ' (' + (pIdx < 8 ? 'A' : 'B') + ')';
+        var curCat = (pIdx >= 17)
+          ? ('Ananda ' + stPd.namaSiswa + ' perlu peningkatan kedisiplinan kehadiran di bulan ' + bName + '.')
+          : ('Ananda ' + stPd.namaSiswa + ' menunjukkan perkembangan pembiasaan dan belajar yang baik di bulan ' + bName + '.');
+
+        lbRows.push([
+          'DMY-LB-' + ('0' + (pIdx + 1)).slice(-2) + '-' + (mo + 1),
+          nowStr,
+          tahun,
+          semester,
+          bName,
+          targetKelasId,
+          stPd.idSiswa,
+          defEfektif,
+          mH,
+          mS,
+          mI,
+          mA,
+          curSikap,
+          curDis,
+          curBer,
+          String(curTb),
+          String(curBb),
+          curLit,
+          curEks,
+          curCat,
+          auth.user.nama
+        ]);
+      }
+
+      var finalTb = Math.round((lastTb + ((activeMonths.length - 1) * 0.3)) * 10) / 10;
+      var finalBb = Math.round((lastBb + ((activeMonths.length - 1) * 0.2)) * 10) / 10;
+      var eksNama = ekskulOpts[pIdx % ekskulOpts.length];
+      pdRows.push([
+        'DMY-PD-' + ('0' + (pIdx + 1)).slice(-2),
+        nowStr,
+        tahun,
+        semester,
+        targetKelasId,
+        stPd.idSiswa,
+        pIdx < 8 ? 'A' : 'B',
+        'B',
+        JSON.stringify([literasiTitles[pIdx % literasiTitles.length], literasiTitles[(pIdx + 2) % literasiTitles.length]]),
+        pIdx < 8 ? 'A' : 'B',
+        eksNama,
+        'Aktif dan antusias mengikuti kegiatan ' + eksNama + '.',
+        'B',
+        'Anggota Barung',
+        (settings.masterPdDefault && settings.masterPdDefault.keterampilanPramuka) || 'Baris Berbaris & Simpul Dasar',
+        pIdx < 6 ? 'Sangat Baik' : 'Baik',
+        pIdx >= 17 ? 'Cukup' : 'Baik',
+        'Baik',
+        totS,
+        totI,
+        totA,
+        String(finalTb),
+        String(finalBb),
+        'Baik',
+        'Baik',
+        'Baik',
+        '-',
+        'Ananda ' + stPd.namaSiswa + ' menunjukkan semangat belajar dan akhlak yang baik selama semester ' + semester + '.',
+        auth.user.nama
+      ]);
+    }
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.DATA_PD), DB_SCHEMA.DataPengembanganDiri.length, pdRows);
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.LAPORAN_BULANAN), DB_SCHEMA.LaporanBulanan.length, lbRows);
+
+    // 8. NilaiQa (5 bulan untuk 20 siswa)
+    var qaInd = (typeof loadQaIndicatorsForContext === 'function')
+      ? loadQaIndicatorsForContext(ss, tahun, semester, '1').indicators
+      : [];
+    var qaRows = [];
+    for (var qi = 0; qi < dummyStudents.length; qi++) {
+      var qStu = dummyStudents[qi];
+      var qSkor = {};
+      for (var ii = 0; ii < qaInd.length; ii++) {
+        var kodeI = qaInd[ii].kodeIndikator;
+        var baseQ = (qi < 6) ? 2 : ((ii % 7 === 0 && qi > 10) ? 1 : 2);
+        if (kodeI === '5.2' || kodeI === '7.1') baseQ = (qi % 3 === 0) ? 2 : 1; // variasi aspek terlemah
+        qSkor[kodeI] = [baseQ, baseQ, baseQ, baseQ, (qi >= 17 && ii % 4 === 0) ? 1 : baseQ];
+      }
+      var qaSum = (typeof computeQaAspekSummaryServer === 'function') ? computeQaAspekSummaryServer(qaInd, qSkor, settings) : [];
+      qaRows.push([
+        'DMY-QA-' + ('0' + (qi + 1)).slice(-2),
+        nowStr,
+        tahun,
+        semester,
+        targetKelasId,
+        qStu.idSiswa,
+        JSON.stringify(activeMonths),
+        JSON.stringify(qSkor),
+        JSON.stringify(qaSum),
+        auth.user.nama
+      ]);
+    }
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.NILAI_QA), DB_SCHEMA.NilaiQa.length, qaRows);
+
+    // 9. NilaiRapor Outstanding (20 siswa x program Fase A)
+    var outRows = [];
+    for (var oi = 0; oi < dummyStudents.length; oi++) {
+      var oStu = dummyStudents[oi];
+      for (var pi = 0; pi < faseAProgs.length; pi++) {
+        var oPrg = faseAProgs[pi];
+        var lvl = (oi < 5) ? 4 : (oi < 14 ? 3 : (oi < 18 ? 2 : 1));
+        outRows.push([
+          'DMY-OUT-' + ('0' + (oi + 1)).slice(-2) + '-' + ('0' + (pi + 1)).slice(-2),
+          nowStr,
+          tahun,
+          semester,
+          oStu.idSiswa,
+          oPrg.idProgram,
+          String(lvl),
+          'Ananda ' + oStu.namaSiswa + ' menunjukkan capaian ' + (lvl >= 3 ? 'sangat baik' : 'berkembang') + ' pada program ' + oPrg.namaProgram + '.',
+          auth.user.nama
+        ]);
+      }
+    }
+    appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.NILAI), DB_SCHEMA.NilaiRapor.length, outRows);
+
+    SpreadsheetApp.flush();
+    invalidateAppCaches();
+
+    return {
+      status: 'success',
+      studentsCount: siswaRows.length,
+      teachersCount: userRows.length,
+      mapelsCount: grade1Mapels.length,
+      laporanBulananCount: lbRows.length,
+      message: 'Data dummy Kelas ' + targetKelasName + ' berhasil dibuat: ' + siswaRows.length + ' siswa, ' + userRows.length + ' guru mapel (' + grade1Mapels.length + ' mapel), nilai SAS/Akademik, PD, QA, Outstanding & ' + lbRows.length + ' baris Laporan Bulanan.'
+    };
+  } catch (err) {
+    Logger.log('Error seedDummyKelas1DataServer: ' + err.toString());
     return { status: 'error', message: err.toString() };
   } finally {
     lock.releaseLock();

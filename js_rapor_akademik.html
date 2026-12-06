@@ -8,6 +8,8 @@
 
 var RA_STATE = {
   subTab: 'leger',
+  topTab: 'input',
+  inputSubMode: 'leger',
   pdMode: 'single',
   tahunAjaran: '2025/2026',
   semester: 'Ganjil',
@@ -122,28 +124,84 @@ function onRaFilterChange() {
   loadRaporAkademikWorkspace(false);
 }
 
+function updateRaTabProgress() {
+  var ws = RA_STATE.workspace;
+  var progEl = document.getElementById('raTabInputProg');
+  if (!progEl || !ws) return;
+  var students = ws.students || [];
+  var filled = 0;
+  for (var i = 0; i < students.length; i++) {
+    var pd = RA_STATE.draftPdBySiswa[students[i].idSiswa];
+    if (pd && (pd.icbNilai || pd.sikap || pd.catatanGuru)) filled += 1;
+  }
+  progEl.textContent = filled + '/' + students.length;
+}
+
+function switchRaInputSubMode(mode, silent) {
+  RA_STATE.inputSubMode = (mode === 'pd') ? 'pd' : 'leger';
+  RA_STATE.subTab = RA_STATE.inputSubMode;
+  var isLeger = RA_STATE.inputSubMode === 'leger';
+  if (RA_STATE.topTab === 'input') {
+    var pLg = document.getElementById('raPanelLeger');
+    var pPd = document.getElementById('raPanelPd');
+    if (pLg) pLg.classList.toggle('hidden', !isLeger);
+    if (pPd) pPd.classList.toggle('hidden', isLeger);
+  }
+  var bLg = document.getElementById('btnRaSubLeger');
+  var bPd = document.getElementById('btnRaSubPd');
+  if (bLg) bLg.className = isLeger ? 'px-3 py-1 rounded-lg font-extrabold bg-white text-robbaniNavy shadow-xs cursor-pointer' : 'px-3 py-1 rounded-lg font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+  if (bPd) bPd.className = !isLeger ? 'px-3 py-1 rounded-lg font-extrabold bg-white text-robbaniNavy shadow-xs cursor-pointer' : 'px-3 py-1 rounded-lg font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+  if (!silent && RA_STATE.workspace && RA_STATE.topTab === 'input') {
+    if (isLeger) renderRaLeger();
+    else renderRaPdWorkspace();
+  }
+}
+
 function switchRaSubTab(tab, silent) {
-  RA_STATE.subTab = tab;
-  var panels = { leger: 'raPanelLeger', pd: 'raPanelPd', cetak: 'raPanelCetak' };
-  var btns = { leger: 'btnRaTabLeger', pd: 'btnRaTabPd', cetak: 'btnRaTabCetak' };
-  Object.keys(panels).forEach(function (k) {
-    var p = document.getElementById(panels[k]);
-    var b = document.getElementById(btns[k]);
-    if (p) p.classList.toggle('hidden', k !== tab);
-    if (b) {
-      if (k === tab) {
-        b.classList.add('bg-robbaniBlue', 'text-white', 'font-extrabold', 'shadow-xs');
-        b.classList.remove('text-slate-700', 'font-bold');
-      } else {
-        b.classList.remove('bg-robbaniBlue', 'text-white', 'font-extrabold', 'shadow-xs');
-        b.classList.add('text-slate-700', 'font-bold');
-      }
-    }
+  if (tab === 'leger' || tab === 'pd') {
+    RA_STATE.inputSubMode = tab;
+    RA_STATE.subTab = tab;
+    tab = 'input';
+  } else if (tab === 'cetak') {
+    tab = 'preview';
+  }
+  if (tab !== 'input' && tab !== 'preview' && tab !== 'print') tab = 'input';
+  RA_STATE.topTab = tab;
+
+  var isLeger = RA_STATE.inputSubMode === 'leger';
+  var subBar = document.getElementById('raInputSubModeBar');
+  if (subBar) subBar.classList.toggle('hidden', tab !== 'input');
+
+  var pLg = document.getElementById('raPanelLeger');
+  var pPd = document.getElementById('raPanelPd');
+  var pPr = document.getElementById('raPanelCetak');
+  var pPt = document.getElementById('raPanelPrint');
+  if (pLg) pLg.classList.toggle('hidden', !(tab === 'input' && isLeger));
+  if (pPd) pPd.classList.toggle('hidden', !(tab === 'input' && !isLeger));
+  if (pPr) pPr.classList.toggle('hidden', tab !== 'preview');
+  if (pPt) pPt.classList.toggle('hidden', tab !== 'print');
+
+  [
+    { id: 'btnRaTabInput', key: 'input' },
+    { id: 'btnRaTabPreview', key: 'preview' },
+    { id: 'btnRaTabPrint', key: 'print' }
+  ].forEach(function (it) {
+    var b = document.getElementById(it.id);
+    if (!b) return;
+    b.className = (it.key === tab)
+      ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer'
+      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer';
   });
+
+  switchRaInputSubMode(RA_STATE.inputSubMode, true);
+
   if (!silent && RA_STATE.workspace) {
-    if (tab === 'leger') renderRaLeger();
-    else if (tab === 'pd') renderRaPdWorkspace();
-    else if (tab === 'cetak') renderRaCetakSection();
+    if (tab === 'input') {
+      if (isLeger) renderRaLeger();
+      else renderRaPdWorkspace();
+    } else if (tab === 'preview') {
+      renderRaCetakSection();
+    }
   }
 }
 
@@ -232,6 +290,10 @@ function applyRaWorkspacePayload(res) {
   renderRaLeger();
   renderRaPdWorkspace();
   renderRaCetakSection();
+  updateRaTabProgress();
+  if (typeof attachHorizontalScrollWatcher === 'function') {
+    setTimeout(function () { attachHorizontalScrollWatcher('raLegerScrollWrap'); }, 60);
+  }
 }
 
 // ============================================================================

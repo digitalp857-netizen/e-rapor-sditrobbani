@@ -11,28 +11,26 @@
       </div>
     </div>
 
-    <!-- Sub-Tab Navigasi Pengaturan -->
+    <!-- Sub-Tab Navigasi Pengaturan (9 Tab Sejajar Menu Utama) -->
     <div class="flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
       <button type="button" data-settab="rapor" onclick="switchSettingsSubTab('rapor')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-robbaniBlue text-white cursor-pointer">Pengaturan Rapor</button>
-      <button type="button" data-settab="aturan" onclick="switchSettingsSubTab('aturan')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Aturan &amp; Master PD/QA</button>
-      <button type="button" data-settab="program" onclick="switchSettingsSubTab('program')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Program &amp; Indikator</button>
-      <button type="button" data-settab="template" onclick="switchSettingsSubTab('template')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Template Catatan</button>
-      <button type="button" data-settab="kelas" onclick="switchSettingsSubTab('kelas')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Kelas &amp; Wali Kelas</button>
-      <button type="button" data-settab="mapel" onclick="switchSettingsSubTab('mapel')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Mata Pelajaran</button>
-      <button type="button" data-settab="siswa" onclick="switchSettingsSubTab('siswa')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Data Siswa</button>
-      <button type="button" data-settab="pengguna" onclick="switchSettingsSubTab('pengguna')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Pengguna &amp; Sandi<span id="setTabPendingBadge" class="hidden ml-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[9px] font-extrabold">0</span></button>
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-robbaniBlue text-white cursor-pointer">1. Identitas &amp; Aplikasi</button>
+      <button type="button" data-settab="bulanan" onclick="switchSettingsSubTab('bulanan')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">2. Laporan Bulanan</button>
+      <button type="button" data-settab="sas_cfg" onclick="switchSettingsSubTab('sas_cfg')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">3. SAS &amp; Nilai Rapor</button>
+      <button type="button" data-settab="pd_cfg" onclick="switchSettingsSubTab('pd_cfg')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">4. Hasil Belajar &amp; PD</button>
       <button type="button" data-settab="qa_master" onclick="switchSettingsSubTab('qa_master')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Indikator QA (Per Fase)</button>
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">5. Rapor QA 1 &amp; 2</button>
+      <button type="button" data-settab="outstanding_cfg" onclick="switchSettingsSubTab('outstanding_cfg')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">6. Rapor Outstanding</button>
+      <button type="button" data-settab="cetak_cfg" onclick="switchSettingsSubTab('cetak_cfg')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">7. Cetak, Kertas &amp; Kop</button>
+      <button type="button" data-settab="master_data" onclick="switchSettingsSubTab('master_data')"
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">8. Master Data &amp; Akun<span id="setTabPendingBadge" class="hidden ml-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[9px] font-extrabold">0</span></button>
       <button type="button" data-settab="reset" onclick="switchSettingsSubTab('reset')"
-        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer">Reset Data</button>
+        class="set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer">9. Reset &amp; Dummy</button>
     </div>
   </div>
 
@@ -85,13 +83,6 @@
           </select>
         </div>
         <div>
-          <label for="setUkuranKertas" class="block font-bold text-slate-600 mb-1">Ukuran Kertas Cetak (Berlaku Semua Rapor)</label>
-          <select id="setUkuranKertas" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
-            <option value="F4">F4 (215 x 330 mm)</option>
-            <option value="A4">A4 (210 x 297 mm)</option>
-          </select>
-        </div>
-        <div>
           <label for="setLogoHeaderUrl" class="block font-bold text-slate-600 mb-1">Link Logo Header (Sebelum Judul)</label>
           <div class="flex items-center gap-2">
             <input type="text" id="setLogoHeaderUrl" oninput="onLogoUrlInput('setLogoHeaderUrl','prevLogoHeader')" placeholder="Tempel link Google Drive atau URL gambar..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
@@ -109,43 +100,7 @@
           </div>
           <p class="text-[10px] text-slate-400 mt-0.5">Jika dikosongkan, otomatis memakai Logo Header.</p>
         </div>
-        <div>
-          <label for="setLogoSekolahUrl" class="block font-bold text-slate-600 mb-1">Link Logo Kop Atas Rapor (Kiri Atas di Atas Judul)</label>
-          <div class="flex items-center gap-2">
-            <input type="text" id="setLogoSekolahUrl" oninput="onLogoUrlInput('setLogoSekolahUrl','prevLogoKopAtas')" placeholder="Tempel link Google Drive atau URL gambar..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
-            <img id="prevLogoKopAtas" src="" alt="Preview" class="h-9 w-auto max-w-[72px] rounded-lg border border-slate-200 object-contain bg-slate-50 hidden" referrerpolicy="no-referrer">
-            <button type="button" onclick="clearLogoUrlInput('setLogoSekolahUrl','prevLogoKopAtas')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
-          </div>
-          <div class="flex items-center gap-2 mt-1.5">
-            <input type="checkbox" id="setTampilkanLogoKop" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-            <label for="setTampilkanLogoKop" class="font-semibold text-slate-700 cursor-pointer">Tampilkan logo kop atas di lembar cetak rapor</label>
-          </div>
-        </div>
-        <div>
-          <label for="setLogoKopBawahUrl" class="block font-bold text-slate-600 mb-1">Link Logo Kop Bawah Rapor (Full di Bagian Bawah)</label>
-          <div class="flex items-center gap-2">
-            <input type="text" id="setLogoKopBawahUrl" oninput="onLogoUrlInput('setLogoKopBawahUrl','prevLogoKopBawah')" placeholder="Tempel link Google Drive atau URL gambar kop bawah..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
-            <img id="prevLogoKopBawah" src="" alt="Preview" class="h-9 w-auto max-w-[96px] rounded-lg border border-slate-200 object-contain bg-slate-50 hidden" referrerpolicy="no-referrer">
-            <button type="button" onclick="clearLogoUrlInput('setLogoKopBawahUrl','prevLogoKopBawah')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
-          </div>
-          <div class="flex items-center gap-2 mt-1.5">
-            <input type="checkbox" id="setTampilkanLogoKopBawah" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-            <label for="setTampilkanLogoKopBawah" class="font-semibold text-slate-700 cursor-pointer">Tampilkan logo kop bawah full di bagian bawah rapor</label>
-          </div>
-        </div>
-        <div>
-          <label for="setWatermarkRaporUrl" class="block font-bold text-slate-600 mb-1">Link Watermark Rapor (Tengah Lembar, Opasitas Samar)</label>
-          <div class="flex items-center gap-2">
-            <input type="text" id="setWatermarkRaporUrl" oninput="onLogoUrlInput('setWatermarkRaporUrl','prevWatermarkRapor')" placeholder="Tempel link Google Drive atau URL gambar watermark..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
-            <img id="prevWatermarkRapor" src="" alt="Preview" class="h-9 w-9 rounded-lg border border-slate-200 object-contain bg-slate-50 opacity-30 hidden" referrerpolicy="no-referrer">
-            <button type="button" onclick="clearLogoUrlInput('setWatermarkRaporUrl','prevWatermarkRapor')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
-          </div>
-          <div class="flex items-center gap-2 mt-1.5">
-            <input type="checkbox" id="setTampilkanWatermark" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-            <label for="setTampilkanWatermark" class="font-semibold text-slate-700 cursor-pointer">Tampilkan watermark transparan di belakang teks rapor</label>
-          </div>
-        </div>
-        <div>
+        <div class="md:col-span-2">
           <label for="setLoginCoverUrl" class="block font-bold text-slate-600 mb-1">Link Gambar Cover Halaman Login (Sisi Kiri)</label>
           <div class="flex items-center gap-2">
             <input type="text" id="setLoginCoverUrl" oninput="onLogoUrlInput('setLoginCoverUrl','prevLoginCover')" placeholder="Tempel link Google Drive atau URL gambar cover login..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
@@ -170,23 +125,10 @@
           </div>
         </div>
 
-        <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div>
-            <label for="setDaftarTahunAjaran" class="block font-bold text-slate-600 mb-1">Daftar Tahun Ajaran (pisah koma)</label>
-            <input type="text" id="setDaftarTahunAjaran" placeholder="2025/2026, 2026/2027, 2027/2028" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-          </div>
-          <div>
-            <label for="setBulanGanjil" class="block font-bold text-slate-600 mb-1">5 Bulan Sem. Ganjil (koma)</label>
-            <input type="text" id="setBulanGanjil" placeholder="Juli, Agt, Sept, Okt, Nov" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-          </div>
-          <div>
-            <label for="setBulanGenap" class="block font-bold text-slate-600 mb-1">5 Bulan Sem. Genap (koma)</label>
-            <input type="text" id="setBulanGenap" placeholder="Jan, Feb, Mar, Apr, Mei" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-          </div>
-        </div>
-
         <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
           <div>
+            <label for="setDaftarTahunAjaran" class="block font-bold text-slate-600 mb-1">Daftar Tahun Ajaran (pisah koma)</label>
+            <input type="text" id="setDaftarTahunAjaran" placeholder="2025/2026, 2026/2027, 2027/2028" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold mb-3">
             <label for="setLockedPeriodsText" class="block font-bold text-slate-600 mb-1">Kunci Input Periode Tertentu (pisah koma, format: Tahun|Semester)</label>
             <input type="text" id="setLockedPeriodsText" placeholder="contoh: 2024/2025|Ganjil, 2024/2025|Genap" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
             <p class="text-[10px] text-slate-400 mt-0.5">Periode terkunci mencegah perubahan nilai oleh Wali Kelas/Guru Mapel.</p>
@@ -198,11 +140,7 @@
             </label>
             <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
               <input type="checkbox" id="setTampilkanMenuBulanan" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-              <span>Tampilkan slot menu Laporan Bulanan Walas (siap integrasi)</span>
-            </label>
-            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" id="setTampilkanKopAnalisis" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-              <span>Tampilkan Kop, Watermark &amp; Kop Bawah pada Cetak/PDF Analisis SAS &amp; Daftar Nilai</span>
+              <span>Tampilkan slot menu Laporan Bulanan Walas</span>
             </label>
           </div>
         </div>
@@ -211,36 +149,132 @@
       <div class="flex justify-end pt-2 border-t border-slate-100">
         <button type="submit" id="btnSaveSettingsRapor"
           class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
-          Simpan Pengaturan Rapor
+          Simpan Identitas &amp; Aplikasi
         </button>
       </div>
     </form>
   </div>
 
-  <!-- 4.1B ATURAN NILAI, QA, OUTSTANDING & MASTER PD DEFAULT (ZERO HARDCODE) -->
-  <div id="setPanelAturan" class="hidden card-surface p-5">
-    <form onsubmit="event.preventDefault(); submitAturanSettingsForm();" class="space-y-5 text-xs">
+  <!-- 2. PENGATURAN LAPORAN BULANAN -->
+  <div id="setPanelBulanan" class="hidden card-surface p-5">
+    <form onsubmit="event.preventDefault(); submitBulananSettingsForm();" class="space-y-4 text-xs">
       <div class="border-b border-slate-100 pb-2">
-        <h3 class="text-sm font-extrabold text-slate-900">Aturan Nilai, Batas TK/QA, Label Outstanding &amp; Default Pengembangan Diri</h3>
-        <p class="text-[11px] text-slate-500 mt-0.5">Semua ambang batas perhitungan, template deskripsi, meta 8 aspek QA, dan daftar default ICB/Ekskul diatur di sini tanpa mengubah kode.</p>
+        <h3 class="text-sm font-extrabold text-slate-900">Aturan &amp; Komponen Laporan Bulanan Terintegrasi</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Atur daftar 5 bulan per semester, hari efektif bawaan, ambang peringatan dini kehadiran, dan bagian yang dicetak.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label for="setBulanGanjil" class="block font-bold text-slate-600 mb-1">5 Bulan Sem. Ganjil (pisah koma)</label>
+          <input type="text" id="setBulanGanjil" placeholder="Juli, Agt, Sept, Okt, Nov" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setBulanGenap" class="block font-bold text-slate-600 mb-1">5 Bulan Sem. Genap (pisah koma)</label>
+          <input type="text" id="setBulanGenap" placeholder="Jan, Feb, Mar, Apr, Mei" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label for="setBulananHariEfektif" class="block font-bold text-slate-600 mb-1">Hari Efektif Default / Bulan</label>
+          <input type="number" id="setBulananHariEfektif" min="1" max="31" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setBulananMinHadir" class="block font-bold text-slate-600 mb-1">Batas Kehadiran Minimal (%)</label>
+          <input type="number" id="setBulananMinHadir" min="50" max="100" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setBulananMaxAlpha" class="block font-bold text-slate-600 mb-1">Batas Alpha Peringatan Dini (&ge;)</label>
+          <input type="number" id="setBulananMaxAlpha" min="1" max="31" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 space-y-2">
+        <div class="font-extrabold text-slate-800">Komponen Aktif di Input &amp; Lembar Cetak Laporan Bulanan</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="setBulananSecKehadiran" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>A. Kehadiran (Hadir / S / I / A)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="setBulananSecSikap" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>B. Pembiasaan (Sikap / Disiplin / Bersih)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="setBulananSecFisik" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>C. Antropometri (Tinggi &amp; Berat Badan)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="setBulananSecLiterasi" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>D. Literasi &amp; Ekskul Bulanan</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="setBulananSecQa" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>E. Tarik Otomatis QA &amp; Sumatif LM</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="setBulananSecCatatan" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>F. Catatan &amp; TTD Wali Kelas</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="submit" id="btnSaveBulananSettings"
+          class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Simpan Aturan Laporan Bulanan
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 3. PENGATURAN SAS & NILAI RAPOR -->
+  <div id="setPanelSasCfg" class="hidden card-surface p-5">
+    <form onsubmit="event.preventDefault(); submitSasAturanSettingsForm();" class="space-y-5 text-xs">
+      <div class="border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">Aturan Analisis SAS, Lingkup Materi &amp; Predikat Rapor</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Jumlah soal SAS &amp; LM bawaan, KKM, bobot LM/SAS, batas TK, predikat A/B/C, dan awalan deskripsi capaian kompetensi.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
           <label for="setDefaultBobotLm" class="block font-bold text-slate-600 mb-1">Bobot LM Default (%)</label>
-          <input type="number" id="setDefaultBobotLm" min="0" max="100" step="1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+          <input type="number" id="setDefaultBobotLm" min="0" max="100" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
         </div>
         <div>
           <label for="setDefaultKkm" class="block font-bold text-slate-600 mb-1">KKM Default</label>
-          <input type="number" id="setDefaultKkm" min="1" max="100" step="1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+          <input type="number" id="setDefaultKkm" min="1" max="100" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setDefaultJumlahLm" class="block font-bold text-slate-600 mb-1">Jumlah Kolom LM Default</label>
+          <input type="number" id="setDefaultJumlahLm" min="1" max="10" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setDefaultJumlahSoalSas" class="block font-bold text-slate-600 mb-1">Jumlah Soal SAS Default</label>
+          <input type="number" id="setDefaultJumlahSoalSas" min="1" max="120" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div>
+          <label for="setPredikatA" class="block font-bold text-slate-600 mb-1">Batas Predikat A (&ge;)</label>
+          <input type="number" id="setPredikatA" min="1" max="100" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setPredikatB" class="block font-bold text-slate-600 mb-1">Batas Predikat B (&ge;)</label>
+          <input type="number" id="setPredikatB" min="1" max="100" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+        </div>
+        <div>
+          <label for="setPredikatC" class="block font-bold text-slate-600 mb-1">Batas Predikat C (&ge;)</label>
+          <input type="number" id="setPredikatC" min="1" max="100" step="1" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
         </div>
         <div>
           <label for="setTkSukarMax" class="block font-bold text-slate-600 mb-1">Batas Maks TK Sukar (S)</label>
-          <input type="number" id="setTkSukarMax" min="0" max="1" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+          <input type="number" id="setTkSukarMax" min="0" max="1" step="0.01" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
         </div>
         <div>
           <label for="setTkSedangMax" class="block font-bold text-slate-600 mb-1">Batas Maks TK Sedang (SD)</label>
-          <input type="number" id="setTkSedangMax" min="0" max="1" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
+          <input type="number" id="setTkSedangMax" min="0" max="1" step="0.01" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold">
         </div>
       </div>
 
@@ -255,7 +289,56 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-6 gap-3 pt-3 border-t border-slate-100">
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="submit" id="btnSaveSasAturanSettings"
+          class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Simpan Aturan SAS &amp; Nilai
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4. PENGATURAN HASIL BELAJAR & PENGEMBANGAN DIRI -->
+  <div id="setPanelPdCfg" class="hidden card-surface p-5">
+    <form onsubmit="event.preventDefault(); submitPdDefaultSettingsForm();" class="space-y-4 text-xs">
+      <div class="border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">Default Pengembangan Diri (ICB, Pramuka &amp; Ekstrakurikuler)</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Nilai bawaan di bawah ini otomatis muncul saat Wali Kelas membuka konfigurasi Pengembangan Diri periode baru.</p>
+      </div>
+
+      <div>
+        <label for="setPdDefaultPramuka" class="block font-bold text-slate-600 mb-1">Keterampilan Pramuka Default</label>
+        <input type="text" id="setPdDefaultPramuka" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label for="setPdDefaultIcb" class="block font-bold text-slate-600 mb-1">7 Materi ICB Default (1 baris per poin)</label>
+          <textarea id="setPdDefaultIcb" rows="6" class="w-full border border-slate-200 rounded-xl p-2.5 text-[11px]"></textarea>
+        </div>
+        <div>
+          <label for="setPdDefaultEkskul" class="block font-bold text-slate-600 mb-1">Daftar Ekskul Default (format per baris: <code>Nama Ekskul | Keterampilan</code>)</label>
+          <textarea id="setPdDefaultEkskul" rows="6" class="w-full border border-slate-200 rounded-xl p-2.5 font-mono text-[11px]"></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="submit" id="btnSavePdDefaultSettings"
+          class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Simpan Default Pengembangan Diri
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 5. PENGATURAN RAPOR QA 1 & 2 (BATAS, META 8 ASPEK & INDIKATOR PER FASE) -->
+  <div id="setPanelQaMaster" class="hidden space-y-4">
+    <form onsubmit="event.preventDefault(); submitQaMetaSettingsForm();" class="card-surface p-4 sm:p-5 space-y-4 text-xs">
+      <div class="border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">Ambang Indeks &amp; Meta 8 Aspek Quality Assurance (QA)</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Ubah kode, nama, keterangan pendek, warna grafik, serta ambang predikat QA.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
           <label for="setQaBatasTuntas" class="block font-bold text-slate-600 mb-1">QA Sangat Baik (&ge;)</label>
           <input type="number" id="setQaBatasTuntas" min="0" max="2" step="0.05" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
@@ -264,71 +347,31 @@
           <label for="setQaBatasBaik" class="block font-bold text-slate-600 mb-1">QA Baik (&ge;)</label>
           <input type="number" id="setQaBatasBaik" min="0" max="2" step="0.05" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold">
         </div>
-        <div>
-          <label for="setOutLevel1" class="block font-bold text-slate-600 mb-1">Label Level 1</label>
-          <input type="text" id="setOutLevel1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-        </div>
-        <div>
-          <label for="setOutLevel2" class="block font-bold text-slate-600 mb-1">Label Level 2</label>
-          <input type="text" id="setOutLevel2" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-        </div>
-        <div>
-          <label for="setOutLevel3" class="block font-bold text-slate-600 mb-1">Label Level 3</label>
-          <input type="text" id="setOutLevel3" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-        </div>
-        <div>
-          <label for="setOutLevel4" class="block font-bold text-slate-600 mb-1">Label Level 4</label>
-          <input type="text" id="setOutLevel4" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-        </div>
       </div>
 
-      <div class="pt-3 border-t border-slate-100 space-y-2">
-        <div class="font-extrabold text-slate-800">Meta 8 Aspek Quality Assurance (QA)</div>
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full border-collapse text-xs">
-            <thead class="bg-slate-100 text-slate-700 text-[10px] uppercase">
-              <tr>
-                <th class="p-2 text-center w-10">No</th>
-                <th class="p-2 text-left w-24">Kode</th>
-                <th class="p-2 text-left">Nama Lengkap Aspek</th>
-                <th class="p-2 text-left">Keterangan Singkat</th>
-                <th class="p-2 text-center w-24">Warna Grafik</th>
-              </tr>
-            </thead>
-            <tbody id="tbodySetQaAspek" class="divide-y divide-slate-100 bg-white"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="pt-3 border-t border-slate-100 space-y-3">
-        <div class="font-extrabold text-slate-800">Default Pengembangan Diri (ICB, Pramuka &amp; Ekskul)</div>
-        <div>
-          <label for="setPdDefaultPramuka" class="block font-bold text-slate-600 mb-1">Keterampilan Pramuka Default</label>
-          <input type="text" id="setPdDefaultPramuka" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label for="setPdDefaultIcb" class="block font-bold text-slate-600 mb-1">7 Materi ICB Default (1 baris per poin)</label>
-            <textarea id="setPdDefaultIcb" rows="6" class="w-full border border-slate-200 rounded-xl p-2.5 text-[11px]"></textarea>
-          </div>
-          <div>
-            <label for="setPdDefaultEkskul" class="block font-bold text-slate-600 mb-1">Daftar Ekskul Default (format per baris: <code>Nama Ekskul | Keterampilan</code>)</label>
-            <textarea id="setPdDefaultEkskul" rows="6" class="w-full border border-slate-200 rounded-xl p-2.5 font-mono text-[11px]"></textarea>
-          </div>
-        </div>
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-700 text-[10px] uppercase">
+            <tr>
+              <th class="p-2 text-center w-10">No</th>
+              <th class="p-2 text-left w-24">Kode</th>
+              <th class="p-2 text-left">Nama Lengkap Aspek</th>
+              <th class="p-2 text-left">Keterangan Singkat</th>
+              <th class="p-2 text-center w-24">Warna Grafik</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySetQaAspek" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
       </div>
 
       <div class="flex justify-end pt-2 border-t border-slate-100">
-        <button type="submit" id="btnSaveAturanSettings"
+        <button type="submit" id="btnSaveQaMetaSettings"
           class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
-          Simpan Aturan &amp; Master Default
+          Simpan Meta &amp; Ambang QA
         </button>
       </div>
     </form>
-  </div>
 
-  <!-- 4.1B INDIKATOR QA PER FASE -->
-  <div id="setPanelQaMaster" class="hidden space-y-4">
     <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
@@ -396,8 +439,51 @@
     </div>
   </div>
 
-  <!-- 4.2 PROGRAM & INDIKATOR -->
-  <div id="setPanelProgram" class="hidden space-y-4">
+  <!-- 6. PENGATURAN RAPOR OUTSTANDING (LABEL LEVEL, PROGRAM & TEMPLATE) -->
+  <div id="setPanelOutstandingCfg" class="hidden space-y-4">
+    <div class="card-surface p-3 flex flex-wrap items-center gap-1.5">
+      <button type="button" data-outsub="label" onclick="switchOutstandingSettingsSub('label')"
+        class="set-outsub-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-robbaniBlue text-white cursor-pointer">Label Level 1&ndash;4</button>
+      <button type="button" data-outsub="program" onclick="switchOutstandingSettingsSub('program')"
+        class="set-outsub-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Program &amp; Indikator</button>
+      <button type="button" data-outsub="template" onclick="switchOutstandingSettingsSub('template')"
+        class="set-outsub-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Template Catatan</button>
+    </div>
+
+    <div id="setOutSubLabel" class="card-surface p-5">
+      <form onsubmit="event.preventDefault(); submitOutLevelSettingsForm();" class="space-y-4 text-xs">
+        <div class="border-b border-slate-100 pb-2">
+          <h3 class="text-sm font-extrabold text-slate-900">Label Level Capaian Rapor Outstanding (1&ndash;4)</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Ubah istilah predikat perkembangan untuk Rapor Outstanding tanpa mengubah kode.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div>
+            <label for="setOutLevel1" class="block font-bold text-slate-600 mb-1">Label Level 1</label>
+            <input type="text" id="setOutLevel1" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+          <div>
+            <label for="setOutLevel2" class="block font-bold text-slate-600 mb-1">Label Level 2</label>
+            <input type="text" id="setOutLevel2" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+          <div>
+            <label for="setOutLevel3" class="block font-bold text-slate-600 mb-1">Label Level 3</label>
+            <input type="text" id="setOutLevel3" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+          <div>
+            <label for="setOutLevel4" class="block font-bold text-slate-600 mb-1">Label Level 4</label>
+            <input type="text" id="setOutLevel4" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          </div>
+        </div>
+        <div class="flex justify-end pt-2 border-t border-slate-100">
+          <button type="submit" id="btnSaveOutLevelSettings"
+            class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+            Simpan Label Level
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div id="setOutSubProgram" class="hidden space-y-4">
     <div class="card-surface p-4 space-y-3">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div class="grid grid-cols-3 gap-2">
@@ -455,10 +541,9 @@
         </table>
       </div>
     </div>
-  </div>
+    </div>
 
-  <!-- 4.3 TEMPLATE CATATAN OTOMATIS -->
-  <div id="setPanelTemplate" class="hidden card-surface p-5 space-y-4">
+    <div id="setOutSubTemplate" class="hidden card-surface p-5 space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
       <div>
         <h3 class="text-sm font-extrabold text-slate-900">Template Catatan Otomatis per Program</h3>
@@ -506,10 +591,92 @@
         </button>
       </div>
     </form>
+    </div>
   </div>
 
-  <!-- 4.4 KELAS & WALI KELAS -->
-  <div id="setPanelKelas" class="hidden space-y-4">
+  <!-- 7. PENGATURAN CETAK, KERTAS, KOP & WATERMARK (BERLAKU SEMUA RAPOR) -->
+  <div id="setPanelCetak" class="hidden card-surface p-5">
+    <form onsubmit="event.preventDefault(); submitCetakSettingsForm();" class="space-y-4 text-xs">
+      <div class="border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Kertas Cetak, Kop Rapor &amp; Watermark</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Pengaturan ukuran kertas, logo kop atas, kop bawah, dan watermark di bawah ini berlaku seragam untuk seluruh jenis rapor dan Pusat Cetak.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label for="setUkuranKertas" class="block font-bold text-slate-600 mb-1">Ukuran Kertas Cetak (Berlaku Semua Rapor)</label>
+          <select id="setUkuranKertas" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-white">
+            <option value="F4">F4 (215 x 330 mm)</option>
+            <option value="A4">A4 (210 x 297 mm)</option>
+          </select>
+        </div>
+        <div class="flex items-end pb-1">
+          <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="setTampilkanKopAnalisis" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <span>Tampilkan Kop, Watermark &amp; Kop Bawah pada Cetak/PDF Analisis SAS &amp; Daftar Nilai</span>
+          </label>
+        </div>
+        <div>
+          <label for="setLogoSekolahUrl" class="block font-bold text-slate-600 mb-1">Link Logo Kop Atas Rapor (Kiri Atas di Atas Judul)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setLogoSekolahUrl" oninput="onLogoUrlInput('setLogoSekolahUrl','prevLogoKopAtas')" placeholder="Tempel link Google Drive atau URL gambar..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevLogoKopAtas" src="" alt="Preview" class="h-9 w-auto max-w-[72px] rounded-lg border border-slate-200 object-contain bg-slate-50 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setLogoSekolahUrl','prevLogoKopAtas')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <input type="checkbox" id="setTampilkanLogoKop" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <label for="setTampilkanLogoKop" class="font-semibold text-slate-700 cursor-pointer">Tampilkan logo kop atas di lembar cetak rapor</label>
+          </div>
+        </div>
+        <div>
+          <label for="setLogoKopBawahUrl" class="block font-bold text-slate-600 mb-1">Link Logo Kop Bawah Rapor (Full di Bagian Bawah)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setLogoKopBawahUrl" oninput="onLogoUrlInput('setLogoKopBawahUrl','prevLogoKopBawah')" placeholder="Tempel link Google Drive atau URL gambar kop bawah..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevLogoKopBawah" src="" alt="Preview" class="h-9 w-auto max-w-[96px] rounded-lg border border-slate-200 object-contain bg-slate-50 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setLogoKopBawahUrl','prevLogoKopBawah')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <input type="checkbox" id="setTampilkanLogoKopBawah" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <label for="setTampilkanLogoKopBawah" class="font-semibold text-slate-700 cursor-pointer">Tampilkan logo kop bawah full di bagian bawah rapor</label>
+          </div>
+        </div>
+        <div class="md:col-span-2">
+          <label for="setWatermarkRaporUrl" class="block font-bold text-slate-600 mb-1">Link Watermark Rapor (Tengah Lembar, Opasitas Samar)</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="setWatermarkRaporUrl" oninput="onLogoUrlInput('setWatermarkRaporUrl','prevWatermarkRapor')" placeholder="Tempel link Google Drive atau URL gambar watermark..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 font-medium">
+            <img id="prevWatermarkRapor" src="" alt="Preview" class="h-9 w-9 rounded-lg border border-slate-200 object-contain bg-slate-50 opacity-30 hidden" referrerpolicy="no-referrer">
+            <button type="button" onclick="clearLogoUrlInput('setWatermarkRaporUrl','prevWatermarkRapor')" title="Kosongkan link logo" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer">&times;</button>
+          </div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <input type="checkbox" id="setTampilkanWatermark" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+            <label for="setTampilkanWatermark" class="font-semibold text-slate-700 cursor-pointer">Tampilkan watermark transparan di belakang teks rapor</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="submit" id="btnSaveCetakSettings"
+          class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          Simpan Pengaturan Cetak &amp; Kop
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 8. MASTER DATA & AKUN PENGGUNA -->
+  <div id="setPanelMasterData" class="hidden space-y-4">
+    <div class="card-surface p-3 flex flex-wrap items-center gap-1.5">
+      <button type="button" data-mdsub="kelas" onclick="switchMasterDataSub('kelas')"
+        class="set-mdsub-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-robbaniBlue text-white cursor-pointer">Kelas &amp; Wali Kelas</button>
+      <button type="button" data-mdsub="mapel" onclick="switchMasterDataSub('mapel')"
+        class="set-mdsub-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Mata Pelajaran</button>
+      <button type="button" data-mdsub="siswa" onclick="switchMasterDataSub('siswa')"
+        class="set-mdsub-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Data Siswa</button>
+      <button type="button" data-mdsub="pengguna" onclick="switchMasterDataSub('pengguna')"
+        class="set-mdsub-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Pengguna &amp; Sandi</button>
+    </div>
+
+    <div id="setMdSubKelas" class="space-y-4">
     <div class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <h3 class="text-sm font-extrabold text-slate-900">Daftar Kelas &amp; Wali Kelas</h3>
@@ -543,10 +710,9 @@
         </table>
       </div>
     </div>
-  </div>
+    </div>
 
-  <!-- 4.4B MATA PELAJARAN (FLEKSIBEL) -->
-  <div id="setPanelMapel" class="hidden space-y-4">
+    <div id="setMdSubMapel" class="hidden space-y-4">
     <div class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <h3 class="text-sm font-extrabold text-slate-900">Daftar Mata Pelajaran (Rapor Hasil Belajar &amp; Guru Mapel)</h3>
@@ -575,10 +741,9 @@
         </table>
       </div>
     </div>
-  </div>
+    </div>
 
-  <!-- 4.5 DATA SISWA (BACKEND SEARCH & PAGINATION + IMPOR) -->
-  <div id="setPanelSiswa" class="hidden space-y-4">
+    <div id="setMdSubSiswa" class="hidden space-y-4">
     <div class="card-surface p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
         <div class="relative w-full sm:w-52">
@@ -646,10 +811,9 @@
         </div>
       </div>
     </div>
-  </div>
+    </div>
 
-  <!-- 4.6 PENGGUNA & KATA SANDI -->
-  <div id="setPanelPengguna" class="hidden space-y-4">
+    <div id="setMdSubPengguna" class="hidden space-y-4">
     <div class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <h3 class="text-sm font-extrabold text-slate-900">Akun Pengguna (Admin, Wali Kelas &amp; Guru Mapel)</h3>
@@ -711,9 +875,10 @@
         </table>
       </div>
     </div>
+    </div>
   </div>
 
-  <!-- 4.7 RESET DATA SELEKTIF -->
+  <!-- 9. RESET DATA SELEKTIF & DATA DUMMY -->
   <div id="setPanelReset" class="hidden space-y-4">
     <div class="card-surface p-5 border border-rose-200 space-y-5">
       <div class="flex items-start gap-3 border-b border-rose-100 pb-4">
@@ -795,6 +960,28 @@
           class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm cursor-pointer shrink-0">
           Jalankan Reset Data Terpilih...
         </button>
+      </div>
+    </div>
+
+    <!-- DATA DUMMY PENGUJIAN KHUSUS KELAS 1A -->
+    <div class="card-surface p-5 border border-sky-200 bg-sky-50/30 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-robbaniNavy">Generator Data Dummy Pengujian (Khusus Kelas 1A)</h3>
+          <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
+            Mengisi <strong>20 siswa dummy</strong>, <strong>10 guru mapel aktif</strong> (sandi bawaan: <code class="bg-white px-1 rounded font-bold">guru123</code>), skor butir SAS, nilai LM &amp; rapor, Pengembangan Diri, QA 5 bulan, Rapor Outstanding, serta Laporan Bulanan. Seluruh ID diberi prefiks <code class="bg-white px-1 rounded font-bold">DMY-</code> agar dapat dihapus bersih kapan saja tanpa menyentuh data asli.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" id="btnSeedDummyKelas1" onclick="triggerSeedDummyKelas1()"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shadow-sm cursor-pointer">
+            Buat Data Dummy Kelas 1 (20 Siswa)
+          </button>
+          <button type="button" id="btnClearDummyData" onclick="triggerClearDummyData()"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-300 text-rose-700 text-xs font-extrabold cursor-pointer">
+            Hapus Semua Data Dummy
+          </button>
+        </div>
       </div>
     </div>
   </div>

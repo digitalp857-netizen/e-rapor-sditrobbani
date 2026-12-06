@@ -537,15 +537,15 @@
             <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
               <button type="button" id="btnOutSubInput" onclick="switchMainTab('input')"
                 class="out-subtab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white cursor-pointer">
-                1. Input Nilai
+                &#9312; Input <span id="outTabInputProg" class="ml-1 px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-extrabold">0/0</span>
               </button>
               <button type="button" id="btnOutSubRekap" onclick="switchMainTab('rekap')"
                 class="out-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-                2. Rekap Kelengkapan
+                &#9313; Pratinjau
               </button>
               <button type="button" id="btnOutSubCetak" onclick="switchMainTab('cetak')"
                 class="out-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-                3. Cetak &amp; PDF
+                &#9314; Print
               </button>
             </div>
             <span class="text-[11px] font-semibold text-slate-500 px-2">Outstanding Student Profile</span>
@@ -559,6 +559,7 @@
           <?!= include('view_rapor_akademik'); ?>
           <?!= include('view_qa'); ?>
           <?!= include('view_pusat_cetak'); ?>
+          <?!= include('view_laporan_bulanan'); ?>
         </div>
 
       </main>
@@ -622,6 +623,7 @@
   <?!= include('js_rapor_akademik'); ?>
   <?!= include('js_qa'); ?>
   <?!= include('js_pusat_cetak'); ?>
+  <?!= include('js_laporan_bulanan'); ?>
 </body>
 
 </html>

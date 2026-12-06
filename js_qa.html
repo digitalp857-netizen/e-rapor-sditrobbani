@@ -151,28 +151,55 @@ function onQaMasterJenjangChange() {
   loadQaWorkspace(true);
 }
 
+function updateQaTabProgress() {
+  var ws = QA_STATE.workspace;
+  var progEl = document.getElementById('qaTabInputProg');
+  if (!progEl || !ws) return;
+  var students = ws.students || [];
+  var filled = 0;
+  for (var i = 0; i < students.length; i++) {
+    var sk = QA_STATE.draftScoresBySiswa[students[i].idSiswa];
+    if (sk && typeof sk === 'object' && Object.keys(sk).length > 0) filled += 1;
+  }
+  progEl.textContent = filled + '/' + students.length;
+}
+
 function switchQaSubTab(tab, silent) {
-  QA_STATE.subTab = tab;
-  var panels = { input: 'qaPanelInput', master: 'qaPanelMaster', cetak: 'qaPanelCetak' };
-  var btns = { input: 'btnQaTabInput', master: 'btnQaTabMaster', cetak: 'btnQaTabCetak' };
-  Object.keys(panels).forEach(function (k) {
-    var p = document.getElementById(panels[k]);
-    var b = document.getElementById(btns[k]);
-    if (p) p.classList.toggle('hidden', k !== tab);
-    if (b) {
-      if (k === tab) {
-        b.classList.add('bg-robbaniBlue', 'text-white', 'font-extrabold', 'shadow-xs');
-        b.classList.remove('text-slate-700', 'font-bold');
-      } else {
-        b.classList.remove('bg-robbaniBlue', 'text-white', 'font-extrabold', 'shadow-xs');
-        b.classList.add('text-slate-700', 'font-bold');
-      }
+  if (tab === 'cetak') tab = 'preview';
+  if (tab === 'master') {
+    if (typeof switchMainTab === 'function' && typeof switchSettingsSubTab === 'function') {
+      switchMainTab('pengaturan');
+      switchSettingsSubTab('qa_master');
     }
+    return;
+  }
+  if (tab !== 'input' && tab !== 'preview' && tab !== 'print') tab = 'input';
+  QA_STATE.subTab = tab;
+
+  var pIn = document.getElementById('qaPanelInput');
+  var pPr = document.getElementById('qaPanelCetak');
+  var pPt = document.getElementById('qaPanelPrint');
+  var pMs = document.getElementById('qaPanelMaster');
+  if (pIn) pIn.classList.toggle('hidden', tab !== 'input');
+  if (pPr) pPr.classList.toggle('hidden', tab !== 'preview');
+  if (pPt) pPt.classList.toggle('hidden', tab !== 'print');
+  if (pMs) pMs.classList.add('hidden');
+
+  [
+    { id: 'btnQaTabInput', key: 'input' },
+    { id: 'btnQaTabPreview', key: 'preview' },
+    { id: 'btnQaTabPrint', key: 'print' }
+  ].forEach(function (it) {
+    var b = document.getElementById(it.id);
+    if (!b) return;
+    b.className = (it.key === tab)
+      ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer'
+      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer';
   });
+
   if (!silent && QA_STATE.workspace) {
     if (tab === 'input') renderQaInputSection();
-    else if (tab === 'master') renderQaMasterSection();
-    else if (tab === 'cetak') renderQaCetakSection();
+    else if (tab === 'preview') renderQaCetakSection();
   }
 }
 
@@ -262,9 +289,17 @@ function applyQaWorkspacePayload(res) {
     }
   });
 
+  var rolesQa = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false };
+  var btnJumpPeng = document.getElementById('btnQaJumpPengaturan');
+  if (btnJumpPeng) btnJumpPeng.classList.toggle('hidden', !rolesQa.isAdmin);
+  updateQaTabProgress();
+
   renderQaInputSection();
   renderQaMasterSection();
   renderQaCetakSection();
+  if (typeof attachHorizontalScrollWatcher === 'function') {
+    setTimeout(function () { attachHorizontalScrollWatcher('qaInputScrollWrap'); }, 60);
+  }
 }
 
 // ============================================================================
@@ -290,7 +325,12 @@ function switchQaInputMode(mode) {
   document.getElementById('qaInputSingleWrap').classList.toggle('hidden', mode !== 'single');
   document.getElementById('qaInputMassalWrap').classList.toggle('hidden', mode !== 'massal');
   if (mode === 'single') renderQaSingleAspects();
-  else renderQaMassalTable();
+  else {
+    renderQaMassalTable();
+    if (typeof attachHorizontalScrollWatcher === 'function') {
+      setTimeout(function () { attachHorizontalScrollWatcher('qaInputScrollWrap'); }, 40);
+    }
+  }
 }
 
 function renderQaInputSection() {

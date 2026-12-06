@@ -11,7 +11,17 @@ var _dashTotalPages = 1;
 var _dashInitialized = false;
 var _dashActiveSubTab = 'ringkasan';
 var _dashUnifiedCache = null;
+var _dashRaporScope = 'school';
 var _dashSearchDebounceTimer = null;
+
+function setDashRaporScope(scope) {
+  _dashRaporScope = (scope === 'mine') ? 'mine' : 'school';
+  var bS = document.getElementById('btnDashRaporScopeSchool');
+  var bM = document.getElementById('btnDashRaporScopeMine');
+  if (bS) bS.className = (_dashRaporScope === 'school') ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-robbaniBlue text-white cursor-pointer' : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer';
+  if (bM) bM.className = (_dashRaporScope === 'mine') ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-robbaniBlue text-white cursor-pointer' : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer';
+  loadDashboardData(true);
+}
 
 function onDashSearchInput() {
   var inp = document.getElementById('dashSearchInput');
@@ -151,6 +161,11 @@ function initDashboardView() {
   var qaTabBtn = document.querySelector('.dash-subtab-btn[data-dashtab="qa"]');
   if (qaTabBtn) qaTabBtn.classList.toggle('hidden', hideNonMapel);
 
+  var scopeWrapR = document.getElementById('dashRaporScopeWrap');
+  var canSwitchR = Boolean(roles.isAdmin && (roles.hasWaliKelas || roles.hasGuruMapel));
+  if (scopeWrapR) scopeWrapR.classList.toggle('hidden', !canSwitchR);
+  if (!canSwitchR) _dashRaporScope = 'school';
+
   var badge = document.getElementById('dashRoleBadge');
   if (badge) {
     var roleText = roles.isAdmin
@@ -182,7 +197,7 @@ function loadDashboardData(forceReload) {
   var lvl = document.getElementById('dashFilterLevel') ? document.getElementById('dashFilterLevel').value : '';
   var src = document.getElementById('dashSearchInput') ? document.getElementById('dashSearchInput').value.trim() : '';
 
-  var cacheKey = [thn, sem, fase, kls, prog, lvl, src, _dashPage].join('|');
+  var cacheKey = [thn, sem, fase, kls, prog, lvl, src, _dashPage, _dashRaporScope].join('|');
   if (!forceReload && _dashUnifiedCache && _dashUnifiedCache._cacheKey === cacheKey) {
     renderUnifiedDashboardAll(_dashUnifiedCache);
     updateDashContextualStrip((_dashUnifiedCache.outstanding && _dashUnifiedCache.outstanding.totalCount) || 0);
@@ -199,6 +214,7 @@ function loadDashboardData(forceReload) {
     namaProgram: prog,
     levelFilter: lvl,
     search: src,
+    scopeMode: _dashRaporScope,
     page: _dashPage,
     limit: 15
   }).then(function (res) {
@@ -243,9 +259,134 @@ function renderUnifiedDashboardAll(res) {
   document.getElementById('uniKpiOutSub').textContent = (out.siswaLengkap || 0) + ' / ' + (out.totalSiswa || 0) + ' siswa lengkap';
 
   renderUnifiedReadinessTable(res.readinessMatrix || []);
+  renderDashboardEducationalAnalytics(res);
   if (_dashActiveSubTab === 'akademik') renderUnifiedAkademikSection(res);
   if (_dashActiveSubTab === 'qa') renderUnifiedQaSection(res);
   if (res.outstanding) renderDashboardAnalytics(res.outstanding);
+}
+
+function renderDashboardEducationalAnalytics(res) {
+  var kt = res.ketuntasan || { totalDinilai: 0, totalTuntas: 0, persenTuntas: 0, totalRemedial: 0, distribusi: { A: 0, B: 0, C: 0, D: 0 } };
+  var d = kt.distribusi || { A: 0, B: 0, C: 0, D: 0 };
+  var ew = Array.isArray(res.earlyWarning) ? res.earlyWarning : [];
+
+  var ePct = document.getElementById('dashEduKetuntasanPct');
+  var eSub = document.getElementById('dashEduKetuntasanSub');
+  var eDst = document.getElementById('dashEduDistribusi');
+  var eRem = document.getElementById('dashEduRemedialCount');
+  var eWrn = document.getElementById('dashEduWarningSub');
+  if (ePct) ePct.textContent = (kt.persenTuntas || 0) + '%';
+  if (eSub) eSub.textContent = (kt.totalTuntas || 0) + ' dari ' + (kt.totalDinilai || 0) + ' nilai mapel tuntas KKM';
+  if (eDst) eDst.textContent = 'A: ' + (d.A || 0) + ' | B: ' + (d.B || 0) + ' | C: ' + (d.C || 0) + ' | D: ' + (d.D || 0);
+  if (eRem) eRem.textContent = (kt.totalRemedial || 0) + ' Kasus';
+  if (eWrn) eWrn.textContent = ew.length + ' siswa masuk daftar peringatan dini';
+
+  // Heatmap Kelas x Mapel
+  var hm = res.heatmap || { mapels: [], rows: [] };
+  var theadHm = document.getElementById('theadDashHeatmap');
+  var tbodyHm = document.getElementById('tbodyDashHeatmap');
+  if (theadHm && tbodyHm) {
+    var mList = hm.mapels || [];
+    var rList = hm.rows || [];
+    if (mList.length === 0 || rList.length === 0) {
+      theadHm.innerHTML = '';
+      tbodyHm.innerHTML = '<tr><td class="p-5 text-center text-xs text-slate-400">Belum ada data heatmap kelas &times; mapel.</td></tr>';
+    } else {
+      theadHm.innerHTML = '<tr><th class="p-2 border border-slate-200 text-left min-w-[110px]">Kelas</th>' +
+        mList.map(function (m) {
+          var lbl = m.namaMapel.length > 14 ? (m.namaMapel.slice(0, 12) + '..') : m.namaMapel;
+          return '<th class="p-2 border border-slate-200 text-center min-w-[78px]" title="' + escapeHtmlClient(m.namaMapel) + ' (KKM ' + (m.kkm || 80) + ')">' + escapeHtmlClient(lbl) + '</th>';
+        }).join('') + '</tr>';
+
+      tbodyHm.innerHTML = rList.map(function (row) {
+        return '<tr><td class="p-2 border border-slate-200 font-extrabold text-slate-900 whitespace-nowrap">Kls ' + escapeHtmlClient(row.namaKelas) + '</td>' +
+          (row.cells || []).map(function (c, cIdx) {
+            if (!c.count) return '<td class="p-2 border border-slate-200 text-center text-slate-300">-</td>';
+            var kkm = (mList[cIdx] && mList[cIdx].kkm) ? mList[cIdx].kkm : 80;
+            var cls = (Number(c.avg) >= kkm)
+              ? 'bg-emerald-50 text-emerald-800'
+              : (Number(c.avg) >= (kkm - 8) ? 'bg-amber-50 text-amber-800' : 'bg-rose-50 text-rose-800');
+            return '<td class="p-1.5 border border-slate-200 text-center font-bold ' + cls + '" title="Ketuntasan: ' + c.pctTuntas + '% (' + c.count + ' siswa)"><div>' + c.avg + '</div><div class="text-[9px] font-semibold">' + c.pctTuntas + '%</div></td>';
+          }).join('') + '</tr>';
+      }).join('');
+      if (typeof attachHorizontalScrollWatcher === 'function') {
+        setTimeout(function () { attachHorizontalScrollWatcher('dashHeatmapScrollWrap'); }, 40);
+      }
+    }
+  }
+
+  // Early Warning
+  var tbEw = document.getElementById('tbodyDashEarlyWarning');
+  if (tbEw) {
+    tbEw.innerHTML = ew.length ? ew.map(function (w) {
+      return '<tr class="hover:bg-rose-50/40">' +
+        '<td class="font-bold text-slate-900">' + escapeHtmlClient(w.namaSiswa) + '</td>' +
+        '<td class="text-xs font-semibold">Kls ' + escapeHtmlClient(w.namaKelas) + '</td>' +
+        '<td class="text-[11px] text-rose-700 font-semibold">' + escapeHtmlClient(w.mapelBelumTuntas || 'Tuntas mapel') + '</td>' +
+        '<td class="text-center"><span class="px-2 py-0.5 rounded-full ' + (w.totalAlpha > 0 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600') + ' text-[10px] font-extrabold">' + (w.totalAlpha || 0) + (w.kehadiranPct !== null ? (' (' + w.kehadiranPct + '%)') : '') + '</span></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="4" class="p-5 text-center text-xs text-emerald-700 font-semibold">Tidak ada siswa berisiko tinggi saat ini.</td></tr>';
+  }
+
+  // Top 10 Siswa Berprestasi
+  var tsList = Array.isArray(res.topStudents) ? res.topStudents : [];
+  var tbTs = document.getElementById('tbodyDashTopStudents');
+  if (tbTs) {
+    tbTs.innerHTML = tsList.length ? tsList.map(function (s, idx) {
+      return '<tr class="hover:bg-emerald-50/40">' +
+        '<td class="text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
+        '<td class="font-bold text-slate-900">' + escapeHtmlClient(s.namaSiswa) + '</td>' +
+        '<td class="text-xs">Kelas ' + escapeHtmlClient(s.namaKelas) + '</td>' +
+        '<td class="text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">' + s.avgNilai + '</span></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="4" class="p-5 text-center text-xs text-slate-400">Belum ada nilai akademik terinput.</td></tr>';
+  }
+
+  // Soal SAS Tersulit & Selisih LM vs SAS
+  var ssList = Array.isArray(res.soalTersulit) ? res.soalTersulit : [];
+  var tbSs = document.getElementById('tbodyDashSoalSulit');
+  if (tbSs) {
+    tbSs.innerHTML = ssList.length ? ssList.map(function (q) {
+      return '<tr><td class="font-semibold">Kls ' + escapeHtmlClient(q.namaKelas) + '</td><td class="text-xs">' + escapeHtmlClient(q.namaMapel) + '</td><td class="text-center font-extrabold">No. ' + q.noSoal + '</td><td class="text-center"><span class="px-2 py-0.5 rounded-full ' + (q.tkPct <= 30 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') + ' text-[10px] font-extrabold">' + q.tkPct + '%</span></td></tr>';
+    }).join('') : '<tr><td colspan="4" class="p-5 text-center text-xs text-slate-400">Belum ada data skor butir SAS.</td></tr>';
+  }
+
+  var lmSasList = Array.isArray(res.selisihLmSas) ? res.selisihLmSas : [];
+  var tbLmSas = document.getElementById('tbodyDashSelisihLmSas');
+  if (tbLmSas) {
+    tbLmSas.innerHTML = lmSasList.length ? lmSasList.map(function (it) {
+      var diffStr = (it.selisih === '' || it.selisih === undefined) ? '-' : ((it.selisih > 0 ? '+' : '') + it.selisih);
+      var diffCls = (it.selisih !== '' && Math.abs(it.selisih) >= 12) ? 'text-rose-700 font-extrabold' : 'text-slate-700 font-bold';
+      return '<tr><td class="font-bold text-slate-800">' + escapeHtmlClient(it.namaMapel) + '</td><td class="text-center tabular-nums">' + (it.avgLm === '' ? '-' : it.avgLm) + '</td><td class="text-center tabular-nums">' + (it.avgSas === '' ? '-' : it.avgSas) + '</td><td class="text-center tabular-nums ' + diffCls + '">' + diffStr + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="p-5 text-center text-xs text-slate-400">Belum ada perbandingan LM vs SAS.</td></tr>';
+  }
+}
+
+function exportDashboardMutuExcel() {
+  var res = _dashUnifiedCache;
+  if (!res || !Array.isArray(res.mapelStats) || typeof downloadExcelWorkbookClient !== 'function') {
+    showToast('Data Dashboard Rapor belum dimuat.', 'warning');
+    return;
+  }
+  var set = APP_STATE.settings || {};
+  var headers = ['No', 'Mata Pelajaran', 'Rata-rata Nilai', 'Terisi (Siswa)', 'Total Target', 'Kasus Remedial'];
+  var rows = res.mapelStats.map(function (m, idx) {
+    return [idx + 1, m.namaMapel, m.avgNilai || 0, m.filledCount || 0, m.totalSiswa || 0, m.remedialCount || 0];
+  });
+  var kt = res.ketuntasan || {};
+  downloadExcelWorkbookClient('Laporan_Mutu_Sekolah_' + (APP_STATE.selectedTahun || ''), 'MutuPendidikan', headers, rows, {
+    title: 'LAPORAN ANALITIK MUTU AKADEMIK & KESIAPAN RAPOR',
+    subtitle: 'Tahun Pelajaran ' + (APP_STATE.selectedTahun || '-') + ' | Ketuntasan KKM: ' + (kt.persenTuntas || 0) + '%',
+    schoolName: set.namaSekolah || 'SDIT Robbani',
+    signatureBlock: {
+      kepsek: set.namaKepalaSekolah || '',
+      nipKepsek: set.nipKepalaSekolah || '',
+      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''),
+      jabatanKanan: 'Waka Kurikulum',
+      namaKanan: (APP_STATE.user && APP_STATE.user.nama) ? APP_STATE.user.nama : '-'
+    }
+  });
+  showToast('Excel Laporan Mutu Pendidikan berhasil diunduh.', 'success');
 }
 
 function pctBadgeHtml(pct) {
@@ -763,25 +904,25 @@ function initDashboardBulananView(forceReload) {
   var mBadge = document.getElementById('dashBulActiveMonthBadge');
   if (mBadge) mBadge.textContent = 'Bulan: ' + (bln || '-') + ' (' + sem + ' ' + thn + ')';
 
-  var cacheKey = [thn, sem, kls, _dashBulScope].join('|');
+  var cacheKey = [thn, sem, kls, bln, _dashBulScope].join('|');
   if (!forceReload && _dashBulCache && _dashBulCache._bulKey === cacheKey) {
     renderDashboardBulananView(_dashBulCache);
     return;
   }
 
   var reqToken = (typeof createRequestToken === 'function') ? createRequestToken('dashBulanan') : 0;
-  callServer('getUnifiedDashboardData', {
+  callServer('getDashboardBulananData', {
     sessionToken: APP_STATE.sessionToken,
     tahunAjaran: thn,
     semester: sem,
+    bulan: bln,
     idKelas: kls,
-    page: 1,
-    limit: 15
+    scopeMode: _dashBulScope
   }).then(function (res) {
     if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('dashBulanan', reqToken)) return;
     if (!res || res.status !== 'success') {
       var tb = document.getElementById('tbodyDashBulClasses');
-      if (tb) tb.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat Dashboard Bulanan.') + '</td></tr>';
+      if (tb) tb.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat Dashboard Bulanan.') + '</td></tr>';
       return;
     }
     res._bulKey = cacheKey;
@@ -790,7 +931,7 @@ function initDashboardBulananView(forceReload) {
   }).catch(function () {
     if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('dashBulanan', reqToken)) return;
     var tb = document.getElementById('tbodyDashBulClasses');
-    if (tb) tb.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-rose-600 font-semibold">Koneksi terganggu saat memuat Dashboard Bulanan.</td></tr>';
+    if (tb) tb.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-xs text-rose-600 font-semibold">Koneksi terganggu saat memuat Dashboard Bulanan.</td></tr>';
   });
 }
 
@@ -825,68 +966,111 @@ function jumpFromDashBulToModule(targetTab, idKelas) {
 
 function renderDashboardBulananView(res) {
   var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isGuruMapel: false };
-  var matrix = Array.isArray(res.readinessMatrix) ? res.readinessMatrix.slice() : [];
-  if (roles.isAdmin && _dashBulScope === 'mine') {
-    var mineSet = getDashBulMineClassSet();
-    if (Object.keys(mineSet).length > 0) {
-      matrix = matrix.filter(function (row) { return Boolean(mineSet[row.idKelas]); });
+  var kpi = res.kpi || {};
+  var prevTxt = (kpi.prevKehadiranPct !== null && kpi.prevKehadiranPct !== undefined)
+    ? ((kpi.kehadiranPct >= kpi.prevKehadiranPct ? ' | Naik +' : ' | Turun ') + (kpi.kehadiranPct - kpi.prevKehadiranPct) + '% vs bln lalu')
+    : '';
+
+  document.getElementById('dashBulKpiKehadiran').textContent = (kpi.kehadiranPct || 0) + '%';
+  document.getElementById('dashBulKpiKehadiranSub').textContent = 'S:' + (kpi.totalSakit || 0) + ' | I:' + (kpi.totalIzin || 0) + ' | A:' + (kpi.totalAlpha || 0) + prevTxt;
+  document.getElementById('dashBulKpiQaIdx').textContent = Number(kpi.avgQaIndeks || 0).toFixed(2).replace('.', ',');
+  document.getElementById('dashBulKpiQaSub').textContent = (kpi.qaPct || 0) + '% siswa terisi QA';
+  document.getElementById('dashBulKpiWatchlist').textContent = String(kpi.siswaPerhatianCount || 0);
+  document.getElementById('dashBulKpiPatuh').textContent = (kpi.kelasPatuhCount || 0) + ' / ' + (kpi.totalKelas || 0) + ' Kelas';
+  document.getElementById('dashBulKpiPatuhSub').textContent = (kpi.laporanFilledCount || 0) + ' / ' + (kpi.totalSiswa || 0) + ' siswa (' + (kpi.laporanTerisiPct || 0) + '%) terlapor';
+
+  var tbTrend = document.getElementById('tbodyDashBulTrend');
+  var trend = Array.isArray(res.monthlyTrend) ? res.monthlyTrend : [];
+  if (tbTrend) {
+    tbTrend.innerHTML = trend.length ? trend.map(function (t) {
+      var isAct = String(t.bulan || '') === String(res.bulan || '');
+      return '<tr class="' + (isAct ? 'bg-sky-50/70 font-bold' : '') + '">' +
+        '<td class="font-bold text-slate-900">' + escapeHtmlClient(t.bulan) + (isAct ? ' <span class="text-[10px] text-robbaniBlue">(Aktif)</span>' : '') + '</td>' +
+        '<td class="text-center">' + pctBadgeHtml(t.kehadiranPct) + '</td>' +
+        '<td class="text-center tabular-nums">' + (t.totalSakit || 0) + '</td>' +
+        '<td class="text-center tabular-nums">' + (t.totalIzin || 0) + '</td>' +
+        '<td class="text-center font-bold text-rose-700 tabular-nums">' + (t.totalAlpha || 0) + '</td>' +
+        '<td class="text-center tabular-nums text-xs text-slate-600">' + (t.filledCount || 0) + ' / ' + (t.totalSiswa || 0) + '</td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="6" class="p-4 text-center text-xs text-slate-400">Belum ada tren bulanan.</td></tr>';
+  }
+
+  var weakBox = document.getElementById('dashBulWeakQaList');
+  var weakList = Array.isArray(res.weakQaAspek) ? res.weakQaAspek : [];
+  if (weakBox) {
+    weakBox.innerHTML = weakList.length ? weakList.map(function (w) {
+      return '<div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2">' +
+        '<div><div class="font-bold text-slate-900">Aspek ' + w.noAspek + ': ' + escapeHtmlClient(w.namaAspek) + '</div><div class="text-[10px] text-amber-800">Perlu penguatan pembiasaan bulan depan</div></div>' +
+        '<span class="px-2 py-0.5 rounded-lg bg-white border border-amber-300 font-extrabold text-amber-900 shrink-0">' + Number(w.avgIndeks || 0).toFixed(2).replace('.', ',') + '</span>' +
+      '</div>';
+    }).join('') : '<div class="p-3 rounded-xl bg-slate-50 text-slate-500">Belum ada data QA terisi pada cakupan ini.</div>';
+  }
+
+  var tbody = document.getElementById('tbodyDashBulClasses');
+  var classes = Array.isArray(res.classComparison) ? res.classComparison : [];
+  if (tbody) {
+    if (classes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-xs text-slate-500">Tidak ada kelas pada cakupan ini.</td></tr>';
+    } else {
+      tbody.innerHTML = classes.map(function (row, idx) {
+        var aksiBtns = roles.isGuruMapel
+          ? '<button type="button" onclick="jumpFromDashBulToModule(\'sas_analisis\',\'' + escapeHtmlClient(row.idKelas) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-robbaniBlue text-[11px] font-bold cursor-pointer">SAS &amp; Nilai</button>'
+          : '<div class="inline-flex items-center justify-center gap-1">' +
+              '<button type="button" onclick="jumpFromDashBulToModule(\'laporan_bulanan\',\'' + escapeHtmlClient(row.idKelas) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold cursor-pointer">Lap. Bulanan</button>' +
+              '<button type="button" onclick="jumpFromDashBulToModule(\'rapor_qa\',\'' + escapeHtmlClient(row.idKelas) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-robbaniBlue text-[11px] font-bold cursor-pointer">QA</button>' +
+            '</div>';
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="col-no-cell text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
+          '<td><div class="font-bold text-slate-900">Kelas ' + escapeHtmlClient(row.namaKelas) + ' <span class="text-[10px] text-emerald-700">(Fase ' + escapeHtmlClient(row.fase) + ')</span></div><div class="text-[10px] text-slate-500">Wali: ' + escapeHtmlClient(row.namaWaliKelas || '-') + '</div></td>' +
+          '<td class="text-center font-bold text-slate-700 tabular-nums">' + (row.totalSiswa || 0) + '</td>' +
+          '<td class="text-center">' + pctBadgeHtml(row.kehadiranPct) + '</td>' +
+          '<td class="text-center text-xs tabular-nums">S:' + (row.sakit || 0) + ' | I:' + (row.izin || 0) + ' | <b class="text-rose-700">A:' + (row.alpha || 0) + '</b></td>' +
+          '<td class="text-center">' + pctBadgeHtml(row.laporanPct) + '</td>' +
+          '<td class="text-center text-xs font-bold tabular-nums">' + (row.qaPct || 0) + '% (' + Number(row.avgQaIndeks || 0).toFixed(2).replace('.', ',') + ')</td>' +
+          '<td class="text-center">' + aksiBtns + '</td>' +
+        '</tr>';
+      }).join('');
     }
   }
 
-  var kpis = res.kpis || {};
-  var qa = kpis.qa || { persen: 0, filledCount: 0, totalSiswa: 0, avgIndeks: 0 };
-  var pd = kpis.pd || { persen: 0, filledCount: 0, totalSiswa: 0 };
-
-  var totalStu = 0;
-  var sumQaPct = 0;
-  var sumPdPct = 0;
-  for (var i = 0; i < matrix.length; i++) {
-    totalStu += Number(matrix[i].totalSiswa || 0);
-    sumQaPct += Number(matrix[i].qaPct || 0);
-    sumPdPct += Number(matrix[i].pdPct || 0);
+  var tbWatch = document.getElementById('tbodyDashBulWatchlist');
+  var wl = Array.isArray(res.watchlistSiswa) ? res.watchlistSiswa : [];
+  if (tbWatch) {
+    tbWatch.innerHTML = wl.length ? wl.map(function (w, idx) {
+      return '<tr class="hover:bg-rose-50/40">' +
+        '<td class="col-no-cell text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
+        '<td class="font-bold text-slate-900">' + escapeHtmlClient(w.namaSiswa) + '</td>' +
+        '<td class="text-xs text-slate-600">Kelas ' + escapeHtmlClient(w.namaKelas) + ' (' + escapeHtmlClient(w.namaWaliKelas) + ')</td>' +
+        '<td class="text-center"><span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-extrabold">' + (w.kehadiranPct || 0) + '%</span></td>' +
+        '<td class="text-center text-xs font-bold tabular-nums">S:' + (w.sakit || 0) + ' | I:' + (w.izin || 0) + ' | <span class="text-rose-700">A:' + (w.alpha || 0) + '</span></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="5" class="p-5 text-center text-xs text-emerald-700 font-semibold">Tidak ada siswa dengan absensi kritis pada bulan ini.</td></tr>';
   }
-  var qaPctShow = (roles.isAdmin && _dashBulScope === 'mine' && matrix.length > 0)
-    ? Math.round(sumQaPct / matrix.length)
-    : (qa.persen || 0);
-  var pdPctShow = (roles.isAdmin && _dashBulScope === 'mine' && matrix.length > 0)
-    ? Math.round(sumPdPct / matrix.length)
-    : (pd.persen || 0);
+}
 
-  document.getElementById('dashBulKpiQaPct').textContent = qaPctShow + '%';
-  document.getElementById('dashBulKpiQaSub').textContent = (roles.isAdmin && _dashBulScope === 'mine')
-    ? ('Rata-rata kelas tugas saya (' + matrix.length + ' kelas)')
-    : ((qa.filledCount || 0) + ' / ' + (qa.totalSiswa || 0) + ' siswa terisi QA');
-  document.getElementById('dashBulKpiQaIdx').textContent = Number(qa.avgIndeks || 0).toFixed(2).replace('.', ',');
-  document.getElementById('dashBulKpiPdPct').textContent = pdPctShow + '%';
-  document.getElementById('dashBulKpiPdSub').textContent = (roles.isAdmin && _dashBulScope === 'mine')
-    ? ('Kesiapan PD & Absensi tugas saya')
-    : ((pd.filledCount || 0) + ' / ' + (pd.totalSiswa || 0) + ' siswa lengkap PD');
-  document.getElementById('dashBulKpiScopeVal').textContent = matrix.length + ' Kelas';
-  document.getElementById('dashBulKpiScopeSub').textContent = totalStu + ' siswa aktif terpantau';
-
-  var tbody = document.getElementById('tbodyDashBulClasses');
-  if (!tbody) return;
-  if (matrix.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-500">Tidak ada kelas pada cakupan ini.</td></tr>';
+function exportDashboardBulananExcel() {
+  var res = _dashBulCache;
+  if (!res || !Array.isArray(res.classComparison) || typeof downloadExcelWorkbookClient !== 'function') {
+    showToast('Data Dashboard Bulanan belum dimuat.', 'warning');
     return;
   }
-
-  tbody.innerHTML = matrix.map(function (row, idx) {
-    var aksiBtns = roles.isGuruMapel
-      ? '<button type="button" onclick="jumpFromDashBulToModule(\'sas_analisis\',\'' + escapeHtmlClient(row.idKelas) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-robbaniBlue text-[11px] font-bold cursor-pointer">SAS &amp; Nilai</button>'
-      : '<div class="inline-flex items-center justify-center gap-1">' +
-          '<button type="button" onclick="jumpFromDashBulToModule(\'rapor_qa\',\'' + escapeHtmlClient(row.idKelas) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-robbaniBlue text-[11px] font-bold cursor-pointer">Rapor QA</button>' +
-          '<button type="button" onclick="jumpFromDashBulToModule(\'laporan_bulanan\',\'' + escapeHtmlClient(row.idKelas) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold cursor-pointer">Lap. Bulanan</button>' +
-        '</div>';
-    return '<tr class="hover:bg-slate-50">' +
-      '<td class="col-no-cell text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
-      '<td><div class="font-bold text-slate-900">Kelas ' + escapeHtmlClient(row.namaKelas) + ' <span class="text-[10px] text-emerald-700 font-semibold">(Fase ' + escapeHtmlClient(row.fase) + ')</span></div><div class="text-[10px] text-slate-500">Wali: ' + escapeHtmlClient(row.namaWaliKelas || '-') + '</div></td>' +
-      '<td class="text-center font-bold text-slate-700 tabular-nums">' + (row.totalSiswa || 0) + '</td>' +
-      '<td class="text-center">' + pctBadgeHtml(row.qaPct) + '</td>' +
-      '<td class="text-center">' + pctBadgeHtml(row.sasPct) + '</td>' +
-      '<td class="text-center">' + pctBadgeHtml(row.pdPct) + '</td>' +
-      '<td class="text-center">' + aksiBtns + '</td>' +
-    '</tr>';
-  }).join('');
+  var set = APP_STATE.settings || {};
+  var headers = ['No', 'Kelas', 'Wali Kelas', 'Siswa', 'Kehadiran (%)', 'Sakit', 'Izin', 'Alpha', 'Lap. Bulanan (%)', 'QA (%)', 'Indeks QA'];
+  var rows = res.classComparison.map(function (r, i) {
+    return [i + 1, 'Kelas ' + r.namaKelas, r.namaWaliKelas || '-', r.totalSiswa || 0, (r.kehadiranPct || 0) + '%', r.sakit || 0, r.izin || 0, r.alpha || 0, (r.laporanPct || 0) + '%', (r.qaPct || 0) + '%', Number(r.avgQaIndeks || 0).toFixed(2)];
+  });
+  downloadExcelWorkbookClient('Bahan_Rapat_Bulanan_' + (res.bulan || 'Bulan'), 'RapatBulanan', headers, rows, {
+    title: 'RINGKASAN EVALUASI BULANAN SEKOLAH — BULAN ' + String(res.bulan || '').toUpperCase(),
+    subtitle: 'Tahun Pelajaran ' + (APP_STATE.selectedTahun || '-') + ' | Semester ' + (APP_STATE.selectedSemester || '-'),
+    schoolName: set.namaSekolah || 'SDIT Robbani',
+    signatureBlock: {
+      kepsek: set.namaKepalaSekolah || '',
+      nipKepsek: set.nipKepalaSekolah || '',
+      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''),
+      jabatanKanan: 'Waka Kurikulum',
+      namaKanan: (APP_STATE.user && APP_STATE.user.nama) ? APP_STATE.user.nama : '-'
+    }
+  });
+  showToast('Excel Bahan Rapat Bulanan berhasil diunduh.', 'success');
 }
 </script>

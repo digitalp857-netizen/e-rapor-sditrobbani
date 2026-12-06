@@ -15,23 +15,32 @@
         <p id="dashSubtitleInfo" class="text-[11px] text-slate-500 mt-0.5">Ringkasan progres kelengkapan dan capaian seluruh rapor pada periode terpilih.</p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
-        <button type="button" data-dashtab="ringkasan" onclick="switchDashboardSubTab('ringkasan')"
-          class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
-          1. Ringkasan &amp; Kesiapan
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div id="dashRaporScopeWrap" class="hidden inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="btnDashRaporScopeSchool" onclick="setDashRaporScope('school')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-robbaniBlue text-white cursor-pointer">Seluruh Sekolah</button>
+          <button type="button" id="btnDashRaporScopeMine" onclick="setDashRaporScope('mine')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer">Kelas / Mapel Saya</button>
+        </div>
+        <button type="button" onclick="exportDashboardMutuExcel()" class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-extrabold cursor-pointer">
+          Unduh Laporan Mutu (.xlsx)
         </button>
-        <button type="button" data-dashtab="akademik" onclick="switchDashboardSubTab('akademik')"
-          class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-          2. Akademik &amp; SAS
-        </button>
-        <button type="button" data-dashtab="qa" onclick="switchDashboardSubTab('qa')"
-          class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-          3. Quality Assurance
-        </button>
-        <button type="button" id="btnDashTabOutstanding" data-dashtab="outstanding" onclick="switchDashboardSubTab('outstanding')"
-          class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-          4. Rapor Outstanding
-        </button>
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button type="button" data-dashtab="ringkasan" onclick="switchDashboardSubTab('ringkasan')"
+            class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
+            1. Ringkasan &amp; Kesiapan
+          </button>
+          <button type="button" data-dashtab="akademik" onclick="switchDashboardSubTab('akademik')"
+            class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+            2. Akademik &amp; SAS
+          </button>
+          <button type="button" data-dashtab="qa" onclick="switchDashboardSubTab('qa')"
+            class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+            3. Quality Assurance
+          </button>
+          <button type="button" id="btnDashTabOutstanding" data-dashtab="outstanding" onclick="switchDashboardSubTab('outstanding')"
+            class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+            4. Rapor Outstanding
+          </button>
+        </div>
       </div>
     </div>
 
@@ -133,6 +142,25 @@
       </div>
     </div>
 
+    <!-- 3 Kartu KPI Analitik Mutu Pendidikan -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="card-surface p-4 border-l-4 border-l-emerald-500">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Ketuntasan Akademik (KKM)</div>
+        <div id="dashEduKetuntasanPct" class="text-2xl font-extrabold text-emerald-700 mt-1">0%</div>
+        <div id="dashEduKetuntasanSub" class="text-[11px] text-slate-600 mt-0.5">0 dari 0 nilai mapel tuntas KKM</div>
+      </div>
+      <div class="card-surface p-4 border-l-4 border-l-robbaniBlue">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Distribusi Predikat Nilai</div>
+        <div id="dashEduDistribusi" class="text-sm sm:text-base font-extrabold text-robbaniBlueDark mt-2">A: 0 | B: 0 | C: 0 | D: 0</div>
+        <div class="text-[11px] text-slate-500 mt-1">Sebaran predikat capaian seluruh mapel pada periode terpilih.</div>
+      </div>
+      <div class="card-surface p-4 border-l-4 border-l-rose-500">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Perlu Intervensi &amp; Remedial</div>
+        <div id="dashEduRemedialCount" class="text-2xl font-extrabold text-rose-700 mt-1">0 Kasus</div>
+        <div id="dashEduWarningSub" class="text-[11px] text-slate-600 mt-0.5">0 siswa masuk daftar peringatan dini</div>
+      </div>
+    </div>
+
     <!-- Tabel Kesiapan 4 Rapor per Kelas -->
     <div id="dashReadinessCard" class="card-surface overflow-hidden">
       <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -166,6 +194,71 @@
               </tr>
             </thead>
             <tbody id="tbodyDashReadiness" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Heatmap Rata-rata Kelas x Mapel -->
+    <div class="card-surface overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Heatmap Capaian Kelas &times; Mata Pelajaran</h3>
+          <p class="text-[11px] text-slate-500">Rata-rata nilai rapor &amp; persentase tuntas KKM per rombel dan mapel (hijau = tuntas KKM).</p>
+        </div>
+        <div class="inline-flex items-center gap-1">
+          <button type="button" data-scroll-target="dashHeatmapScrollWrap" onclick="scrollTableWrapBy('dashHeatmapScrollWrap', -260)"
+            class="table-scroll-arrow w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer" title="Geser kiri">&larr;</button>
+          <button type="button" data-scroll-target="dashHeatmapScrollWrap" onclick="scrollTableWrapBy('dashHeatmapScrollWrap', 260)"
+            class="table-scroll-arrow w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer" title="Geser kanan">&rarr;</button>
+        </div>
+      </div>
+      <div id="dashHeatmapScrollWrap" class="overflow-x-auto">
+        <table class="min-w-full text-xs border-collapse">
+          <thead id="theadDashHeatmap" class="bg-slate-100 text-slate-700 text-[10px] font-extrabold uppercase"></thead>
+          <tbody id="tbodyDashHeatmap" class="bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Early Warning System & Top 10 Siswa Berprestasi -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 card-surface overflow-hidden">
+        <div class="p-4 border-b border-rose-100 bg-rose-50/40">
+          <h3 class="text-sm font-extrabold text-rose-900">Early Warning: Siswa Butuh Pendampingan Akademik / Kehadiran</h3>
+          <p class="text-[11px] text-rose-700">Gabungan nilai di bawah KKM dan ketidakhadiran/Alpha dari Laporan Bulanan.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="fluid-table text-left">
+            <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+              <tr>
+                <th>Nama Siswa</th>
+                <th>Kelas</th>
+                <th>Mapel Belum Tuntas</th>
+                <th class="text-center">Alpha (Hadir%)</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDashEarlyWarning" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 card-surface overflow-hidden">
+        <div class="p-4 border-b border-emerald-100 bg-emerald-50/40">
+          <h3 class="text-sm font-extrabold text-emerald-900">Top 10 Siswa Berprestasi Akademik</h3>
+          <p class="text-[11px] text-emerald-700">Peringkat rata-rata nilai rapor akademik tertinggi pada filter aktif.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="fluid-table text-left">
+            <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+              <tr>
+                <th class="text-center w-10">No</th>
+                <th>Nama Siswa</th>
+                <th>Kelas</th>
+                <th class="text-center">Rata Nilai</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDashTopStudents" class="divide-y divide-slate-100 bg-white"></tbody>
           </table>
         </div>
       </div>
@@ -228,6 +321,49 @@
               </tr>
             </thead>
             <tbody id="tbodyDashRemedial" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagnostik SAS Tersulit & Selisih LM vs SAS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-6 card-surface overflow-hidden">
+        <div class="p-4 border-b border-slate-100">
+          <h3 class="text-sm font-extrabold text-slate-900">Top 10 Butir Soal SAS Tersulit (Daya Serap Terendah)</h3>
+          <p class="text-[11px] text-slate-500">Nomor soal dengan tingkat ketuntasan/daya serap siswa paling rendah sebagai bahan evaluasi pengajaran.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="fluid-table text-left">
+            <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+              <tr>
+                <th>Kelas</th>
+                <th>Mata Pelajaran</th>
+                <th class="text-center">Butir</th>
+                <th class="text-center">Daya Serap</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDashSoalSulit" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 card-surface overflow-hidden">
+        <div class="p-4 border-b border-slate-100">
+          <h3 class="text-sm font-extrabold text-slate-900">Komparasi Rata-rata Sumatif LM vs SAS</h3>
+          <p class="text-[11px] text-slate-500">Memantau kesenjangan antara nilai harian Lingkup Materi dan ujian akhir SAS per mapel.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="fluid-table text-left">
+            <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+              <tr>
+                <th>Mata Pelajaran</th>
+                <th class="text-center">Rata LM</th>
+                <th class="text-center">Rata SAS</th>
+                <th class="text-center">Selisih</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDashSelisihLmSas" class="divide-y divide-slate-100 bg-white"></tbody>
           </table>
         </div>
       </div>

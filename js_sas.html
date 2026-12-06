@@ -8,6 +8,8 @@
 
 var SAS_STATE = {
   subTab: 'analisis',
+  topTab: 'input',
+  inputSubMode: 'analisis',
   tahunAjaran: '2025/2026',
   semester: 'Ganjil',
   idKelas: '',
@@ -198,27 +200,174 @@ function onSasFilterChange() {
   loadSasWorkspace(false);
 }
 
-function switchSasSubTab(tabName, skipRender) {
-  SAS_STATE.subTab = tabName === 'nilai' ? 'nilai' : 'analisis';
-  var isAn = SAS_STATE.subTab === 'analisis';
-  document.getElementById('sasPanelAnalisis').classList.toggle('hidden', !isAn);
-  document.getElementById('sasPanelNilai').classList.toggle('hidden', isAn);
+function updateSasTabProgress() {
+  var ws = SAS_STATE.workspace;
+  var progEl = document.getElementById('sasTabInputProg');
+  if (!progEl || !ws) return;
+  var students = ws.students || [];
+  var total = students.length;
+  var filled = 0;
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa];
+    var sc = SAS_STATE.draftScoresBySiswa[st.idSiswa];
+    var hasSc = Array.isArray(sc) && sc.some(function (x) { return x !== '' && x !== null && x !== undefined; });
+    var hasAk = ak && ((Array.isArray(ak.lm) && ak.lm.some(function (x) { return x !== '' && x !== null; })) || (ak.sasFinal !== '' && ak.sasFinal !== undefined));
+    if (hasSc || hasAk) filled += 1;
+  }
+  progEl.textContent = filled + '/' + total;
+}
 
-  var bAn = document.getElementById('btnSasTabAnalisis');
-  var bDn = document.getElementById('btnSasTabNilai');
+function switchSasInputSubMode(mode, skipRender) {
+  SAS_STATE.inputSubMode = (mode === 'nilai') ? 'nilai' : 'analisis';
+  SAS_STATE.subTab = SAS_STATE.inputSubMode;
+  var isAn = SAS_STATE.inputSubMode === 'analisis';
+  if (SAS_STATE.topTab === 'input') {
+    var pAn = document.getElementById('sasPanelAnalisis');
+    var pDn = document.getElementById('sasPanelNilai');
+    if (pAn) pAn.classList.toggle('hidden', !isAn);
+    if (pDn) pDn.classList.toggle('hidden', isAn);
+  }
+  var bAn = document.getElementById('btnSasSubAnalisis');
+  var bDn = document.getElementById('btnSasSubNilai');
   if (bAn) {
     bAn.className = isAn
-      ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer'
-      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer';
+      ? 'px-3 py-1 rounded-lg font-extrabold bg-white text-robbaniNavy shadow-xs cursor-pointer'
+      : 'px-3 py-1 rounded-lg font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
   }
   if (bDn) {
     bDn.className = !isAn
-      ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer'
-      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer';
+      ? 'px-3 py-1 rounded-lg font-extrabold bg-white text-robbaniNavy shadow-xs cursor-pointer'
+      : 'px-3 py-1 rounded-lg font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
   }
-  if (!skipRender && SAS_STATE.workspace) {
+  if (!skipRender && SAS_STATE.workspace && SAS_STATE.topTab === 'input') {
     if (isAn) renderSasAnalisisMatrix();
     else renderDaftarNilaiTable();
+  }
+}
+
+function switchSasSubTab(tabName, skipRender) {
+  if (tabName === 'analisis' || tabName === 'nilai') {
+    SAS_STATE.inputSubMode = tabName;
+    SAS_STATE.subTab = tabName;
+    tabName = 'input';
+  }
+  if (tabName !== 'input' && tabName !== 'preview' && tabName !== 'print') tabName = 'input';
+  SAS_STATE.topTab = tabName;
+
+  var isAn = SAS_STATE.inputSubMode === 'analisis';
+  var subBar = document.getElementById('sasInputSubModeBar');
+  if (subBar) subBar.classList.toggle('hidden', tabName !== 'input');
+
+  var pAn = document.getElementById('sasPanelAnalisis');
+  var pDn = document.getElementById('sasPanelNilai');
+  var pPr = document.getElementById('sasPanelPreview');
+  var pPt = document.getElementById('sasPanelPrint');
+  if (pAn) pAn.classList.toggle('hidden', !(tabName === 'input' && isAn));
+  if (pDn) pDn.classList.toggle('hidden', !(tabName === 'input' && !isAn));
+  if (pPr) pPr.classList.toggle('hidden', tabName !== 'preview');
+  if (pPt) pPt.classList.toggle('hidden', tabName !== 'print');
+
+  [
+    { id: 'btnSasTabInput', key: 'input' },
+    { id: 'btnSasTabPreview', key: 'preview' },
+    { id: 'btnSasTabPrint', key: 'print' }
+  ].forEach(function (it) {
+    var b = document.getElementById(it.id);
+    if (!b) return;
+    b.className = (it.key === tabName)
+      ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer'
+      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer';
+  });
+
+  switchSasInputSubMode(SAS_STATE.inputSubMode, true);
+
+  if (!skipRender && SAS_STATE.workspace) {
+    if (tabName === 'input') {
+      if (isAn) renderSasAnalisisMatrix();
+      else renderDaftarNilaiTable();
+    } else if (tabName === 'preview') {
+      renderSasPreviewPanel(SAS_STATE.inputSubMode);
+    }
+  }
+}
+
+function renderSasPreviewPanel(mode) {
+  var box = document.getElementById('sasPreviewContent');
+  var ws = SAS_STATE.workspace;
+  if (!box) return;
+  if (!ws) {
+    box.innerHTML = '<div class="p-6 text-center text-xs text-slate-500">Pilih kelas &amp; mata pelajaran terlebih dahulu.</div>';
+    return;
+  }
+  mode = (mode === 'nilai') ? 'nilai' : 'analisis';
+  var bAn = document.getElementById('btnSasPrevAnalisis');
+  var bDn = document.getElementById('btnSasPrevNilai');
+  if (bAn) bAn.className = (mode === 'analisis') ? 'px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer';
+  if (bDn) bDn.className = (mode === 'nilai') ? 'px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer';
+
+  var cfg = ws.config || {};
+  var students = ws.students || [];
+  if (mode === 'analisis') {
+    var exp = getSasExpandedQuestions(cfg.strukturSoal);
+    var qList = exp.questions;
+    var rowsHtml = students.map(function (st, i) {
+      var sc = SAS_STATE.draftScoresBySiswa[st.idSiswa] || [];
+      var sum = 0, hasAny = false;
+      for (var q = 0; q < qList.length; q++) {
+        var v = sasParseNum(sc[q]);
+        if (v !== '') { hasAny = true; sum += Number(v); }
+      }
+      sum = sasRound2(sum);
+      var na = (hasAny && exp.skorMaks > 0) ? sasRound2((sum / exp.skorMaks) * 100) : '';
+      var tuntas = (na !== '' && na >= cfg.kkm);
+      return '<tr class="hover:bg-slate-50">' +
+        '<td class="p-2 border border-slate-200 text-center font-bold">' + (i + 1) + '</td>' +
+        '<td class="p-2 border border-slate-200 font-bold text-slate-900">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center tabular-nums">' + (hasAny ? sum + ' / ' + exp.skorMaks : '-') + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center font-extrabold tabular-nums">' + (na === '' ? '-' : na) + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center font-bold ' + (na === '' ? 'text-slate-400' : (tuntas ? 'text-emerald-700' : 'text-rose-700')) + '">' + (na === '' ? 'Kosong' : (tuntas ? 'Tuntas' : 'Remedial')) + '</td>' +
+      '</tr>';
+    }).join('');
+    box.innerHTML =
+      '<div class="space-y-3 text-xs">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">' +
+          '<div><div class="font-extrabold text-sm text-robbaniNavy">Pratinjau Analisis SAS &mdash; ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + ' (Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + ')</div><div class="text-[11px] text-slate-500">KKM: ' + cfg.kkm + ' | Total Soal: ' + exp.totalSoal + ' | Skor Maks: ' + exp.skorMaks + '</div></div>' +
+          '<button type="button" onclick="printSasAnalisisBrowser()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold cursor-pointer">Cetak Langsung</button>' +
+        '</div>' +
+        '<table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-100 text-slate-700 font-extrabold"><th class="p-2 border border-slate-200 w-10">No</th><th class="p-2 border border-slate-200 text-left">Nama Siswa</th><th class="p-2 border border-slate-200">Skor</th><th class="p-2 border border-slate-200">NA SAS</th><th class="p-2 border border-slate-200">Keterangan</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+      '</div>';
+  } else {
+    var lmCfg = cfg.lingkupMateri || { bobotLm: 50, bobotSas: 50, items: [] };
+    var lmItems = lmCfg.items || [];
+    var rowsDn = students.map(function (st, i) {
+      var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa] || { lm: [], sasFinal: '', deskripsi1: '', deskripsi2: '' };
+      var sumLm = 0, cntLm = 0;
+      for (var l = 0; l < lmItems.length; l++) {
+        var lv = sasParseNum(ak.lm[l]);
+        if (lv !== '') { sumLm += Number(lv); cntLm += 1; }
+      }
+      var rataLm = cntLm > 0 ? sasRound2(sumLm / cntLm) : '';
+      var sasF = sasParseNum(ak.sasFinal);
+      var rAsli = (rataLm !== '' && sasF !== '') ? sasRound2(((rataLm * lmCfg.bobotLm) + (sasF * lmCfg.bobotSas)) / 100) : (rataLm !== '' ? rataLm : sasF);
+      var rBulat = rAsli !== '' ? Math.round(rAsli) : '';
+      return '<tr class="hover:bg-slate-50">' +
+        '<td class="p-2 border border-slate-200 text-center font-bold">' + (i + 1) + '</td>' +
+        '<td class="p-2 border border-slate-200 font-bold text-slate-900">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center tabular-nums">' + (rataLm === '' ? '-' : rataLm) + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center tabular-nums">' + (sasF === '' ? '-' : sasF) + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center font-extrabold text-emerald-800 tabular-nums">' + (rBulat === '' ? '-' : rBulat) + '</td>' +
+        '<td class="p-2 border border-slate-200 text-[11px] text-slate-600">' + escapeHtmlClient(ak.deskripsi1 || '-') + '</td>' +
+      '</tr>';
+    }).join('');
+    box.innerHTML =
+      '<div class="space-y-3 text-xs">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">' +
+          '<div><div class="font-extrabold text-sm text-robbaniNavy">Pratinjau Daftar Nilai Rapor &mdash; ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + ' (Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + ')</div><div class="text-[11px] text-slate-500">' + lmItems.length + ' Lingkup Materi | Bobot ' + lmCfg.bobotLm + '% LM + ' + lmCfg.bobotSas + '% SAS</div></div>' +
+          '<button type="button" onclick="printDaftarNilaiBrowser()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold cursor-pointer">Cetak Langsung</button>' +
+        '</div>' +
+        '<table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-100 text-slate-700 font-extrabold"><th class="p-2 border border-slate-200 w-10">No</th><th class="p-2 border border-slate-200 text-left">Nama Siswa</th><th class="p-2 border border-slate-200">Rata LM</th><th class="p-2 border border-slate-200">SAS Final</th><th class="p-2 border border-slate-200">Nilai Rapor</th><th class="p-2 border border-slate-200 text-left">Deskripsi 1</th></tr></thead><tbody>' + rowsDn + '</tbody></table>' +
+      '</div>';
   }
 }
 
@@ -303,10 +452,11 @@ function applySasWorkspace(ws) {
   var rolesNow = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
   var roleBadge = document.getElementById('sasRoleBadge');
   if (roleBadge) {
-    if (rolesNow.isAdmin) roleBadge.textContent = 'Mode Pantau Nilai (Atur Bobot Aktif)';
+    if (rolesNow.isAdmin) roleBadge.textContent = canEdit ? 'Pimpinan / Admin (Akses Penuh)' : 'Mode Pantau Nilai';
     else if (rolesNow.isWaliKelas) roleBadge.textContent = canEdit ? 'Wali Kelas (Edit Mapel Anda)' : 'Pantau Wali Kelas (Atur Bobot Aktif)';
     else roleBadge.textContent = 'Guru Mapel (Akses Penuh)';
   }
+  updateSasTabProgress();
   var weightBtn = document.getElementById('btnSasToggleWeights');
   if (weightBtn) weightBtn.classList.toggle('hidden', !canEditWeights);
   syncSasInlineWeightToolbarUi();
@@ -324,6 +474,12 @@ function applySasWorkspace(ws) {
 
   renderSasAnalisisMatrix();
   renderDaftarNilaiTable();
+  if (typeof attachHorizontalScrollWatcher === 'function') {
+    setTimeout(function () {
+      attachHorizontalScrollWatcher('sasMatrixScrollWrap');
+      attachHorizontalScrollWatcher('dnTableScrollWrap');
+    }, 60);
+  }
 }
 
 // ============================================================================
@@ -942,6 +1098,7 @@ function recalcSasAnalisisLive() {
   document.getElementById('sasKpiMin').textContent = String(minNa);
   document.getElementById('sasKpiTuntas').textContent = pctTuntas + '%';
   document.getElementById('sasKpiTuntasSub').textContent = tuntasCount + ' Tuntas | ' + remedialCount + ' Remedial';
+  if (typeof updateSasTabProgress === 'function') updateSasTabProgress();
 }
 
 function renderSasQuickActionCellHtml(idSiswa) {
@@ -1171,10 +1328,13 @@ function renderDaftarNilaiTable() {
   document.getElementById('dnKpiBobotSub').textContent = 'Bobot LM ' + lmCfg.bobotLm + '% : SAS ' + lmCfg.bobotSas + '%';
 
   var thead = document.getElementById('dnThead');
+  var addLmBtnHtml = canEdit && lmItems.length < 8
+    ? ' <button type="button" onclick="addInlineLmColumn()" title="Tambah kolom Lingkup Materi" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer">+ LM</button>'
+    : '';
   var r1 = '<tr>' +
     '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 text-center w-9">No</th>' +
     '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 text-left min-w-[165px]">Nama Murid</th>' +
-    '<th colspan="' + lmItems.length + '" class="p-1.5 border border-slate-200 text-center bg-sky-50 text-robbaniNavy text-[10px] font-extrabold">Sumatif Lingkup Materi</th>' +
+    '<th colspan="' + lmItems.length + '" class="p-1.5 border border-slate-200 text-center bg-sky-50 text-robbaniNavy text-[10px] font-extrabold whitespace-nowrap">Sumatif Lingkup Materi' + addLmBtnHtml + '</th>' +
     '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-slate-100">Rata LM</th>' +
     '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-slate-100">SAS Asli</th>' +
     '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-amber-50 text-amber-900">SAS Final / Remedial</th>' +
@@ -1184,7 +1344,10 @@ function renderDaftarNilaiTable() {
   '</tr>';
   var r2 = '<tr>';
   for (var l = 0; l < lmItems.length; l++) {
-    r2 += '<th class="p-1.5 border border-slate-200 text-center text-[10px] font-extrabold min-w-[60px]" title="' + escapeHtmlClient(lmItems[l].materi) + '">' + escapeHtmlClient(lmItems[l].kode) + '</th>';
+    var rmBtnHtml = (canEdit && lmItems.length > 1)
+      ? '<button type="button" onclick="removeInlineLmColumn(' + l + ')" title="Hapus kolom ' + escapeHtmlClient(lmItems[l].kode) + '" class="ml-1 inline-flex items-center justify-center w-4 h-4 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-extrabold leading-none cursor-pointer">&times;</button>'
+      : '';
+    r2 += '<th class="p-1.5 border border-slate-200 text-center text-[10px] font-extrabold min-w-[68px] whitespace-nowrap" title="' + escapeHtmlClient(lmItems[l].materi) + '">' + escapeHtmlClient(lmItems[l].kode) + rmBtnHtml + '</th>';
   }
   r2 += '</tr>';
   thead.innerHTML = r1 + r2;
@@ -1238,6 +1401,110 @@ function renderDaftarNilaiTable() {
   }
   tbody.innerHTML = html;
   recalcDaftarNilaiLive();
+  updateSasTabProgress();
+  if (typeof attachHorizontalScrollWatcher === 'function') {
+    setTimeout(function () { attachHorizontalScrollWatcher('dnTableScrollWrap'); }, 40);
+  }
+}
+
+function saveInlineLmStructureUpdate(nextItems, spliceIdx) {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var lmCfg = ws.config.lingkupMateri || { bobotLm: 50, bobotSas: 50, items: [] };
+  var normalized = nextItems.map(function (it, idx) {
+    return {
+      kode: 'LM ' + (idx + 1),
+      materi: (it && it.materi) ? it.materi : ('memahami materi lingkup ' + (idx + 1))
+    };
+  });
+
+  if (typeof spliceIdx === 'number' && spliceIdx >= 0) {
+    Object.keys(SAS_STATE.draftAkadBySiswa).forEach(function (sid) {
+      var ak = SAS_STATE.draftAkadBySiswa[sid];
+      if (ak && Array.isArray(ak.lm) && spliceIdx < ak.lm.length) {
+        ak.lm.splice(spliceIdx, 1);
+      }
+    });
+  } else {
+    Object.keys(SAS_STATE.draftAkadBySiswa).forEach(function (sid) {
+      var ak = SAS_STATE.draftAkadBySiswa[sid];
+      if (ak && Array.isArray(ak.lm)) {
+        while (ak.lm.length < normalized.length) ak.lm.push('');
+      }
+    });
+  }
+
+  ws.config.lingkupMateri = {
+    bobotLm: lmCfg.bobotLm,
+    bobotSas: lmCfg.bobotSas,
+    items: normalized
+  };
+  renderDaftarNilaiTable();
+
+  callServer('saveSasConfig', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    idKelas: ws.kelasInfo.idKelas,
+    idMapel: ws.mapelInfo.idMapel,
+    tanggalUjian: ws.config.tanggalUjian,
+    kkm: ws.config.kkm,
+    namaGuru: ws.config.namaGuru,
+    lingkupMateri: ws.config.lingkupMateri
+  }).then(function (res) {
+    if (res && res.status === 'success') {
+      showToast('Kolom Sumatif Lingkup Materi diperbarui (' + normalized.length + ' kolom).', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan perubahan kolom LM.', 'error');
+    }
+  });
+}
+
+function addInlineLmColumn() {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.canEdit) {
+    showToast('Anda tidak memiliki izin menambah kolom LM pada mapel ini.', 'warning');
+    return;
+  }
+  var items = ((ws.config.lingkupMateri && ws.config.lingkupMateri.items) ? ws.config.lingkupMateri.items : []).slice();
+  if (items.length >= 8) {
+    showToast('Maksimal 8 kolom Sumatif Lingkup Materi.', 'warning');
+    return;
+  }
+  var nextNo = items.length + 1;
+  items.push({ kode: 'LM ' + nextNo, materi: 'memahami materi lingkup ' + nextNo });
+  saveInlineLmStructureUpdate(items, -1);
+}
+
+function removeInlineLmColumn(idx) {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var items = ((ws.config.lingkupMateri && ws.config.lingkupMateri.items) ? ws.config.lingkupMateri.items : []).slice();
+  if (items.length <= 1) {
+    showToast('Minimal harus ada 1 kolom Sumatif Lingkup Materi.', 'warning');
+    return;
+  }
+  var colLabel = items[idx] ? items[idx].kode : ('LM ' + (idx + 1));
+  var hasValues = (ws.students || []).some(function (st) {
+    var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa];
+    return ak && Array.isArray(ak.lm) && ak.lm[idx] !== '' && ak.lm[idx] !== null && ak.lm[idx] !== undefined;
+  });
+
+  var doRemove = function () {
+    items.splice(idx, 1);
+    saveInlineLmStructureUpdate(items, idx);
+  };
+
+  if (hasValues && typeof showConfirmModal === 'function') {
+    showConfirmModal(
+      'Hapus Kolom ' + colLabel,
+      'Kolom ' + colLabel + ' sudah memiliki nilai siswa. Menghapus kolom ini akan menghitung ulang Rata-rata LM & Nilai Rapor. Lanjutkan?',
+      doRemove,
+      'Ya, Hapus Kolom'
+    );
+  } else {
+    doRemove();
+  }
 }
 
 function onDnLmInput(inp) {
