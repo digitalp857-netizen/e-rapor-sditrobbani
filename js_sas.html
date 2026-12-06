@@ -69,53 +69,112 @@ function initSasView() {
   loadSasWorkspace(false);
 }
 
-function getSasAllowedMapelForClass(idKelas) {
-  var allMapel = (APP_STATE.mapelList || []).slice();
+function isSasMapelTaughtByMe(idKelas, mapelObj) {
+  if (!mapelObj) return false;
   var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
   var u = APP_STATE.user || {};
   var penList = Array.isArray(u.penugasanMapel) ? u.penugasanMapel : [];
+  var mAmpu = Array.isArray(u.mapelAmpu) ? u.mapelAmpu : [];
+  var kAmpu = Array.isArray(u.kelasAmpu) ? u.kelasAmpu : [];
+  var hasExplicitAsg = penList.length > 0 || mAmpu.length > 0;
+  var mNameLow = String(mapelObj.namaMapel || '').trim().toLowerCase();
+  var mIdLow = String(mapelObj.idMapel || '').trim().toLowerCase();
 
-  // Wali Kelas bisa melihat semua mapel pada kelas binaannya sendiri (termasuk milik Guru Mapel lain)
-  if (roles.isWaliKelas && u.idKelas && idKelas === u.idKelas) {
+  if (penList.length > 0) {
+    for (var i = 0; i < penList.length; i++) {
+      var p = penList[i] || {};
+      var pNm = String(p.namaMapel || '').trim().toLowerCase();
+      var pId = String(p.idMapel || '').trim().toLowerCase();
+      if ((pNm && pNm === mNameLow) || (pId && pId === mIdLow)) {
+        var kIds = Array.isArray(p.kelasIds) ? p.kelasIds : [];
+        if (kIds.length === 0 || kIds.indexOf(idKelas) !== -1) return true;
+      }
+    }
+    return false;
+  }
+
+  if (mAmpu.length > 0) {
+    var classMatch = (kAmpu.length === 0 || kAmpu.indexOf(idKelas) !== -1);
+    if (!classMatch) return false;
+    for (var j = 0; j < mAmpu.length; j++) {
+      var am = String(mAmpu[j] || '').trim().toLowerCase();
+      if (am === mNameLow || am === mIdLow) return true;
+    }
+    return false;
+  }
+
+  if (!hasExplicitAsg && roles.isWaliKelas && u.idKelas && idKelas === u.idKelas) {
+    return true;
+  }
+  return false;
+}
+
+function getSasAllowedMapelForClass(idKelas) {
+  var allMapel = (APP_STATE.mapelList || []).slice();
+  var kelasObj = (APP_STATE.kelasList || []).find(function (k) { return k.idKelas === idKelas; }) || null;
+  var jenjang = kelasObj ? String(kelasObj.jenjang || '').trim() : '';
+  if (jenjang) {
+    allMapel = allMapel.filter(function (m) {
+      return String(m.jenjangBerlaku || '1,2,3,4,5,6').indexOf(jenjang) !== -1;
+    });
+  }
+
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
+  var u = APP_STATE.user || {};
+
+  // Admin & Wali Kelas (di kelas binaannya) melihat seluruh mapel jenjang kelas tersebut
+  if (roles.isAdmin || (roles.isWaliKelas && u.idKelas && idKelas === u.idKelas)) {
     return allMapel;
   }
 
-  // Untuk Guru Mapel (atau Wali Kelas yang membuka kelas lain tempat ia mengajar mapel tertentu)
-  if (penList.length > 0) {
-    var allowedSet = {};
-    penList.forEach(function (p) {
-      var kIds = Array.isArray(p.kelasIds) ? p.kelasIds : [];
-      if (kIds.length === 0 || kIds.indexOf(idKelas) !== -1) {
-        if (p.namaMapel) allowedSet[String(p.namaMapel).toLowerCase()] = true;
-        if (p.idMapel) allowedSet[String(p.idMapel).toLowerCase()] = true;
-      }
-    });
-    return allMapel.filter(function (m) {
-      return allowedSet[String(m.namaMapel || '').toLowerCase()] || allowedSet[String(m.idMapel || '').toLowerCase()];
-    });
-  }
-
-  if (roles.isGuruMapel && Array.isArray(u.mapelAmpu) && u.mapelAmpu.length > 0) {
-    var fbSet = {};
-    u.mapelAmpu.forEach(function (nm) { fbSet[String(nm || '').toLowerCase()] = true; });
-    return allMapel.filter(function (m) {
-      return fbSet[String(m.namaMapel || '').toLowerCase()] || fbSet[String(m.idMapel || '').toLowerCase()];
-    });
-  }
-  return allMapel;
+  // Guru Mapel (atau Wali Kelas yang membuka kelas lain tempat ia mengajar mapel)
+  return allMapel.filter(function (m) {
+    return isSasMapelTaughtByMe(idKelas, m);
+  });
 }
 
 function populateSasMapelDropdown() {
   var selMpl = document.getElementById('sasFilterMapel');
   if (!selMpl) return;
   var allMapel = getSasAllowedMapelForClass(SAS_STATE.idKelas);
-  var mHtml = '';
+  var mineList = [];
+  var otherList = [];
   for (var m = 0; m < allMapel.length; m++) {
-    var mp = allMapel[m];
-    mHtml += '<option value="' + escapeHtmlClient(mp.idMapel) + '">' + escapeHtmlClient(mp.namaMapel) + '</option>';
+    if (isSasMapelTaughtByMe(SAS_STATE.idKelas, allMapel[m])) mineList.push(allMapel[m]);
+    else otherList.push(allMapel[m]);
   }
+
+  var mHtml = '';
+  if (mineList.length > 0 && otherList.length > 0) {
+    mHtml += '<optgroup label="&#9733; Mapel Diajar Sendiri">';
+    for (var i = 0; i < mineList.length; i++) {
+      mHtml += '<option value="' + escapeHtmlClient(mineList[i].idMapel) + '">&#9733; ' + escapeHtmlClient(mineList[i].namaMapel) + ' (Diajar Sendiri)</option>';
+    }
+    mHtml += '</optgroup>';
+    mHtml += '<optgroup label="Mapel Guru Lain">';
+    for (var j = 0; j < otherList.length; j++) {
+      mHtml += '<option value="' + escapeHtmlClient(otherList[j].idMapel) + '">' + escapeHtmlClient(otherList[j].namaMapel) + ' (Guru Lain)</option>';
+    }
+    mHtml += '</optgroup>';
+  } else if (mineList.length > 0) {
+    mHtml += '<optgroup label="&#9733; Mapel Diajar Sendiri">';
+    for (var k = 0; k < mineList.length; k++) {
+      mHtml += '<option value="' + escapeHtmlClient(mineList[k].idMapel) + '">&#9733; ' + escapeHtmlClient(mineList[k].namaMapel) + '</option>';
+    }
+    mHtml += '</optgroup>';
+  } else if (otherList.length > 0) {
+    mHtml += '<optgroup label="Daftar Mata Pelajaran">';
+    for (var n = 0; n < otherList.length; n++) {
+      mHtml += '<option value="' + escapeHtmlClient(otherList[n].idMapel) + '">' + escapeHtmlClient(otherList[n].namaMapel) + '</option>';
+    }
+    mHtml += '</optgroup>';
+  }
+
   selMpl.innerHTML = mHtml || '<option value="">Belum ada mapel</option>';
   if (SAS_STATE.idMapel && selMpl.querySelector('option[value="' + SAS_STATE.idMapel + '"]')) {
+    selMpl.value = SAS_STATE.idMapel;
+  } else if (mineList.length > 0) {
+    SAS_STATE.idMapel = mineList[0].idMapel;
     selMpl.value = SAS_STATE.idMapel;
   } else if (allMapel.length > 0) {
     SAS_STATE.idMapel = allMapel[0].idMapel;
@@ -452,9 +511,21 @@ function applySasWorkspace(ws) {
   var rolesNow = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
   var roleBadge = document.getElementById('sasRoleBadge');
   if (roleBadge) {
-    if (rolesNow.isAdmin) roleBadge.textContent = canEdit ? 'Pimpinan / Admin (Akses Penuh)' : 'Mode Pantau Nilai';
-    else if (rolesNow.isWaliKelas) roleBadge.textContent = canEdit ? 'Wali Kelas (Edit Mapel Anda)' : 'Pantau Wali Kelas (Atur Bobot Aktif)';
-    else roleBadge.textContent = 'Guru Mapel (Akses Penuh)';
+    var isMineMapel = isSasMapelTaughtByMe(SAS_STATE.idKelas, ws.mapelInfo);
+    var guruLabel = (ws.config && ws.config.namaGuru) ? (' — ' + ws.config.namaGuru) : '';
+    if (isMineMapel) {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold';
+      roleBadge.textContent = '\u2605 Mapel Diajar Sendiri (Edit Penuh)';
+    } else if (rolesNow.isAdmin) {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-extrabold';
+      roleBadge.textContent = 'Mapel Guru Lain' + guruLabel + ' (Akses Admin)';
+    } else if (rolesNow.isWaliKelas) {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-extrabold';
+      roleBadge.textContent = 'Mapel Guru Lain' + guruLabel + ' (Mode Pantau)';
+    } else {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlue text-[10px] font-extrabold';
+      roleBadge.textContent = 'Guru Mapel (Akses Penuh)';
+    }
   }
   updateSasTabProgress();
   var weightBtn = document.getElementById('btnSasToggleWeights');

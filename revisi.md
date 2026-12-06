@@ -213,3 +213,12 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **`laporan_bulanan.gs` (`saveLaporanBulananBatch`):** Menambahkan penjaga defensif apabila `!sheet` agar memanggil `setupDatabase()` terlebih dahulu sebelum `getLastRow()`.
 - **Verifikasi penuh `verify.js`:** **29/29 pemeriksaan lolos** (`css.html` `58 KB < 300 KB`).
 - **Auto-release Google Apps Script** ke versi **`@11`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### UX `@12`: Pemisahan Mapel Diajar Sendiri vs Mapel Guru Lain (`2026-12-06`)
+- **`js_sas.html` (`isSasMapelTaughtByMe`, `getSasAllowedMapelForClass`, `populateSasMapelDropdown`, `applySasWorkspace`):**
+  - Memfilter daftar mata pelajaran di dropdown `#sasFilterMapel` berdasarkan `jenjangBerlaku` kelas terpilih (mis. IPAS tidak muncul pada Kelas 1–2) dan memastikan Admin multi-peran maupun Wali Kelas di kelas binaannya tetap dapat melihat seluruh mapel jenjang kelas tersebut.
+  - Mengelompokkan pilihan mapel menjadi 2 `<optgroup>`: **★ Mapel Diajar Sendiri** (`★ <Mapel> (Diajar Sendiri)`) vs **Mapel Guru Lain** (`<Mapel> (Guru Lain)`), serta memprioritaskan pilihan awal ke mapel yang diajar sendiri.
+  - Membedakan lencana status `#sasRoleBadge` secara visual (hijau untuk **★ Mapel Diajar Sendiri**, kuning-amber + nama pengajar untuk **Mapel Guru Lain**).
+- **`css.html`:** Tailwind CSS terkompilasi ulang (`58 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **30/30 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@12`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
