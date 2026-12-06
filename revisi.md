@@ -230,3 +230,14 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **`css.html`:** Tailwind CSS terkompilasi ulang (`58 KB < 300 KB`).
 - **Verifikasi penuh `verify.js`:** **30/30 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@13`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### UX `@14`: Format 2 Baris Deskripsi Terpisah Garis Horizontal per Mapel (`2026-12-06`)
+- **`rapor_akademik.gs` (`buildHasilBelajarPageHtmlServer`) & `js_rapor_akademik.html` (`buildRaHasilBelajarSheetHtml`):**
+  - Mengubah setiap baris mata pelajaran pada **Laporan Hasil Belajar** (Pratinjau Klien, Cetak Browser, dan PDF Server) menjadi **2 sub-baris (`rowspan="2"` pada `No.`, `Mata Pelajaran`, dan `Nilai Akhir`)**: sub-baris atas menampilkan **Deskripsi 1** dan sub-baris bawah menampilkan **Deskripsi 2** yang dipisahkan oleh garis horizontal penuh agar seragam untuk seluruh mapel (termasuk mapel tuntas di atas KKM).
+- **`js_sas.html` (`renderSasPreviewTab` & `generateAutoDeskripsiAll`):**
+  - Menambahkan kolom **`Deskripsi 2`** pada **Pratinjau Daftar Nilai Rapor**.
+  - Memastikan **Buat Deskripsi Otomatis** membaca pengaturan `desk1Prefix` & `desk2Prefix`, menormalisasi awalan `Ananda ...`, serta selalu mengisi **Deskripsi 1** (materi LM tertinggi) dan **Deskripsi 2** (materi LM terendah/alternatif) tanpa membiarkannya kosong.
+- **`master.gs` (`getDefaultAturanNilaiServer` & `seedDummyKelas1DataServer`):**
+  - Menyesuaikan bawaan `desk1Prefix` (`Ananda menunjukkan penguasaan yang baik dalam`) dan `desk2Prefix` (`Ananda perlu penguatan dalam`), serta menghapus syarat `< KKM` pada generator demo agar seluruh siswa pada semua mapel memiliki `Deskripsi 1` dan `Deskripsi 2`.
+- **Verifikasi penuh `verify.js`:** **31/31 pemeriksaan lolos** (`css.html` `58 KB < 300 KB`).
+- **Auto-release Google Apps Script** ke versi **`@14`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.

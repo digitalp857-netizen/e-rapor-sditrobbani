@@ -29,8 +29,8 @@ function getDefaultAturanNilaiServer() {
       '3': 'Berkembang Sesuai Harapan',
       '4': 'Sangat Berkembang'
     },
-    desk1Prefix: 'Menunjukkan penguasaan yang sangat baik dalam',
-    desk2Prefix: 'Perlu bimbingan lebih lanjut dalam'
+    desk1Prefix: 'Ananda menunjukkan penguasaan yang baik dalam',
+    desk2Prefix: 'Ananda perlu penguatan dalam'
   };
 }
 
@@ -2217,8 +2217,16 @@ function seedDummyKelas1DataServer(payload) {
     var soalCount = Math.max(5, Math.min(40, Number(an.defaultJumlahSoalSas) || 20));
     var bobotLm = (an.defaultBobotLm !== undefined) ? Number(an.defaultBobotLm) : 50;
     var bobotSas = 100 - bobotLm;
-    var desk1Pref = an.desk1Prefix || 'Menunjukkan penguasaan materi yang baik dalam';
-    var desk2Pref = an.desk2Prefix || 'Perlu pendampingan dan penguatan lebih lanjut pada materi';
+    var normDeskPrefixServer = function (raw, fb) {
+      var p = String(raw || fb || '').trim();
+      if (!p) p = fb;
+      if (!/^ananda\b/i.test(p)) {
+        p = 'Ananda ' + p.charAt(0).toLowerCase() + p.slice(1);
+      }
+      return p;
+    };
+    var desk1Pref = normDeskPrefixServer(an.desk1Prefix, 'Ananda menunjukkan penguasaan yang baik dalam');
+    var desk2Pref = normDeskPrefixServer(an.desk2Prefix, 'Ananda perlu penguatan dalam');
     var nowStr = nowJakartaStr();
 
     // 1. Bersihkan database atau hanya dummy lama sesuai opsi resetAll
@@ -2537,8 +2545,17 @@ function seedDummyKelas1DataServer(payload) {
           var sasFin = (naSas < mInfo.kkm && !(isLow && mp % 3 === 0)) ? mInfo.kkm : naSas;
           var raporAsli = Math.round((((rataLm * bobotLm) + (sasFin * bobotSas)) / 100) * 10) / 10;
           var raporBulat = Math.round(raporAsli);
-          var d1 = desk1Pref + ' ' + mInfo.namaMapel.toLowerCase() + ' (' + lmItemsDef[0].materi + ').';
-          var d2 = (raporBulat < mInfo.kkm || naSas < mInfo.kkm) ? (desk2Pref + ' ' + lmItemsDef[lmItemsDef.length - 1].materi + '.') : '';
+          var bestLmIdx = 0;
+          var lowLmIdx = lmItemsDef.length > 1 ? (lmItemsDef.length - 1) : 0;
+          for (var li = 0; li < lmVals.length; li++) {
+            if (lmVals[li] > lmVals[bestLmIdx]) bestLmIdx = li;
+            if (lmVals[li] < lmVals[lowLmIdx]) lowLmIdx = li;
+          }
+          if (lmItemsDef.length > 1 && lowLmIdx === bestLmIdx) {
+            lowLmIdx = (bestLmIdx === 0) ? (lmItemsDef.length - 1) : 0;
+          }
+          var d1 = desk1Pref + ' ' + lmItemsDef[bestLmIdx].materi + '.';
+          var d2 = desk2Pref + ' ' + lmItemsDef[lowLmIdx].materi + '.';
           akadRows.push([
             'DMY-AKD-' + cls.namaKelas + '-' + ('0' + (mp + 1)).slice(-2) + '-' + ('0' + (si2 + 1)).slice(-2),
             nowStr, tahun, semester, cls.idKelas, mInfo.idMapel, stObj.idSiswa,

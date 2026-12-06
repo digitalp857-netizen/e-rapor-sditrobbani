@@ -417,6 +417,7 @@ function renderSasPreviewPanel(mode) {
         '<td class="p-2 border border-slate-200 text-center tabular-nums">' + (sasF === '' ? '-' : sasF) + '</td>' +
         '<td class="p-2 border border-slate-200 text-center font-extrabold text-emerald-800 tabular-nums">' + (rBulat === '' ? '-' : rBulat) + '</td>' +
         '<td class="p-2 border border-slate-200 text-[11px] text-slate-600">' + escapeHtmlClient(ak.deskripsi1 || '-') + '</td>' +
+        '<td class="p-2 border border-slate-200 text-[11px] text-slate-600">' + escapeHtmlClient(ak.deskripsi2 || '-') + '</td>' +
       '</tr>';
     }).join('');
     box.innerHTML =
@@ -425,7 +426,7 @@ function renderSasPreviewPanel(mode) {
           '<div><div class="font-extrabold text-sm text-robbaniNavy">Pratinjau Daftar Nilai Rapor &mdash; ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + ' (Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + ')</div><div class="text-[11px] text-slate-500">' + lmItems.length + ' Lingkup Materi | Bobot ' + lmCfg.bobotLm + '% LM + ' + lmCfg.bobotSas + '% SAS</div></div>' +
           '<button type="button" onclick="printDaftarNilaiBrowser()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold cursor-pointer">Cetak Langsung</button>' +
         '</div>' +
-        '<table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-100 text-slate-700 font-extrabold"><th class="p-2 border border-slate-200 w-10">No</th><th class="p-2 border border-slate-200 text-left">Nama Siswa</th><th class="p-2 border border-slate-200">Rata LM</th><th class="p-2 border border-slate-200">SAS Final</th><th class="p-2 border border-slate-200">Nilai Rapor</th><th class="p-2 border border-slate-200 text-left">Deskripsi 1</th></tr></thead><tbody>' + rowsDn + '</tbody></table>' +
+        '<table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-100 text-slate-700 font-extrabold"><th class="p-2 border border-slate-200 w-10">No</th><th class="p-2 border border-slate-200 text-left">Nama Siswa</th><th class="p-2 border border-slate-200">Rata LM</th><th class="p-2 border border-slate-200">SAS Final</th><th class="p-2 border border-slate-200">Nilai Rapor</th><th class="p-2 border border-slate-200 text-left">Deskripsi 1</th><th class="p-2 border border-slate-200 text-left">Deskripsi 2</th></tr></thead><tbody>' + rowsDn + '</tbody></table>' +
       '</div>';
   }
 }
@@ -1688,6 +1689,17 @@ function generateAutoDeskripsiAll() {
   }
 
   var runGen = function () {
+    var an = (window.APP_BOOTSTRAP && APP_BOOTSTRAP.settings && APP_BOOTSTRAP.settings.aturanNilai) || {};
+    var fmtDeskPrefix = function (raw, fb) {
+      var p = String(raw || fb || '').trim();
+      if (!p) p = fb;
+      if (!/^ananda\b/i.test(p)) {
+        p = 'Ananda ' + p.charAt(0).toLowerCase() + p.slice(1);
+      }
+      return p;
+    };
+    var pref1 = fmtDeskPrefix(an.desk1Prefix, 'Ananda menunjukkan penguasaan yang baik dalam');
+    var pref2 = fmtDeskPrefix(an.desk2Prefix, 'Ananda perlu penguatan dalam');
     var students = ws.students || [];
     var updated = 0;
     for (var i = 0; i < students.length; i++) {
@@ -1703,11 +1715,14 @@ function generateAutoDeskripsiAll() {
       filled.sort(function (a, b) { return b.val - a.val; });
       var best = filled[0];
       var low = filled[filled.length - 1];
-      ak.deskripsi1 = 'Ananda menunjukkan penguasaan yang baik dalam ' + best.materi + '.';
+      ak.deskripsi1 = pref1 + ' ' + best.materi + '.';
       if (filled.length > 1 && low.idx !== best.idx) {
-        ak.deskripsi2 = 'Ananda perlu penguatan dalam ' + low.materi + '.';
+        ak.deskripsi2 = pref2 + ' ' + low.materi + '.';
+      } else if (lmItems.length > 1) {
+        var altIdx = best.idx === 0 ? 1 : 0;
+        ak.deskripsi2 = pref2 + ' ' + lmItems[altIdx].materi + '.';
       } else {
-        ak.deskripsi2 = 'Ananda perlu penguatan dalam mempertahankan konsistensi pemahaman materi.';
+        ak.deskripsi2 = pref2 + ' mempertahankan konsistensi pemahaman materi.';
       }
       var ta1 = document.querySelector('textarea[data-dn-desk="1"][data-siswa="' + st.idSiswa + '"]');
       var ta2 = document.querySelector('textarea[data-dn-desk="2"][data-siswa="' + st.idSiswa + '"]');
@@ -1715,7 +1730,7 @@ function generateAutoDeskripsiAll() {
       if (ta2) ta2.value = ak.deskripsi2;
       updated += 1;
     }
-    showToast('Deskripsi otomatis dibuat untuk ' + updated + ' siswa berdasarkan nilai LM tertinggi & terendah.', 'success');
+    showToast('Deskripsi otomatis (1 & 2) dibuat untuk ' + updated + ' siswa berdasarkan nilai LM tertinggi & terendah.', 'success');
   };
 
   var hasAnyDesc = (ws.students || []).some(function (st) {

@@ -887,16 +887,15 @@ function buildHasilBelajarPageHtmlServer(student, mapelList, nilaiMap, set, tahu
         ? String(nv.nilaiRaporBulat) : '-';
       var d1 = escapeHtmlServer(nv.deskripsi1 || '');
       var d2 = escapeHtmlServer(nv.deskripsi2 || '');
-      var capaianHtml = '';
-      if (d1) capaianHtml += '<div style="margin-bottom:2px;">' + d1 + '</div>';
-      if (d2) capaianHtml += '<div>' + d2 + '</div>';
-      if (!capaianHtml) capaianHtml = '&nbsp;';
 
       html += '<tr>' +
-        '<td style="border:1pt solid #000;padding:2.5px 4px;text-align:center;vertical-align:middle;">' + (k + 1) + '</td>' +
-        '<td style="border:1pt solid #000;padding:2.5px 6px;vertical-align:middle;">' + escapeHtmlServer(m.namaMapel) + '</td>' +
-        '<td style="border:1pt solid #000;padding:2.5px 4px;text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlServer(skorStr) + '</td>' +
-        '<td style="border:1pt solid #000;padding:2.5px 6px;vertical-align:middle;line-height:1.18;font-size:8.5pt;">' + capaianHtml + '</td>' +
+        '<td rowspan="2" style="border:1pt solid #000;padding:2px 4px;text-align:center;vertical-align:middle;">' + (k + 1) + '</td>' +
+        '<td rowspan="2" style="border:1pt solid #000;padding:2px 6px;vertical-align:middle;">' + escapeHtmlServer(m.namaMapel) + '</td>' +
+        '<td rowspan="2" style="border:1pt solid #000;padding:2px 4px;text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlServer(skorStr) + '</td>' +
+        '<td style="border:1pt solid #000;border-bottom:0.75pt solid #000;padding:2px 6px;vertical-align:middle;line-height:1.15;font-size:8.2pt;">' + (d1 || '&nbsp;') + '</td>' +
+      '</tr>' +
+      '<tr>' +
+        '<td style="border:1pt solid #000;border-top:0.75pt solid #000;padding:2px 6px;vertical-align:middle;line-height:1.15;font-size:8.2pt;">' + (d2 || '&nbsp;') + '</td>' +
       '</tr>';
     }
     return html;
