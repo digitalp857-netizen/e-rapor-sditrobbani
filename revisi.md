@@ -178,3 +178,9 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   - Memastikan konsistensi logo (`tampilkanLogoKop`, `tampilkanWatermark`, `tampilkanLogoKopBawah`) dan ukuran kertas F4 (`215mm × 327.5mm` pratinjau, `215mm 330mm` cetak/PDF) pada seluruh modul rapor.
 - **Verifikasi penuh `verify.js`:** **26/26 pemeriksaan lolos** (`css.html` `58 KB < 300 KB`).
 - **Auto-release Google Apps Script** ke versi **`@6`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### Hotfix `@7`: Tambah `parseJsonSafeServer` & Perbaikan `formatKelasFormalRapor` (`2026-12-06`)
+- **`Kode.gs`:** Menambahkan helper `parseJsonSafeServer(raw, fallback)` yang dipanggil oleh `dashboard_terpadu.gs` dan `laporan_bulanan.gs` saat mem-parsing JSON skor QA dan konfigurasi SAS.
+- **`laporan_bulanan.gs`:** Memperbaiki pemanggilan `formatFormalKelasName(kelasInfo.namaKelas)` menjadi `formatKelasFormalRapor(kelasInfo.namaKelas, kelasInfo.jenjang)`.
+- **Verifikasi penuh `verify.js`:** **27/27 pemeriksaan lolos** (termasuk audit statis seluruh pemanggilan fungsi `.gs` dan endpoint `callServer()`).
+- **Auto-release Google Apps Script** ke versi **`@7`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.

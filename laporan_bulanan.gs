@@ -83,7 +83,7 @@ function getLaporanBulananWorkspace(payload) {
         nis: String(sr[COL_SISWA.NIS] || '').trim(),
         nisn: String(sr[COL_SISWA.NISN] || '').trim(),
         idKelas: idKelas,
-        kelasFormal: formatFormalKelasName(kelasInfo.namaKelas),
+        kelasFormal: formatKelasFormalRapor(kelasInfo.namaKelas, kelasInfo.jenjang),
         namaKelas: kelasInfo.namaKelas,
         fase: kelasInfo.fase,
         namaWaliKelas: kelasInfo.namaWaliKelas || '-'

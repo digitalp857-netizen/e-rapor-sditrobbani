@@ -359,6 +359,17 @@ function parseJsonArraySafe(raw) {
   return s.split(',').map(function (x) { return String(x || '').trim(); }).filter(Boolean);
 }
 
+function parseJsonSafeServer(raw, fallback) {
+  if (raw === null || raw === undefined || raw === '') return fallback;
+  if (typeof raw === 'object') return raw;
+  try {
+    var parsed = JSON.parse(String(raw));
+    return (parsed === null || parsed === undefined) ? fallback : parsed;
+  } catch (e) {
+    return fallback;
+  }
+}
+
 function escapeHtmlServer(str) {
   return String(str === null || str === undefined ? '' : str)
     .replace(/&/g, '&amp;')
