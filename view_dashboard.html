@@ -5,43 +5,44 @@
 
   <!-- Header Filter Konteks Terpadu -->
   <div class="card-surface p-4 space-y-3">
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div>
+    <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
+      <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Dashboard Rapor SDIT Robbani</h2>
-          <span id="dashRoleBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlue text-[10px] font-extrabold">Terintegrasi 4 Rapor</span>
-          <button type="button" onclick="switchMainTab('dashboard_bulanan')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">&larr; Dashboard Bulanan</button>
+          <span id="dashRoleBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlue text-[10px] font-extrabold whitespace-nowrap">Terintegrasi 4 Rapor</span>
         </div>
         <p id="dashSubtitleInfo" class="text-[11px] text-slate-500 mt-0.5">Ringkasan progres kelengkapan dan capaian seluruh rapor pada periode terpilih.</p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="switchMainTab('dashboard_bulanan')" class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">&larr; Dashboard Bulanan</button>
         <div id="dashRaporScopeWrap" class="hidden inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-          <button type="button" id="btnDashRaporScopeSchool" onclick="setDashRaporScope('school')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-robbaniBlue text-white cursor-pointer">Seluruh Sekolah</button>
-          <button type="button" id="btnDashRaporScopeMine" onclick="setDashRaporScope('mine')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer">Kelas / Mapel Saya</button>
+          <button type="button" id="btnDashRaporScopeSchool" onclick="setDashRaporScope('school')" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-robbaniBlue text-white cursor-pointer">Seluruh Sekolah</button>
+          <button type="button" id="btnDashRaporScopeMine" onclick="setDashRaporScope('mine')" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer">Kelas / Mapel Saya</button>
         </div>
         <button type="button" onclick="exportDashboardMutuExcel()" class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-extrabold cursor-pointer">
           Unduh Laporan Mutu (.xlsx)
         </button>
-        <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-          <button type="button" data-dashtab="ringkasan" onclick="switchDashboardSubTab('ringkasan')"
-            class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
-            1. Ringkasan &amp; Kesiapan
-          </button>
-          <button type="button" data-dashtab="akademik" onclick="switchDashboardSubTab('akademik')"
-            class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-            2. Akademik &amp; SAS
-          </button>
-          <button type="button" data-dashtab="qa" onclick="switchDashboardSubTab('qa')"
-            class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-            3. Quality Assurance
-          </button>
-          <button type="button" id="btnDashTabOutstanding" data-dashtab="outstanding" onclick="switchDashboardSubTab('outstanding')"
-            class="dash-subtab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
-            4. Rapor Outstanding
-          </button>
-        </div>
       </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-fit max-w-full">
+      <button type="button" data-dashtab="ringkasan" onclick="switchDashboardSubTab('ringkasan')"
+        class="dash-subtab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-extrabold bg-robbaniBlue text-white shadow-xs cursor-pointer">
+        1. Ringkasan &amp; Kesiapan
+      </button>
+      <button type="button" data-dashtab="akademik" onclick="switchDashboardSubTab('akademik')"
+        class="dash-subtab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+        2. Akademik &amp; SAS
+      </button>
+      <button type="button" data-dashtab="qa" onclick="switchDashboardSubTab('qa')"
+        class="dash-subtab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+        3. Quality Assurance
+      </button>
+      <button type="button" id="btnDashTabOutstanding" data-dashtab="outstanding" onclick="switchDashboardSubTab('outstanding')"
+        class="dash-subtab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white cursor-pointer">
+        4. Rapor Outstanding
+      </button>
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 pt-3 border-t border-slate-100 text-xs">

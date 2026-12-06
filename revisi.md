@@ -200,3 +200,10 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **`Kode.gs`:** Menaikkan versi cache server menjadi `ROS_SH_V4_v` dan `ROS_SNAP_V2_v` (Standar 3).
 - **Verifikasi penuh `verify.js`:** **28/28 pemeriksaan lolos** (termasuk verifikasi seluruh referensi `getElementById`, nol dialog native, seluruh panggilan fungsi `.gs`, dan CSS `58 KB < 300 KB`).
 - **Auto-release Google Apps Script** ke versi **`@9`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### Fix UI `@10`: Perbaikan Header Bertumpuk saat Sidebar Terbuka (`2026-12-06`)
+- **`view_dashboard.html`:** Memisahkan header *Dashboard Rapor* menjadi 2 baris rapi (baris judul + tombol aksi dengan `min-w-0 flex-1`, lalu baris 4 sub-tab di bawahnya dengan `whitespace-nowrap`) agar teks judul & subjudul tidak terjepit vertikal saat sidebar terbuka di layar laptop/tablet landscape.
+- **`view_dashboard_bulanan.html` & `view_pusat_cetak.html`:** Menyesuaikan breakpoint ke `xl:flex-row`, menambahkan `min-w-0 flex-1` pada blok judul, serta `whitespace-nowrap` pada seluruh tombol header.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`58 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **28/28 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@10`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
