@@ -963,24 +963,41 @@
       </div>
     </div>
 
-    <!-- DATA DUMMY PENGUJIAN KHUSUS KELAS 1A -->
+    <!-- ROMBAK & GENERATOR DATA DEMO LENGKAP (6 KELAS 1A-6A, SEMUA PERAN & NILAI) -->
     <div class="card-surface p-5 border border-sky-200 bg-sky-50/30 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-extrabold text-robbaniNavy">Generator Data Dummy Pengujian (Khusus Kelas 1A)</h3>
+          <h3 class="text-sm font-extrabold text-robbaniNavy">Rombak &amp; Isi Database Demo Lengkap (Semua Kelas, Semua Akun &amp; Semua Nilai)</h3>
           <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
-            Mengisi <strong>20 siswa dummy</strong>, <strong>10 guru mapel aktif</strong> (sandi bawaan: <code class="bg-white px-1 rounded font-bold">guru123</code>), skor butir SAS, nilai LM &amp; rapor, Pengembangan Diri, QA 5 bulan, Rapor Outstanding, serta Laporan Bulanan. Seluruh ID diberi prefiks <code class="bg-white px-1 rounded font-bold">DMY-</code> agar dapat dihapus bersih kapan saja tanpa menyentuh data asli.
+            Mengisi <strong>6 kelas percontohan (1A&ndash;6A, 50 siswa lintas Fase A/B/C)</strong>, <strong>20 akun lengkap semua peran</strong> (Kepala Sekolah, Wakakur Admin+Mapel, Admin+Wali 2A, 5 Wali Kelas, 11 Guru Mapel, 1 pendaftar Pending), program Outstanding &amp; template catatan 3 Fase, skor SAS, nilai LM &amp; rapor, Pengembangan Diri, QA 5 bulan, dan 250 baris Laporan Bulanan. Seluruh data dummy memakai prefiks <code class="bg-white px-1 rounded font-bold">DMY-</code>.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button type="button" id="btnSeedDummyKelas1" onclick="triggerSeedDummyKelas1()"
             class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shadow-sm cursor-pointer">
-            Buat Data Dummy Kelas 1 (20 Siswa)
+            Rombak &amp; Isi Database Lengkap
           </button>
           <button type="button" id="btnClearDummyData" onclick="triggerClearDummyData()"
             class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-300 text-rose-700 text-xs font-extrabold cursor-pointer">
             Hapus Semua Data Dummy
           </button>
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-1">
+        <input type="checkbox" id="chkDummyResetAll" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+        <span>Rombak total &amp; bersihkan seluruh data lama sebelum mengisi database demo (akun Admin Anda saat ini tetap dipertahankan)</span>
+      </label>
+
+      <div class="p-3.5 rounded-xl bg-white border border-sky-200/80 text-[11px] text-slate-700 space-y-1.5">
+        <div class="font-extrabold text-robbaniNavy">Daftar Akun Demo untuk Uji Coba Semua Alur Peran:</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5 leading-relaxed">
+          <div>&bull; <strong>Kepala Sekolah (Admin Murni):</strong> <code class="bg-slate-100 px-1 rounded">Zulkarnaen, S.Pd.</code> | Sandi: <code class="bg-slate-100 px-1 rounded font-bold">admin123</code></div>
+          <div>&bull; <strong>Wakakur (Admin + Guru Mapel Matematika 4A-6A):</strong> <code class="bg-slate-100 px-1 rounded">Ustadz Ahmad Fauzi, M.Pd.</code> | Sandi: <code class="bg-slate-100 px-1 rounded font-bold">admin123</code></div>
+          <div>&bull; <strong>Admin + Wali Kelas 2A:</strong> <code class="bg-slate-100 px-1 rounded">Ustadzah Siti Rahmawati, S.Pd.</code> | Sandi: <code class="bg-slate-100 px-1 rounded font-bold">admin123</code></div>
+          <div>&bull; <strong>Wali Kelas 1A + Mapel Pend. Pancasila:</strong> <code class="bg-slate-100 px-1 rounded">Multi Muljiah, S.Pd.</code> | Sandi: <code class="bg-slate-100 px-1 rounded font-bold">guru123</code></div>
+          <div>&bull; <strong>Wali Kelas 3A&ndash;6A &amp; 11 Guru Mapel:</strong> Sandi seragam <code class="bg-slate-100 px-1 rounded font-bold">guru123</code> (cek tab <em>8. Master Data &rarr; Pengguna &amp; Sandi</em>)</div>
+          <div>&bull; <strong>Pendaftar Baru (Menunggu Persetujuan):</strong> <code class="bg-slate-100 px-1 rounded">Ustadzah Alya Khairani, S.Pd.</code></div>
         </div>
       </div>
     </div>

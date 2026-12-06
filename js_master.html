@@ -2412,25 +2412,30 @@
   function triggerSeedDummyKelas1() {
     var thn = APP_STATE.selectedTahun || '2025/2026';
     var sem = APP_STATE.selectedSemester || 'Ganjil';
+    var resetAll = document.getElementById('chkDummyResetAll') ? document.getElementById('chkDummyResetAll').checked : true;
+    var desc = resetAll
+      ? 'Seluruh data siswa, nilai, program, laporan bulanan, dan akun lain akan DIROMBAK & DIBERSIHKAN (akun Admin Anda saat ini tetap dipertahankan), lalu diisi database demo lengkap: 6 kelas (1A-6A), 50 siswa, 20 akun semua peran (Kepsek, Wakakur, Wali Kelas, 11 Guru Mapel, Pending), dan seluruh nilai TP ' + thn + ' (' + sem + ').'
+      : 'Menambahkan database demo lengkap (50 siswa di 1A-6A, 20 akun semua peran, dan seluruh nilai) tanpa menghapus data non-dummy pada TP ' + thn + ' (' + sem + ').';
     showConfirmModal(
-      'Buat Data Dummy Kelas 1A?',
-      'Sistem akan mengisi 20 siswa dummy, 10 guru mapel aktif, serta nilai lengkap (SAS, Akademik, PD, QA, Outstanding, dan Laporan Bulanan 5 bulan) pada periode TP ' + thn + ' (' + sem + '). Data dummy lama berprefiks DMY- akan diganti otomatis.',
+      resetAll ? 'Rombak Total & Isi Database Demo?' : 'Isi Database Demo Lengkap?',
+      desc,
       function () {
         callServer('seedDummyKelas1DataServer', {
           sessionToken: APP_STATE.sessionToken,
           tahunAjaran: thn,
-          semester: sem
-        }, { buttonId: 'btnSeedDummyKelas1', loadingText: 'Membuat Dummy...' }).then(function (res) {
+          semester: sem,
+          resetAll: resetAll
+        }, { buttonId: 'btnSeedDummyKelas1', loadingText: 'Merombak & Mengisi...' }).then(function (res) {
           if (res && res.status === 'success') {
             invalidateClientCache('all');
             if (typeof loadBootstrap === 'function') loadBootstrap(true);
-            showToast(res.message || 'Data dummy Kelas 1A berhasil dibuat.', 'success');
+            showToast(res.message || 'Database demo lengkap berhasil dibuat.', 'success');
           } else {
-            showToast((res && res.message) ? res.message : 'Gagal membuat data dummy.', 'error');
+            showToast((res && res.message) ? res.message : 'Gagal membuat database demo.', 'error');
           }
         });
       },
-      'Ya, Buat Data Dummy'
+      resetAll ? 'Ya, Rombak & Isi Lengkap' : 'Ya, Buat Data Demo'
     );
   }
 

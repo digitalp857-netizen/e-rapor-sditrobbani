@@ -184,3 +184,9 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **`laporan_bulanan.gs`:** Memperbaiki pemanggilan `formatFormalKelasName(kelasInfo.namaKelas)` menjadi `formatKelasFormalRapor(kelasInfo.namaKelas, kelasInfo.jenjang)`.
 - **Verifikasi penuh `verify.js`:** **27/27 pemeriksaan lolos** (termasuk audit statis seluruh pemanggilan fungsi `.gs` dan endpoint `callServer()`).
 - **Auto-release Google Apps Script** ke versi **`@7`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### Upgrade `@8`: Rombak & Generator Database Demo Lengkap Semua Peran (`2026-12-06`)
+- **`master.gs` (`seedDummyKelas1DataServer`, `clearSheetForFullDemoRebuild`, `clearDummyDataInternal`):** Memperluas generator menjadi rombak & pengisian database demo lengkap lintas jenjang (6 kelas percontohan `1A–6A`, 50 siswa Fase A/B/C, 20 akun pengguna mencakup Admin Kepala Sekolah, Admin+Mapel Wakakur, Admin+Wali 2A, Wali Kelas 1A–6A, 11 Guru Mapel, dan 1 pendaftar `Menunggu`, serta program Outstanding, template catatan, Konfigurasi PD, SAS/Akademik 3 LM, QA 5 bulan, dan 250 baris Laporan Bulanan). Seluruh baris tetap berprefiks `DMY-` sehingga tombol **Hapus Semua Data Dummy** dapat membersihkan semuanya dengan aman.
+- **`view_pengaturan.html`, `js_master.html`, `css.html`:** Menambahkan kotak centang `#chkDummyResetAll` (Rombak total sambil mempertahankan akun Admin aktif) serta tabel panduan akun demo untuk uji coba seluruh peran; mengompilasi ulang Tailwind CSS (`58 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **27/27 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@8`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
