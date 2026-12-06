@@ -190,3 +190,13 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **`view_pengaturan.html`, `js_master.html`, `css.html`:** Menambahkan kotak centang `#chkDummyResetAll` (Rombak total sambil mempertahankan akun Admin aktif) serta tabel panduan akun demo untuk uji coba seluruh peran; mengompilasi ulang Tailwind CSS (`58 KB < 300 KB`).
 - **Verifikasi penuh `verify.js`:** **27/27 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@8`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### Audit Menyeluruh 11 Standar Engineering (`/audit`) & Perbaikan Presisi — `@9` (`2026-12-06`)
+- **`js_qa.html`:** Mengganti pemanggilan `showConfirmDialog(...)` yang tidak terdefinisi pada `resetQaMasterToDefaultAction()` menjadi `showConfirmModal(...)`.
+- **`js_master.html`:** Mengganti pemanggilan `loadBootstrap(true)` yang tidak ada pada `triggerSeedDummyKelas1()` & `triggerClearDummyData()` menjadi `bootstrapAuthenticatedWorkspace()` agar data/dropdown langsung segar setelah rombak/hapus data demo.
+- **`js_sas.html`:** Memperbaiki target error fallback `#sasAnalisisTbody` pada `loadSasWorkspace()` menjadi `#sasMatrixTbody`.
+- **`master.gs`:** Menyelaraskan nilai demo `sikap`/`kedisiplinan`/`kebersihan` ke kode kanonik `'A'/'B'/'C'` serta kesehatan (`pendengaran`/`penglihatan`/`gigi`) ke `'Normal'/'Normal'/'Bersih'` sesuai dropdown UI `view_rapor_akademik` & `view_laporan_bulanan`.
+- **`view_sas.html`:** Menambahkan kelas `popover-safe max-w-[calc(100vw-2rem)]` pada `#sasCfgDropdownMenu`, `#sasImporDropdownMenu`, dan `#dnCfgDropdownMenu` (Standar 2 Responsif 4 Zona Layar).
+- **`Kode.gs`:** Menaikkan versi cache server menjadi `ROS_SH_V4_v` dan `ROS_SNAP_V2_v` (Standar 3).
+- **Verifikasi penuh `verify.js`:** **28/28 pemeriksaan lolos** (termasuk verifikasi seluruh referensi `getElementById`, nol dialog native, seluruh panggilan fungsi `.gs`, dan CSS `58 KB < 300 KB`).
+- **Auto-release Google Apps Script** ke versi **`@9`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.

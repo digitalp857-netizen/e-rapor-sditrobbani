@@ -2579,8 +2579,8 @@ function seedDummyKelas1DataServer(payload) {
         totS += mS; totI += mI; totA += mA;
         var curTb = Math.round((baseTb + (mo * 0.3)) * 10) / 10;
         var curBb = Math.round((baseBb + (mo * 0.2)) * 10) / 10;
-        var curSikap = (stPd.idxInClass < 2) ? 'Sangat Baik' : 'Baik';
-        var curDis = highAlphaStu ? 'Cukup' : 'Baik';
+        var curSikap = (stPd.idxInClass < 2) ? 'A' : 'B';
+        var curDis = highAlphaStu ? 'C' : 'B';
         var curLit = 'Membaca buku "' + literasiTitles[(pIdx + mo) % literasiTitles.length] + '" (' + (2 + (mo % 2)) + ' buku)';
         var curEks = ekskulOpts[pIdx % ekskulOpts.length] + ' (' + (stPd.idxInClass < 3 ? 'A' : 'B') + ')';
         var curCat = highAlphaStu
@@ -2590,7 +2590,7 @@ function seedDummyKelas1DataServer(payload) {
         lbRows.push([
           'DMY-LB-' + stPd.namaKelas + '-' + ('0' + (stPd.idxInClass + 1)).slice(-2) + '-' + (mo + 1),
           nowStr, tahun, semester, bName, stPd.idKelas, stPd.idSiswa,
-          defEfektif, mH, mS, mI, mA, curSikap, curDis, 'Baik',
+          defEfektif, mH, mS, mI, mA, curSikap, curDis, 'B',
           String(curTb), String(curBb), curLit, curEks, curCat, waliStu
         ]);
       }
@@ -2605,8 +2605,8 @@ function seedDummyKelas1DataServer(payload) {
         JSON.stringify([literasiTitles[pIdx % literasiTitles.length], literasiTitles[(pIdx + 2) % literasiTitles.length]]),
         stPd.idxInClass < 3 ? 'A' : 'B', eksNama, 'Aktif dalam kegiatan ' + eksNama + '.',
         'B', 'Anggota Regu', pdDefCfg.keterampilanPramuka || 'Baris Berbaris & Simpul Dasar',
-        stPd.idxInClass < 2 ? 'Sangat Baik' : 'Baik', highAlphaStu ? 'Cukup' : 'Baik', 'Baik',
-        totS, totI, totA, String(finalTb), String(finalBb), 'Baik', 'Baik', 'Baik', '-',
+        stPd.idxInClass < 2 ? 'A' : 'B', highAlphaStu ? 'C' : 'B', 'B',
+        totS, totI, totA, String(finalTb), String(finalBb), 'Normal', 'Normal', 'Bersih', '-',
         'Ananda ' + stPd.namaSiswa + ' menunjukkan akhlak dan kemajuan belajar yang baik pada semester ' + semester + '.', waliStu
       ]);
     }

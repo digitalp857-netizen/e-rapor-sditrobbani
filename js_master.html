@@ -2428,7 +2428,7 @@
         }, { buttonId: 'btnSeedDummyKelas1', loadingText: 'Merombak & Mengisi...' }).then(function (res) {
           if (res && res.status === 'success') {
             invalidateClientCache('all');
-            if (typeof loadBootstrap === 'function') loadBootstrap(true);
+            if (typeof bootstrapAuthenticatedWorkspace === 'function') bootstrapAuthenticatedWorkspace();
             showToast(res.message || 'Database demo lengkap berhasil dibuat.', 'success');
           } else {
             showToast((res && res.message) ? res.message : 'Gagal membuat database demo.', 'error');
@@ -2449,7 +2449,7 @@
         }, { buttonId: 'btnClearDummyData', loadingText: 'Menghapus Dummy...' }).then(function (res) {
           if (res && res.status === 'success') {
             invalidateClientCache('all');
-            if (typeof loadBootstrap === 'function') loadBootstrap(true);
+            if (typeof bootstrapAuthenticatedWorkspace === 'function') bootstrapAuthenticatedWorkspace();
             showToast(res.message || 'Data dummy berhasil dihapus.', 'success');
           } else {
             showToast((res && res.message) ? res.message : 'Gagal menghapus data dummy.', 'error');

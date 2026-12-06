@@ -710,7 +710,7 @@ function resetQaMasterToDefaultAction() {
   var ws = QA_STATE.workspace;
   if (!ws || !ws.canEditMaster) return;
   var fase = qaNormalizeFaseClient(document.getElementById('qaMasterJenjang').value);
-  showConfirmDialog(
+  showConfirmModal(
     'Reset Indikator QA Fase ' + fase + '?',
     'Kustomisasi indikator QA pada TP ' + ws.tahunAjaran + ' (' + ws.semester + ') Fase ' + fase + ' akan dihapus dan dikembalikan ke 44 indikator bawaan.',
     function () {
@@ -729,7 +729,8 @@ function resetQaMasterToDefaultAction() {
           showToast((res && res.message) ? res.message : 'Gagal mereset master QA.', 'error');
         }
       });
-    }
+    },
+    'Ya, Reset QA'
   );
 }
 

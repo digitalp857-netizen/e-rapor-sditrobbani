@@ -150,7 +150,7 @@ function readSheetCachedFast(ss, sheetName, colCount, forceRefresh) {
     return _MEM_SHEET_CACHE[ver][sheetName];
   }
   var cache = CacheService.getScriptCache();
-  var metaKey = 'ROS_SH_V3_v' + ver + '_' + sheetName + '_M';
+  var metaKey = 'ROS_SH_V4_v' + ver + '_' + sheetName + '_M';
   if (!forceRefresh) {
     try {
       var metaRaw = cache.get(metaKey);
@@ -164,7 +164,7 @@ function readSheetCachedFast(ss, sheetName, colCount, forceRefresh) {
         if (meta && meta.chunks > 0) {
           var keys = [];
           for (var c = 0; c < meta.chunks; c++) {
-            keys.push('ROS_SH_V3_v' + ver + '_' + sheetName + '_C' + c);
+            keys.push('ROS_SH_V4_v' + ver + '_' + sheetName + '_C' + c);
           }
           var fetched = cache.getAll(keys);
           var joined = '';
@@ -199,7 +199,7 @@ function readSheetCachedFast(ss, sheetName, colCount, forceRefresh) {
         var toPut = {};
         toPut[metaKey] = JSON.stringify({ chunks: numChunks });
         for (var i = 0; i < numChunks; i++) {
-          toPut['ROS_SH_V3_v' + ver + '_' + sheetName + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
+          toPut['ROS_SH_V4_v' + ver + '_' + sheetName + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
         }
         cache.putAll(toPut, 21600);
       }
@@ -259,7 +259,7 @@ function getCachedDatabaseSnapshot(forceRefresh) {
   }
 
   var cache = CacheService.getScriptCache();
-  var metaKey = 'ROS_SNAP_v' + ver + '_META';
+  var metaKey = 'ROS_SNAP_V2_v' + ver + '_META';
   if (!forceRefresh) {
     try {
       var metaRaw = cache.get(metaKey);
@@ -268,7 +268,7 @@ function getCachedDatabaseSnapshot(forceRefresh) {
         if (meta && meta.chunks > 0) {
           var keys = [];
           for (var c = 0; c < meta.chunks; c++) {
-            keys.push('ROS_SNAP_v' + ver + '_C' + c);
+            keys.push('ROS_SNAP_V2_v' + ver + '_C' + c);
           }
           var fetched = cache.getAll(keys);
           var joined = '';
@@ -312,7 +312,7 @@ function getCachedDatabaseSnapshot(forceRefresh) {
       var toPut = {};
       toPut[metaKey] = JSON.stringify({ chunks: numChunks });
       for (var i = 0; i < numChunks; i++) {
-        toPut['ROS_SNAP_v' + ver + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
+        toPut['ROS_SNAP_V2_v' + ver + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
       }
       cache.putAll(toPut, 21600);
     }

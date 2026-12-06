@@ -393,7 +393,7 @@ function loadSasWorkspace(forceReload) {
     if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('sas', reqToken)) return;
     if (!res || res.status !== 'success') {
       SAS_STATE.workspace = null;
-      var tbAn = document.getElementById('sasAnalisisTbody');
+      var tbAn = document.getElementById('sasMatrixTbody');
       if (tbAn) tbAn.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat data SAS.') + '</td></tr>';
       showToast((res && res.message) ? res.message : 'Gagal memuat data SAS.', 'error');
       return;
@@ -405,7 +405,7 @@ function loadSasWorkspace(forceReload) {
   }).catch(function () {
     if (reqToken && typeof isLatestRequestToken === 'function' && !isLatestRequestToken('sas', reqToken)) return;
     SAS_STATE.workspace = null;
-    var tbAn = document.getElementById('sasAnalisisTbody');
+    var tbAn = document.getElementById('sasMatrixTbody');
     if (tbAn) tbAn.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-xs text-rose-600 font-semibold">Koneksi gagal saat memuat Analisis SAS.</td></tr>';
   });
 }
