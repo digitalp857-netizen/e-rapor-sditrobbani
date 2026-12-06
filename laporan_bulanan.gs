@@ -242,6 +242,11 @@ function saveLaporanBulananBatch(payload) {
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(SHEET_NAMES.LAPORAN_BULANAN);
+    if (!sheet) {
+      setupDatabase();
+      sheet = ss.getSheetByName(SHEET_NAMES.LAPORAN_BULANAN);
+      if (!sheet) return { status: 'error', message: 'Sheet LaporanBulanan belum siap.' };
+    }
     var numCols = DB_SCHEMA.LaporanBulanan.length;
     var existingRows = sheet.getLastRow() > 1
       ? sheet.getRange(2, 1, sheet.getLastRow() - 1, numCols).getDisplayValues()

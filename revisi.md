@@ -207,3 +207,9 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **`css.html`:** Kompilasi ulang Tailwind CSS (`58 KB < 300 KB`).
 - **Verifikasi penuh `verify.js`:** **28/28 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@10`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### Hotfix `@11`: Auto-Create Sheet `LaporanBulanan` & Penjaga Skema Dinamis (`2026-12-06`)
+- **`setup.gs` (`ensureDatabaseReady`):** Mengganti pengecekan manual sebagian sheet menjadi iterasi otomatis seluruh `Object.keys(DB_SCHEMA)` (`15` sheet termasuk `LaporanBulanan` & `TemplateCatatan`), sehingga sheet yang baru ditambahkan pada pembaruan langsung dibuat non-destruktif tanpa menunggu eksekusi `setupDatabase()` manual.
+- **`laporan_bulanan.gs` (`saveLaporanBulananBatch`):** Menambahkan penjaga defensif apabila `!sheet` agar memanggil `setupDatabase()` terlebih dahulu sebelum `getLastRow()`.
+- **Verifikasi penuh `verify.js`:** **29/29 pemeriksaan lolos** (`css.html` `58 KB < 300 KB`).
+- **Auto-release Google Apps Script** ke versi **`@11`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.

@@ -366,23 +366,24 @@ function normalizeAnandaTemplatesSafe(ss) {
  */
 function ensureDatabaseReady() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shUser = ss.getSheetByName(SHEET_NAMES.PENGGUNA);
-  var shSiswa = ss.getSheetByName(SHEET_NAMES.SISWA);
-  if (!shUser ||
-      !ss.getSheetByName(SHEET_NAMES.KELAS) ||
-      !shSiswa ||
-      !ss.getSheetByName(SHEET_NAMES.PROGRAM) ||
-      !ss.getSheetByName(SHEET_NAMES.NILAI) ||
-      !ss.getSheetByName(SHEET_NAMES.MAPEL) ||
-      !ss.getSheetByName(SHEET_NAMES.KONFIG_SAS) ||
-      !ss.getSheetByName(SHEET_NAMES.SKOR_SAS) ||
-      !ss.getSheetByName(SHEET_NAMES.NILAI_AKAD) ||
-      !ss.getSheetByName(SHEET_NAMES.KONFIG_PD) ||
-      !ss.getSheetByName(SHEET_NAMES.DATA_PD) ||
-      !ss.getSheetByName(SHEET_NAMES.MASTER_QA) ||
-      !ss.getSheetByName(SHEET_NAMES.NILAI_QA) ||
-      shUser.getLastColumn() < DB_SCHEMA.DataPengguna.length ||
-      shSiswa.getLastColumn() < DB_SCHEMA.DataSiswa.length) {
+  var schemaNames = Object.keys(DB_SCHEMA);
+  var needsSetup = false;
+  for (var i = 0; i < schemaNames.length; i++) {
+    if (!ss.getSheetByName(schemaNames[i])) {
+      needsSetup = true;
+      break;
+    }
+  }
+  if (!needsSetup) {
+    var shUser = ss.getSheetByName(SHEET_NAMES.PENGGUNA);
+    var shSiswa = ss.getSheetByName(SHEET_NAMES.SISWA);
+    if (!shUser || !shSiswa ||
+        shUser.getLastColumn() < DB_SCHEMA.DataPengguna.length ||
+        shSiswa.getLastColumn() < DB_SCHEMA.DataSiswa.length) {
+      needsSetup = true;
+    }
+  }
+  if (needsSetup) {
     setupDatabase();
   }
 }
