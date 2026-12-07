@@ -329,6 +329,10 @@ function applyBrandingSettingsUI(set) {
   if (sCopy) sCopy.textContent = '\u00A9 2026 ' + school;
   if (lFooterCopy) lFooterCopy.textContent = '\u00A9 2026 ' + rawFooter;
   if (typeof updateHeaderPeriodStatus === 'function') updateHeaderPeriodStatus();
+  var lrPeriod = document.getElementById('loginRightPeriodText');
+  if (lrPeriod) {
+    lrPeriod.textContent = 'TP ' + (set.tahunAjaran || APP_STATE.selectedTahun || '2025/2026') + ' \u2022 ' + (set.semester || APP_STATE.selectedSemester || 'Ganjil');
+  }
 
   var regBtn = document.getElementById('btnOpenRegisterModal');
   var regDiv = document.getElementById('loginRegisterDivider');
@@ -1496,6 +1500,9 @@ function initApplication() {
   }
 
   bindLoginCoverResponsiveSwitch();
+  if (typeof startLoginShowcaseCarousel === 'function' && !(APP_STATE.user && APP_STATE.sessionToken)) {
+    startLoginShowcaseCarousel();
+  }
 
   if (APP_STATE.user && APP_STATE.sessionToken) {
     bootstrapAuthenticatedWorkspace();
@@ -1540,6 +1547,207 @@ function updatePendingApprovalBadges(count) {
   }
 }
 
+var _loginShowcaseTimer = null;
+var _loginShowcaseIdx = 0;
+var LOGIN_SHOWCASE_SLIDES = [
+  {
+    title: 'raporin.id \u2014 Dashboard Eksekutif',
+    badge: 'Terintegrasi',
+    badgeCls: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+    accentBg: 'bg-robbaniGreen',
+    eyebrow: 'Semester Aktif',
+    headline: 'Ketuntasan KKM 96%',
+    pill: '5 Rapor',
+    chartTitle: 'Tren Kehadiran & QA Bulanan',
+    chartTag: 'F4 / A4',
+    bars: [
+      { cls: 'bg-sky-200 h-6', lbl: 'Jul' },
+      { cls: 'bg-sky-400 h-8', lbl: 'Agt' },
+      { cls: 'bg-robbaniBlue h-9', lbl: 'Sep' },
+      { cls: 'bg-emerald-500 h-10', lbl: 'Okt' },
+      { cls: 'bg-robbaniGreen h-11', lbl: 'Nov', bold: true }
+    ],
+    rows: [
+      { l: 'Rapor Hasil Belajar & PD', r: 'Siap Cetak', cls: 'bg-emerald-100 text-emerald-800' },
+      { l: 'Rapor QA 1 & 2 + Outstanding', r: 'Sinkron', cls: 'bg-sky-100 text-robbaniBlueDark' }
+    ],
+    floatTitle: 'Paket PDF 1 Kelas',
+    floatSub: 'Siap cetak utuh dalam 1 klik'
+  },
+  {
+    title: 'raporin.id \u2014 Analisis SAS & Nilai',
+    badge: 'Auto-Analisis',
+    badgeCls: 'bg-sky-50 border-sky-200 text-robbaniBlueDark',
+    accentBg: 'bg-robbaniBlue',
+    eyebrow: 'Analisis Butir Soal',
+    headline: 'Rata-rata Nilai Kelas 89,4',
+    pill: '20 Soal',
+    chartTitle: 'Sebaran Skor & Ketuntasan Mapel',
+    chartTag: 'Otomatis',
+    bars: [
+      { cls: 'bg-sky-300 h-7', lbl: 'PG' },
+      { cls: 'bg-robbaniBlue h-10', lbl: 'Isian' },
+      { cls: 'bg-indigo-400 h-8', lbl: 'B/S' },
+      { cls: 'bg-robbaniBlue h-11', lbl: 'Jodoh', bold: true },
+      { cls: 'bg-emerald-500 h-9', lbl: 'Uraian' }
+    ],
+    rows: [
+      { l: 'Auto-Deskripsi Capaian Rapor', r: 'Aktif', cls: 'bg-emerald-100 text-emerald-800' },
+      { l: 'Drop-Box Soal SAS Privat', r: 'Aman', cls: 'bg-amber-100 text-amber-800' }
+    ],
+    floatTitle: 'Olah Nilai Otomatis',
+    floatSub: 'Sinkron langsung ke Daftar Rapor'
+  },
+  {
+    title: 'raporin.id \u2014 QA & Karakter',
+    badge: '8 Aspek',
+    badgeCls: 'bg-indigo-50 border-indigo-200 text-indigo-700',
+    accentBg: 'bg-indigo-500',
+    eyebrow: 'Quality Assurance',
+    headline: 'Indeks QA Sekolah 1,92 / 2,00',
+    pill: 'Bulanan',
+    chartTitle: 'Capaian Pembiasaan & Tahfiz',
+    chartTag: 'Grafik QA 2',
+    bars: [
+      { cls: 'bg-indigo-300 h-8', lbl: 'Adab' },
+      { cls: 'bg-indigo-500 h-11', lbl: 'Sholat', bold: true },
+      { cls: 'bg-sky-500 h-9', lbl: 'Tahfiz' },
+      { cls: 'bg-emerald-500 h-10', lbl: 'Quran' },
+      { cls: 'bg-robbaniGreen h-10', lbl: 'Bina' }
+    ],
+    rows: [
+      { l: 'Grafik Batang QA 2 Inline SVG', r: 'Otomatis', cls: 'bg-indigo-100 text-indigo-800' },
+      { l: 'ICB, Pramuka & Ekskul (PD)', r: 'Lengkap', cls: 'bg-emerald-100 text-emerald-800' }
+    ],
+    floatTitle: 'Integrasi 5 Bulan',
+    floatSub: 'Laporan Bulanan terhubung ke Rapor'
+  },
+  {
+    title: 'raporin.id \u2014 Pusat Cetak Paket',
+    badge: 'Siap Unduh',
+    badgeCls: 'bg-violet-50 border-violet-200 text-violet-700',
+    accentBg: 'bg-violet-600',
+    eyebrow: '5 Dokumen 1 PDF',
+    headline: 'Cetak & Unduh PDF 1 Kelas',
+    pill: 'Adaptif',
+    chartTitle: 'Kelengkapan 5 Jenis Rapor',
+    chartTag: '100% Siap',
+    bars: [
+      { cls: 'bg-robbaniBlue h-11', lbl: 'Akad' },
+      { cls: 'bg-emerald-500 h-11', lbl: 'PD' },
+      { cls: 'bg-indigo-500 h-10', lbl: 'QA 1' },
+      { cls: 'bg-violet-500 h-10', lbl: 'QA 2' },
+      { cls: 'bg-amber-500 h-11', lbl: 'Out', bold: true }
+    ],
+    rows: [
+      { l: 'Gabung Paket Rapor 1 Kelas', r: '1 File PDF', cls: 'bg-violet-100 text-violet-800' },
+      { l: 'Kop Resmi, TTD & Watermark', r: 'Presisi', cls: 'bg-emerald-100 text-emerald-800' }
+    ],
+    floatTitle: 'Cetak Cepat Adaptif',
+    floatSub: 'Tanpa gagal kapasitas server'
+  }
+];
+
+function setLoginShowcaseSlide(idx) {
+  var total = LOGIN_SHOWCASE_SLIDES.length;
+  var safeIdx = ((parseInt(idx, 10) || 0) % total + total) % total;
+  _loginShowcaseIdx = safeIdx;
+  var s = LOGIN_SHOWCASE_SLIDES[safeIdx];
+
+  for (var i = 0; i < total; i++) {
+    var navBtn = document.getElementById('loginScNav' + i);
+    var dotBtn = document.getElementById('loginScDot' + i);
+    var active = (i === safeIdx);
+    if (navBtn) {
+      navBtn.className = active
+        ? 'w-full py-1.5 pl-1.5 pr-1 rounded-l-full bg-[#f4f7fb] flex items-center justify-start cursor-pointer transition'
+        : 'w-full py-1.5 pl-1.5 pr-1 flex items-center justify-start cursor-pointer transition';
+      var circle = navBtn.firstElementChild;
+      if (circle) {
+        circle.className = active
+          ? ('w-5 h-5 rounded-full ' + LOGIN_SHOWCASE_SLIDES[i].accentBg + ' flex items-center justify-center text-white text-[9px] font-extrabold')
+          : 'w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-sky-100 text-[9px] font-bold';
+        circle.innerHTML = active ? '&#10003;' : String(i + 1);
+      }
+    }
+    if (dotBtn) {
+      dotBtn.className = active
+        ? 'h-1.5 w-6 rounded-full bg-robbaniGreen transition-all cursor-pointer'
+        : 'h-1.5 w-2 rounded-full bg-white/30 hover:bg-white/60 transition-all cursor-pointer';
+    }
+  }
+
+  var tEl = document.getElementById('loginScTitle');
+  var bEl = document.getElementById('loginScBadge');
+  var ebEl = document.getElementById('loginScBannerEyebrow');
+  var hlEl = document.getElementById('loginScBannerHeadline');
+  var plEl = document.getElementById('loginScBannerPill');
+  var ctEl = document.getElementById('loginScChartTitle');
+  var tgEl = document.getElementById('loginScChartTag');
+  var barsEl = document.getElementById('loginScBarsWrap');
+  var rowsEl = document.getElementById('loginScRowsWrap');
+  var ftEl = document.getElementById('loginScFloatTitle');
+  var fsEl = document.getElementById('loginScFloatSub');
+  var wrapEl = document.getElementById('loginScContent');
+
+  if (tEl) tEl.textContent = s.title;
+  if (bEl) {
+    bEl.textContent = s.badge;
+    bEl.className = 'px-2 py-0.5 rounded-md border text-[10px] font-extrabold shrink-0 ' + s.badgeCls;
+  }
+  if (ebEl) ebEl.textContent = s.eyebrow;
+  if (hlEl) hlEl.textContent = s.headline;
+  if (plEl) plEl.textContent = s.pill;
+  if (ctEl) ctEl.textContent = s.chartTitle;
+  if (tgEl) tgEl.textContent = s.chartTag;
+  if (ftEl) ftEl.textContent = s.floatTitle;
+  if (fsEl) fsEl.textContent = s.floatSub;
+
+  if (barsEl) {
+    barsEl.innerHTML = s.bars.map(function (bar) {
+      return '<div class="flex flex-col items-center gap-0.5 h-full justify-end">' +
+        '<div class="w-full rounded-t ' + bar.cls + ' ros-bar-grow"></div>' +
+        '<span class="text-[8px] ' + (bar.bold ? 'text-slate-600 font-extrabold' : 'text-slate-400 font-bold') + '">' + escapeHtmlClient(bar.lbl) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+  if (rowsEl) {
+    rowsEl.innerHTML = s.rows.map(function (rw) {
+      return '<div class="flex items-center justify-between gap-2">' +
+        '<span class="font-bold text-slate-800 truncate">' + escapeHtmlClient(rw.l) + '</span>' +
+        '<span class="px-1.5 py-0.5 rounded-full font-extrabold text-[9px] shrink-0 ' + rw.cls + '">' + escapeHtmlClient(rw.r) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+  if (wrapEl) {
+    wrapEl.classList.remove('ros-slide-swap');
+    void wrapEl.offsetWidth;
+    wrapEl.classList.add('ros-slide-swap');
+  }
+}
+
+function stopLoginShowcaseCarousel() {
+  if (_loginShowcaseTimer) {
+    clearInterval(_loginShowcaseTimer);
+    _loginShowcaseTimer = null;
+  }
+}
+
+function startLoginShowcaseCarousel() {
+  stopLoginShowcaseCarousel();
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  } catch (e) {}
+  _loginShowcaseTimer = setInterval(function () {
+    var gate = document.getElementById('loginGateSection');
+    if (!gate || gate.classList.contains('hidden')) {
+      stopLoginShowcaseCarousel();
+      return;
+    }
+    setLoginShowcaseSlide(_loginShowcaseIdx + 1);
+  }, 4200);
+}
+
 function applyAuthUIState() {
   var u = APP_STATE.user;
   var isLoggedIn = Boolean(u && APP_STATE.sessionToken);
@@ -1552,6 +1760,8 @@ function applyAuthUIState() {
   document.getElementById('authenticatedWorkspace').classList.toggle('hidden', !isLoggedIn);
 
   document.getElementById('sidebarAdminDivider').classList.toggle('hidden', !roles.isAdmin);
+  if (isLoggedIn && typeof stopLoginShowcaseCarousel === 'function') stopLoginShowcaseCarousel();
+  else if (!isLoggedIn && typeof startLoginShowcaseCarousel === 'function') startLoginShowcaseCarousel();
 
   var navSiswaWali = document.getElementById('navDesktopSiswaWali');
   if (navSiswaWali) navSiswaWali.classList.toggle('hidden', !roles.hasWaliKelas || !isLoggedIn);

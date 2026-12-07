@@ -384,3 +384,13 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **41/41 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@26`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Panel Kanan Login Berdimensi + Showcase Kiri Beranimasi 4 Slide `@27` (`2026-12-08`)
+- **Panel Kanan Berdimensi & Terstruktur ([index.html](index.html), [css.html](css.html)):**
+  - Mengubah latar kolom kanan dari putih polos menjadi kanvas `.login-form-canvas` (`#f4f7fb` + *dot pattern* tipis + pendar halus sudut kanan atas).
+  - Menambahkan bilah status periode aktif (`#loginRightPeriodPill`) di atas kartu form, membingkai form dalam kartu putih bersih beraksen garis atas 3 warna Robbani, menyatukan logo besar tanpa bingkai + pemisah vertikal tipis + nama aplikasi, menyeragamkan ikon kalender di `Tahun Ajaran`, mempertegas gradien tombol **Masuk**, dan memisahkan footer rapi.
+- **Showcase Kiri Beranimasi 4 Slide Interaktif ([index.html](index.html), [css.html](css.html), [js_core.html](js_core.html)):**
+  - Menghidupkan jendela pratinjau dengan 4 slide bergantian otomatis tiap 4,2 detik (`Dashboard Eksekutif`, `Analisis SAS & Nilai`, `Quality Assurance & Karakter`, `Pusat Cetak Paket`) melalui `LOGIN_SHOWCASE_SLIDES` + animasi `rosSlideSwap` / `rosBarGrow` / `rosFloatGentle` — lengkap dengan 4 tombol mini sidebar yang bisa diklik langsung, posisi kartu mengambang bebas tabrak badge, serta otomatis berhenti saat pengguna sudah login (`stopLoginShowcaseCarousel`).
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`< 80 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **42/42 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@27`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
