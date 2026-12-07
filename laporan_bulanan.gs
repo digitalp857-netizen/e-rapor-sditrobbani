@@ -553,7 +553,7 @@ function getDashboardBulananData(payload) {
     var aspekAgg = {};
     var defAspek = (settings.qaAspekMeta && settings.qaAspekMeta.length === 8) ? settings.qaAspekMeta : DEFAULT_QA_ASPEK_META;
     for (var da = 0; da < defAspek.length; da++) {
-      aspekAgg[defAspek[da].noAspek] = { noAspek: defAspek[da].noAspek, namaAspek: defAspek[da].namaAspek, sum: 0, cnt: 0 };
+      aspekAgg[defAspek[da].noAspek] = { noAspek: defAspek[da].noAspek, kodeAspek: defAspek[da].kodeAspek, namaAspek: defAspek[da].namaAspek, sum: 0, cnt: 0 };
     }
     var indByFase = {};
 
@@ -575,11 +575,12 @@ function getDashboardBulananData(payload) {
       }
       var sumList = computeQaAspekSummaryServer(indByFase[faseKey], skMap, settings);
       for (var sl = 0; sl < sumList.length; sl++) {
-        if (sumList[sl].filledInd > 0) {
-          qaIdxSumByKelas[qKls] = (qaIdxSumByKelas[qKls] || 0) + sumList[sl].avgIndeks;
+        if (sumList[sl].hasData) {
+          var idxQa = Number(sumList[sl].indeks || 0);
+          qaIdxSumByKelas[qKls] = (qaIdxSumByKelas[qKls] || 0) + idxQa;
           qaIdxCntByKelas[qKls] = (qaIdxCntByKelas[qKls] || 0) + 1;
           if (aspekAgg[sumList[sl].noAspek]) {
-            aspekAgg[sumList[sl].noAspek].sum += sumList[sl].avgIndeks;
+            aspekAgg[sumList[sl].noAspek].sum += idxQa;
             aspekAgg[sumList[sl].noAspek].cnt += 1;
           }
         }
@@ -655,10 +656,13 @@ function getDashboardBulananData(payload) {
 
     var weakQaAspek = Object.keys(aspekAgg).map(function (key) {
       var it = aspekAgg[key];
+      var avgIdx = it.cnt > 0 ? Math.round((it.sum / it.cnt) * 100) / 100 : 0;
       return {
         noAspek: it.noAspek,
+        kodeAspek: it.kodeAspek || '',
         namaAspek: it.namaAspek,
-        avgIndeks: it.cnt > 0 ? Math.round((it.sum / it.cnt) * 100) / 100 : 0,
+        avgIndeks: avgIdx,
+        avgPersen: avgIdx > 0 ? Math.round((avgIdx / 2) * 100) : 0,
         hasData: it.cnt > 0
       };
     }).filter(function (x) { return x.hasData; });

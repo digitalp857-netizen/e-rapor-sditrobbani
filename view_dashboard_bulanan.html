@@ -5,13 +5,13 @@
 
   <!-- Header & Pengalih Sudut Pandang Pimpinan + Filter -->
   <div class="card-surface p-4 space-y-3">
-    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-      <div class="min-w-0 flex-1">
+    <div class="space-y-2.5">
+      <div class="min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Dashboard Laporan Bulanan</h2>
           <span id="dashBulRoleBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlue text-[10px] font-extrabold whitespace-nowrap">Pemantauan Bulanan</span>
         </div>
-        <p id="dashBulSubtitle" class="text-[11px] text-slate-500 mt-0.5">Kehadiran siswa, tren 5 bulan aktif, capaian Quality Assurance bulanan &amp; kepatuhan laporan wali kelas.</p>
+        <p id="dashBulSubtitle" class="text-[11px] text-slate-500 mt-0.5">Kehadiran siswa, tren 5 bulan aktif, capaian Quality Assurance bulanan &amp; kepatuhan laporan wali kelas (otomatis terbarukan).</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -38,10 +38,6 @@
         <button type="button" onclick="switchMainTab('dashboard')"
           class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-bold cursor-pointer">
           Dashboard Rapor &rarr;
-        </button>
-        <button type="button" onclick="initDashboardBulananView(true)"
-          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
-          Segarkan
         </button>
       </div>
     </div>
@@ -137,31 +133,39 @@
   <!-- Tabel Perbandingan Antar Kelas -->
   <div class="card-surface overflow-hidden">
     <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-      <div>
+      <div class="min-w-0">
         <h3 class="text-sm font-extrabold text-slate-900">Perbandingan Antar Kelas Bulan Ini</h3>
         <p class="text-[11px] text-slate-500">Kehadiran %, rincian S/I/A, kepatuhan Laporan Bulanan, QA, dan sinkronisasi Pengembangan Diri.</p>
       </div>
-      <button type="button" id="btnDashBulJumpQa" onclick="switchMainTab('rapor_qa')"
-        class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-bold cursor-pointer">
-        Input QA Bulanan
-      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btnDashBulJumpQa" onclick="switchMainTab('rapor_qa')"
+          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-bold cursor-pointer">
+          Input QA Bulanan
+        </button>
+        <button type="button" aria-label="Tutup atau buka tabel perbandingan kelas" aria-expanded="true" onclick="event.stopPropagation(); toggleCollapsibleCard('dashBulClassesBody', this)"
+          class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer">
+          <svg class="w-4 h-4 card-collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+        </button>
+      </div>
     </div>
-    <div class="overflow-x-auto">
-      <table class="fluid-table text-left">
-        <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
-          <tr>
-            <th class="col-no-cell text-center">No.</th>
-            <th>Kelas &amp; Wali Kelas</th>
-            <th class="text-center">Siswa</th>
-            <th class="text-center">Hadir (%)</th>
-            <th class="text-center">S / I / A</th>
-            <th class="text-center">Lap. Bulanan</th>
-            <th class="text-center">QA (Indeks)</th>
-            <th class="text-center">Aksi Cepat</th>
-          </tr>
-        </thead>
-        <tbody id="tbodyDashBulClasses" class="divide-y divide-slate-100 bg-white"></tbody>
-      </table>
+    <div id="dashBulClassesBody">
+      <div class="overflow-x-auto">
+        <table class="fluid-table text-left">
+          <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
+            <tr>
+              <th class="col-no-cell text-center">No.</th>
+              <th>Kelas &amp; Wali Kelas</th>
+              <th class="text-center">Siswa</th>
+              <th class="text-center">Hadir (%)</th>
+              <th class="text-center">S / I / A</th>
+              <th class="text-center">Lap. Bulanan</th>
+              <th class="text-center">QA (Indeks)</th>
+              <th class="text-center">Aksi Cepat</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyDashBulClasses" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 

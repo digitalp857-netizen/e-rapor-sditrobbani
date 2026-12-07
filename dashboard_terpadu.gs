@@ -169,6 +169,7 @@ function getUnifiedDashboardData(payload) {
     var ketuntasan = { totalDinilai: 0, totalTuntas: 0, persenTuntas: 0, totalRemedial: 0, distribusi: { A: 0, B: 0, C: 0, D: 0 } };
     var hmCellAgg = {};
     var stuSumMap = {};
+    var stuMapelScore = {};
     var lmSasAgg = {};
 
     for (var a = 0; a < akRows.length; a++) {
@@ -216,6 +217,7 @@ function getUnifiedDashboardData(payload) {
       if (!stuSumMap[aSiswa]) stuSumMap[aSiswa] = { sum: 0, cnt: 0, remList: [] };
       stuSumMap[aSiswa].sum += rNum;
       stuSumMap[aSiswa].cnt += 1;
+      stuMapelScore[aSiswa + '|' + aMapel] = rNum;
 
       if (rNum >= kkm) {
         ketuntasan.totalTuntas += 1;
@@ -334,11 +336,12 @@ function getUnifiedDashboardData(payload) {
       var sumList = computeQaAspekSummaryServer(indMasterByJenjang[mKey], skMap, settings);
       for (var sl = 0; sl < sumList.length; sl++) {
         var sItem = sumList[sl];
-        if (sItem.filledInd > 0) {
-          qaSumIndeks += sItem.avgIndeks;
+        if (sItem.hasData) {
+          var idxVal = Number(sItem.indeks || 0);
+          qaSumIndeks += idxVal;
           qaIndeksCnt += 1;
           if (aspekAgg[sItem.noAspek]) {
-            aspekAgg[sItem.noAspek].sumIdx += sItem.avgIndeks;
+            aspekAgg[sItem.noAspek].sumIdx += idxVal;
             aspekAgg[sItem.noAspek].cnt += 1;
           }
         }
@@ -586,6 +589,139 @@ function getUnifiedDashboardData(payload) {
     soalTersulit.sort(function (a, b) { return a.tkPct - b.tkPct; });
     soalTersulit = soalTersulit.slice(0, 10);
 
+    // 10. Profil & Statistik Sekolah (Total Siswa, per Jenjang, per Rombel, Guru, Daftar Mapel Nasional & Lokal)
+    var profKelasAll = [];
+    var profKelasActiveSet = {};
+    var profJenjangMap = {};
+    var profRombelCountMap = {};
+    var profKeys = Object.keys(kelasMap);
+    for (var pk = 0; pk < profKeys.length; pk++) {
+      var pko = kelasMap[profKeys[pk]];
+      if (String(pko.status || 'Aktif').toLowerCase() !== 'aktif') continue;
+      profKelasActiveSet[pko.idKelas] = pko;
+      profKelasAll.push(pko);
+      var pJn = String(pko.jenjang || '').trim() || '-';
+      if (!profJenjangMap[pJn]) profJenjangMap[pJn] = { jenjang: pJn, label: 'Kelas ' + pJn, siswaCount: 0, rombelCount: 0 };
+      profJenjangMap[pJn].rombelCount += 1;
+      profRombelCountMap[pko.idKelas] = 0;
+    }
+    var profTotalSiswa = 0;
+    for (var ps = 0; ps < sRows.length; ps++) {
+      var psr = sRows[ps];
+      if (String(psr[COL_SISWA.STATUS] || 'Aktif').trim().toLowerCase() !== 'aktif') continue;
+      var pkId = String(psr[COL_SISWA.ID_KELAS] || '').trim();
+      var pkInfo = profKelasActiveSet[pkId];
+      if (!pkInfo) continue;
+      profTotalSiswa += 1;
+      profRombelCountMap[pkId] = (profRombelCountMap[pkId] || 0) + 1;
+      var psJn = String(pkInfo.jenjang || '').trim() || '-';
+      if (profJenjangMap[psJn]) profJenjangMap[psJn].siswaCount += 1;
+    }
+    var profPerJenjang = Object.keys(profJenjangMap).map(function (jk) { return profJenjangMap[jk]; });
+    profPerJenjang.sort(function (a, b) { return (parseInt(a.jenjang, 10) || 99) - (parseInt(b.jenjang, 10) || 99); });
+    profKelasAll.sort(function (a, b) { return String(a.namaKelas || '').localeCompare(String(b.namaKelas || '')); });
+    var profPerRombel = profKelasAll.map(function (rkItem) {
+      return {
+        idKelas: rkItem.idKelas,
+        namaKelas: rkItem.namaKelas,
+        jenjang: rkItem.jenjang,
+        namaWaliKelas: rkItem.namaWaliKelas || '-',
+        siswaCount: profRombelCountMap[rkItem.idKelas] || 0
+      };
+    });
+
+    var usrRows = readSheetCachedFast(ss, SHEET_NAMES.PENGGUNA, DB_SCHEMA.DataPengguna.length);
+    var totGuruAktif = 0, totWaliAktif = 0, totMapelAktif = 0, totAdminAktif = 0;
+    for (var pu = 0; pu < usrRows.length; pu++) {
+      var ur = usrRows[pu];
+      if (String(ur[COL_PENGGUNA.STATUS] || '').trim().toLowerCase() !== 'aktif') continue;
+      var rTxt = String(ur[COL_PENGGUNA.PERAN] || '').toLowerCase();
+      var isAdmU = rTxt.indexOf('admin') !== -1;
+      var isWaliU = rTxt.indexOf('wali') !== -1;
+      var isGmU = rTxt.indexOf('mapel') !== -1;
+      if (isAdmU) totAdminAktif += 1;
+      if (isWaliU) totWaliAktif += 1;
+      if (isGmU) totMapelAktif += 1;
+      if (isAdmU || isWaliU || isGmU) totGuruAktif += 1;
+    }
+
+    var allSchoolMapels = [];
+    for (var pm = 0; pm < mRows.length; pm++) {
+      var pmr = mRows[pm];
+      if (String(pmr[COL_MAPEL.STATUS] || 'Aktif').trim().toLowerCase() !== 'aktif') continue;
+      allSchoolMapels.push({
+        idMapel: String(pmr[COL_MAPEL.ID] || '').trim(),
+        urutan: parseInt(pmr[COL_MAPEL.URUTAN], 10) || (pm + 1),
+        kelompok: String(pmr[COL_MAPEL.KELOMPOK] || '').trim(),
+        namaMapel: String(pmr[COL_MAPEL.NAMA] || '').trim(),
+        jenjangBerlaku: String(pmr[COL_MAPEL.JENJANG] || '1,2,3,4,5,6').trim(),
+        kkm: Number(pmr[COL_MAPEL.KKM]) || 80
+      });
+    }
+    allSchoolMapels.sort(function (a, b) { return a.urutan - b.urutan; });
+    var mapelNasional = allSchoolMapels.filter(function (x) { return String(x.kelompok || '').toLowerCase().indexOf('lokal') === -1; });
+    var mapelLokal = allSchoolMapels.filter(function (x) { return String(x.kelompok || '').toLowerCase().indexOf('lokal') !== -1; });
+
+    var schoolProfile = {
+      totalSiswa: profTotalSiswa,
+      totalRombel: profKelasAll.length,
+      totalGuru: totGuruAktif,
+      totalWaliKelas: totWaliAktif,
+      totalGuruMapel: totMapelAktif,
+      totalAdmin: totAdminAktif,
+      perJenjang: profPerJenjang,
+      perRombel: profPerRombel,
+      mapelNasional: mapelNasional,
+      mapelLokal: mapelLokal
+    };
+
+    // 11. Leger Nilai Semua Siswa Kelas Terpilih (khusus Admin ketika memilih 1 kelas)
+    var classLedger = null;
+    if (auth.user.isAdmin && kelasFilter && scopedKelasSet[kelasFilter]) {
+      var kTarget = scopedKelasSet[kelasFilter];
+      var ledgerMapels = allSchoolMapels.filter(function (amItem) {
+        return amItem.jenjangBerlaku.indexOf(kTarget.jenjang) !== -1;
+      });
+      var rawLedgerStus = (siswaByKelas[kelasFilter] || []).slice();
+      rawLedgerStus.sort(function (a, b) {
+        return String(a.namaSiswa || '').localeCompare(String(b.namaSiswa || ''));
+      });
+      var ledgerStudents = rawLedgerStus.map(function (stItem) {
+        var sumS = 0, cntS = 0, tuntasS = 0, remS = 0;
+        var scoresArr = ledgerMapels.map(function (lmM) {
+          var v = stuMapelScore[stItem.idSiswa + '|' + lmM.idMapel];
+          if (v !== undefined && v !== null && !isNaN(Number(v))) {
+            var nVal = Number(v);
+            sumS += nVal;
+            cntS += 1;
+            if (nVal >= (lmM.kkm || 80)) tuntasS += 1;
+            else remS += 1;
+            return nVal;
+          }
+          return null;
+        });
+        return {
+          idSiswa: stItem.idSiswa,
+          namaSiswa: formatNamaTitleCase(stItem.namaSiswa),
+          nis: stItem.nis,
+          scores: scoresArr,
+          avgNilai: cntS > 0 ? Math.round((sumS / cntS) * 10) / 10 : '',
+          tuntasCount: tuntasS,
+          remedialCount: remS,
+          filledCount: cntS,
+          totalMapel: ledgerMapels.length
+        };
+      });
+      classLedger = {
+        idKelas: kTarget.idKelas,
+        namaKelas: kTarget.namaKelas,
+        jenjang: kTarget.jenjang,
+        namaWaliKelas: kTarget.namaWaliKelas || '-',
+        mapels: ledgerMapels.map(function (mL) { return { idMapel: mL.idMapel, namaMapel: mL.namaMapel, kkm: mL.kkm }; }),
+        students: ledgerStudents
+      };
+    }
+
     return {
       status: 'success',
       cacheVersion: snap.ver,
@@ -615,6 +751,8 @@ function getUnifiedDashboardData(payload) {
           perluPendampingan: 0
         }
       },
+      schoolProfile: schoolProfile,
+      classLedger: classLedger,
       ketuntasan: ketuntasan,
       heatmap: { mapels: hmMapels, rows: hmRows },
       earlyWarning: earlyWarning,

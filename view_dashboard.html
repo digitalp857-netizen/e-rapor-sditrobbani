@@ -45,7 +45,7 @@
       </button>
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
       <div>
         <label for="dashFilterTahun" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
         <select id="dashFilterTahun" onchange="onDashboardFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
@@ -77,12 +77,6 @@
         <select id="dashFilterKelas" onchange="onDashboardFilterChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
           <option value="">Semua Kelas</option>
         </select>
-      </div>
-      <div class="col-span-2 lg:col-span-1 flex items-end">
-        <button type="button" onclick="loadDashboardData(true)"
-          class="w-full px-3 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
-          Segarkan Data
-        </button>
       </div>
     </div>
   </div>
@@ -162,6 +156,69 @@
       </div>
     </div>
 
+    <!-- Profil & Statistik Sekolah (Total Siswa, per Jenjang, per Rombel, Guru, Daftar Mapel Nasional & Lokal) -->
+    <div id="dashSchoolProfileCard" class="card-surface overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold text-slate-900">Profil &amp; Statistik Sekolah</h3>
+          <p class="text-[11px] text-slate-500">Rekap total siswa aktif, sebaran per jenjang &amp; rombel, jumlah pendidik, serta daftar mata pelajaran Muatan Nasional &amp; Muatan Lokal.</p>
+        </div>
+        <button type="button" aria-label="Tutup atau buka profil sekolah" aria-expanded="true" onclick="event.stopPropagation(); toggleCollapsibleCard('dashSchoolProfileBody', this)"
+          class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer shrink-0">
+          <svg class="w-4 h-4 card-collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+        </button>
+      </div>
+      <div id="dashSchoolProfileBody" class="p-4 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200/80">
+            <div class="text-[10px] font-extrabold uppercase text-sky-800">Total Keseluruhan Siswa</div>
+            <div id="dashProfTotalSiswa" class="text-xl font-extrabold text-robbaniNavy mt-0.5 tabular-nums">0 Siswa</div>
+            <div class="text-[11px] text-slate-600">Siswa berstatus Aktif di seluruh rombel.</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-800">Jumlah Guru Aktif</div>
+            <div id="dashProfTotalGuru" class="text-xl font-extrabold text-emerald-900 mt-0.5 tabular-nums">0 Guru</div>
+            <div id="dashProfGuruSub" class="text-[11px] text-slate-600">Wali Kelas: 0 | Guru Mapel: 0 | Admin: 0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
+            <div class="text-[10px] font-extrabold uppercase text-amber-800">Total Rombel Aktif</div>
+            <div id="dashProfTotalRombel" class="text-xl font-extrabold text-amber-900 mt-0.5 tabular-nums">0 Rombel</div>
+            <div class="text-[11px] text-slate-600">Kelas 1 s.d. Kelas 6 aktif semester ini.</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 space-y-3">
+            <div>
+              <div class="text-[11px] font-extrabold uppercase text-slate-700 mb-1.5">Jumlah Siswa per Jenjang</div>
+              <div id="dashProfJenjangList" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            </div>
+            <div>
+              <div class="text-[11px] font-extrabold uppercase text-slate-700 mb-1.5">Jumlah Siswa per Rombel</div>
+              <div id="dashProfRombelList" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-extrabold uppercase text-robbaniNavy">A. Muatan Nasional</span>
+                <span id="dashProfMapelNasCount" class="px-2 py-0.5 rounded-full bg-sky-100 text-robbaniBlue text-[10px] font-extrabold">0 Mapel</span>
+              </div>
+              <div id="dashProfMapelNasList" class="space-y-1 max-h-44 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-extrabold uppercase text-emerald-900">B. Muatan Lokal</span>
+                <span id="dashProfMapelLokCount" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">0 Mapel</span>
+              </div>
+              <div id="dashProfMapelLokList" class="space-y-1 max-h-36 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Tabel Kesiapan 4 Rapor per Kelas -->
     <div id="dashReadinessCard" class="card-surface overflow-hidden">
       <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -222,6 +279,37 @@
       </div>
     </div>
 
+    <!-- Leger Nilai Semua Siswa Kelas Terpilih (Khusus Admin) -->
+    <div id="dashAdminClassLedgerCard" class="hidden card-surface overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="dashLedgerTitle" class="text-sm font-extrabold text-slate-900">Leger Nilai Semua Siswa (Kelas Terpilih Admin)</h3>
+          <p id="dashLedgerSubtitle" class="text-[11px] text-slate-500">Menampilkan seluruh siswa dan nilai akhir setiap mata pelajaran pada kelas yang dipilih di filter atas.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-scroll-target="dashLedgerScrollWrap" onclick="scrollTableWrapBy('dashLedgerScrollWrap', -260)"
+            class="table-scroll-arrow w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer" title="Geser kiri">&larr;</button>
+          <button type="button" data-scroll-target="dashLedgerScrollWrap" onclick="scrollTableWrapBy('dashLedgerScrollWrap', 260)"
+            class="table-scroll-arrow w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer" title="Geser kanan">&rarr;</button>
+          <button type="button" aria-label="Tutup atau buka leger nilai kelas" aria-expanded="true" onclick="event.stopPropagation(); toggleCollapsibleCard('dashAdminLedgerBody', this)"
+            class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer">
+            <svg class="w-4 h-4 card-collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+          </button>
+        </div>
+      </div>
+      <div id="dashAdminLedgerBody">
+        <div id="dashLedgerEmptyHint" class="p-5 text-center text-xs text-slate-500 bg-slate-50/70">
+          Pilih satu kelas pada filter <strong>Kelas</strong> di atas (mis. Kelas 1A) untuk menampilkan nilai seluruh siswa pada kelas tersebut.
+        </div>
+        <div id="dashLedgerScrollWrap" class="hidden overflow-x-auto max-h-[65vh]">
+          <table class="min-w-full text-xs border-collapse">
+            <thead id="theadDashClassLedger" class="bg-slate-100 text-slate-700 text-[10px] font-extrabold uppercase sticky top-0 z-20"></thead>
+            <tbody id="tbodyDashClassLedger" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <!-- Early Warning System & Top 10 Siswa Berprestasi -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-7 card-surface overflow-hidden">
@@ -253,10 +341,10 @@
           <table class="fluid-table text-left">
             <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
               <tr>
-                <th class="text-center w-10">No</th>
+                <th class="text-center w-11 min-w-[44px] whitespace-nowrap">No</th>
                 <th>Nama Siswa</th>
                 <th>Kelas</th>
-                <th class="text-center">Rata Nilai</th>
+                <th class="text-center whitespace-nowrap">Rata Nilai</th>
               </tr>
             </thead>
             <tbody id="tbodyDashTopStudents" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -359,9 +447,9 @@
             <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
               <tr>
                 <th>Mata Pelajaran</th>
-                <th class="text-center">Rata LM</th>
-                <th class="text-center">Rata SAS</th>
-                <th class="text-center">Selisih</th>
+                <th class="text-center whitespace-nowrap">Rata LM</th>
+                <th class="text-center whitespace-nowrap">Rata SAS</th>
+                <th class="text-center whitespace-nowrap">Selisih</th>
               </tr>
             </thead>
             <tbody id="tbodyDashSelisihLmSas" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -387,9 +475,12 @@
       </div>
 
       <div class="lg:col-span-5 card-surface p-4 flex flex-col">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-sm font-extrabold text-slate-900">Rincian 8 Aspek QA</h3>
-          <button type="button" onclick="switchMainTab('rapor_qa')" class="px-3 py-1 rounded-xl bg-robbaniBlue text-white text-[11px] font-bold cursor-pointer">Buka Input QA</button>
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Rincian 8 Aspek QA</h3>
+            <p class="text-[11px] text-slate-500">Rata-rata indeks mutu (skala 0,00&ndash;2,00) &amp; persentase ketercapaian tiap aspek.</p>
+          </div>
+          <button type="button" onclick="switchMainTab('rapor_qa')" class="whitespace-nowrap px-3 py-1 rounded-xl bg-robbaniBlue text-white text-[11px] font-bold cursor-pointer shrink-0">Buka Input QA</button>
         </div>
         <div id="dashQaAspekCards" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
       </div>

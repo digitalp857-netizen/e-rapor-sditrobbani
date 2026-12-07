@@ -2591,7 +2591,14 @@ function seedDummyKelas1DataServer(payload) {
         var bName = activeMonths[mo];
         var mS = (pIdx % 4 === 0 && mo === 1) ? 1 : 0;
         var mI = (pIdx % 5 === 0 && mo === 2) ? 1 : 0;
-        var mA = (highAlphaStu && mo >= 2) ? 1 : ((highAlphaStu && mo === 1) ? 1 : 0);
+        var mA = 0;
+        if (highAlphaStu) {
+          if (stPd.idxInClass % 2 === 0) {
+            mS = 1; mI = 0; mA = 3;
+          } else {
+            mS = 2; mI = 1; mA = 1;
+          }
+        }
         var mH = Math.max(0, defEfektif - mS - mI - mA);
         totS += mS; totI += mI; totA += mA;
         var curTb = Math.round((baseTb + (mo * 0.3)) * 10) / 10;
@@ -2644,9 +2651,17 @@ function seedDummyKelas1DataServer(payload) {
       var qSkor = {};
       for (var ii = 0; ii < qaInd.length; ii++) {
         var kodeI = qaInd[ii].kodeIndikator;
-        var baseQ = (qStu.idxInClass < 2) ? 2 : ((ii % 6 === 0 && qStu.idxInClass > 2) ? 1 : 2);
-        if (kodeI === '5.2' || kodeI === '7.1') baseQ = (qi % 3 === 0) ? 2 : 1;
-        qSkor[kodeI] = [baseQ, baseQ, baseQ, baseQ, (qStu.idxInClass >= 4 && ii % 5 === 0) ? 1 : baseQ];
+        var noAsp = Number(qaInd[ii].noAspek) || 1;
+        var baseQ = 2;
+        if (noAsp === 5 || noAsp === 6 || noAsp === 7) {
+          baseQ = ((qi + ii) % 2 === 0) ? 1 : 2;
+        } else if (noAsp === 2 || noAsp === 4) {
+          baseQ = ((qi + ii) % 5 === 0) ? 1 : 2;
+        } else {
+          baseQ = ((qi + ii) % 8 === 0) ? 1 : 2;
+        }
+        var m5Q = (qStu.idxInClass >= 3 && noAsp >= 5) ? 1 : baseQ;
+        qSkor[kodeI] = [baseQ, baseQ, (noAsp === 7 && qi % 3 === 0) ? 1 : baseQ, baseQ, m5Q];
       }
       var qaSum = (typeof computeQaAspekSummaryServer === 'function') ? computeQaAspekSummaryServer(qaInd, qSkor, settings) : [];
       var waliQa = (kelasByName[qStu.namaKelas] && kelasByName[qStu.namaKelas].namaWali) || auth.user.nama;

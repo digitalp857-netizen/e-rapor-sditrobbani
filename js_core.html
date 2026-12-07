@@ -442,6 +442,9 @@ function callServer(fnName, arg, opts) {
       var runner = google.script.run
         .withSuccessHandler(function (res) {
           if (btnEl) setButtonLoading(btnEl, false);
+          if (/^(save|delete|seed|clear|reset|update|add|toggle|approve|reject|copy|sync|remove)/i.test(String(fnName || '')) && res && res.status === 'success') {
+            if (typeof invalidateDashboardCachesClient === 'function') invalidateDashboardCachesClient();
+          }
           resolve(res);
         })
         .withFailureHandler(function (err) {
@@ -467,6 +470,9 @@ function callServer(fnName, arg, opts) {
         try {
           var res = runSafePreviewMock(fnName, cleanArg);
           if (btnEl) setButtonLoading(btnEl, false);
+          if (/^(save|delete|seed|clear|reset|update|add|toggle|approve|reject|copy|sync|remove)/i.test(String(fnName || '')) && res && res.status === 'success') {
+            if (typeof invalidateDashboardCachesClient === 'function') invalidateDashboardCachesClient();
+          }
           resolve(res);
         } catch (e) {
           if (btnEl) setButtonLoading(btnEl, false);
@@ -631,9 +637,9 @@ function populateAllTahunAjaranSelects(setOpt) {
 
   var standardIds = [
     'filterTahunAjaran', 'sasFilterTahun', 'raFilterTahun', 'qaFilterTahun',
-    'dashFilterTahun', 'pcFilterTahun', 'progFilterTahun', 'resetTahunSelect',
-    'setTahunAjaran', 'regTahunAjaran', 'archiveUsersTahun', 'sasCopySrcTahun',
-    'raCopySrcTahun', 'qaCopySrcTahun', 'admQaTahun'
+    'dashFilterTahun', 'dashBulFilterTahun', 'lbFilterTahun', 'pcFilterTahun',
+    'progFilterTahun', 'resetTahunSelect', 'setTahunAjaran', 'regTahunAjaran',
+    'archiveUsersTahun', 'sasCopySrcTahun', 'raCopySrcTahun', 'qaCopySrcTahun', 'admQaTahun'
   ];
   for (var i = 0; i < standardIds.length; i++) {
     var el = document.getElementById(standardIds[i]);
@@ -2206,8 +2212,8 @@ function switchMainTab(tabName) {
     closeMobileSidebar();
   }
 
-  if (tabName === 'dashboard') initDashboardView();
-  else if (tabName === 'dashboard_bulanan' && typeof initDashboardBulananView === 'function') initDashboardBulananView(false);
+  if (tabName === 'dashboard') initDashboardView(true);
+  else if (tabName === 'dashboard_bulanan' && typeof initDashboardBulananView === 'function') initDashboardBulananView(true);
   else if (tabName === 'siswa_wali' && typeof initWaliSiswaView === 'function') initWaliSiswaView();
   else if (tabName === 'sas_analisis' && typeof initSasView === 'function') initSasView();
   else if (tabName === 'rapor_akademik' && typeof initRaporAkademikView === 'function') initRaporAkademikView();

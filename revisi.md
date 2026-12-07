@@ -241,3 +241,23 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   - Menyesuaikan bawaan `desk1Prefix` (`Ananda menunjukkan penguasaan yang baik dalam`) dan `desk2Prefix` (`Ananda perlu penguatan dalam`), serta menghapus syarat `< KKM` pada generator demo agar seluruh siswa pada semua mapel memiliki `Deskripsi 1` dan `Deskripsi 2`.
 - **Verifikasi penuh `verify.js`:** **31/31 pemeriksaan lolos** (`css.html` `58 KB < 300 KB`).
 - **Auto-release Google Apps Script** ke versi **`@14`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### UX & Fix `@15`: Revisi 16 Poin Dashboard Bulanan, Dashboard Rapor, QA, Leger Admin & Freeze Nama SAS (`2026-12-07`)
+- **Perbaikan Filter Tahun Ajaran & Auto-Realtime Tanpa Tombol Segarkan (`js_core.html`, `view_dashboard_bulanan.html`, `view_dashboard.html`, `js_dashboard.html`):**
+  - Mendaftarkan `#dashBulFilterTahun` dan `#lbFilterTahun` ke `populateAllTahunAjaranSelects()` agar dropdown Tahun Ajaran terisi otomatis.
+  - Menghapus tombol manual `Segarkan` / `Segarkan Data`, menginvalidasi cache dashboard otomatis setelah setiap aksi simpan/hapus/ubah (`callServer`), dan memperbarui data otomatis saat membuka tab/filter dashboard.
+- **Perbaikan Tata Letak Header & Tabel Dashboard (`view_dashboard_bulanan.html`, `view_dashboard.html`, `js_dashboard.html`):**
+  - Memisahkan header *Dashboard Laporan Bulanan* menjadi 2 baris rapi agar judul & subjudul tidak bertumpuk saat sidebar terbuka.
+  - Menambahkan tombol lipat/buka (*default* terbuka) pada tabel **Perbandingan Antar Kelas Bulan Ini** (`#dashBulClassesBody`).
+  - Memperbaiki kolom `No` pada **Top 10 Siswa Berprestasi Akademik** dan header `Rata LM / Rata SAS / Selisih` dengan `whitespace-nowrap`, serta menghapus pemotongan `..` pada header **Heatmap Kelas × Mapel** (`text-[9px] leading-tight`).
+- **Perbaikan Agregasi QA 8 Aspek & Label Angka Grafik (`dashboard_terpadu.gs`, `laporan_bulanan.gs`, `js_dashboard.html`, `master.gs`):**
+  - Memperbaiki pembacaan field `hasData` & `indeks` dari `computeQaAspekSummaryServer()` sehingga grafik batang 8 Aspek QA, kartu Rincian 8 Aspek QA (berlabel eksplisit *Indeks* & *Capaian %*), dan kartu *3 Aspek QA Perlu Penguatan* terisi akurat.
+  - Menambahkan plugin label nilai langsung di atas/kanan batang grafik **Rata-rata Nilai Rapor per Mapel** dan **Capaian Rata-rata 8 Aspek QA**, serta mengganti singkatan `Rem:` menjadi `Remedial: X siswa` / `Tuntas Semua`.
+  - Memperbarui generator demo `master.gs` agar **Absensi Kritis** (`Alpha >= 3` / kehadiran `< 90%`) dan variasi 8 Aspek QA tampil langsung pada bulan aktif pertama.
+- **Profil Statistik Sekolah, Leger Nilai Admin & Bekukan Nama SAS (`dashboard_terpadu.gs`, `view_dashboard.html`, `js_dashboard.html`, `js_sas.html`):**
+  - Menambahkan panel **Profil & Statistik Sekolah** (total siswa keseluruhan, per jenjang, per rombel, jumlah guru, serta daftar mapel Muatan Nasional & Muatan Lokal) pada *Dashboard Rapor -> Ringkasan & Kesiapan*.
+  - Menambahkan tabel **Leger Nilai Semua Siswa** khusus Admin ketika memilih satu kelas pada filter `Kelas`.
+  - Membekukan (`sticky left-0` & `sticky left-9`) kolom **`No`** dan **`Nama Murid`** pada tabel **Daftar Nilai** di menu **Nilai & SAS**.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`59 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **32/32 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@15`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
