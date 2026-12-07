@@ -285,25 +285,43 @@ function applyBrandingSettingsUI(set) {
   var fCopy = document.getElementById('footerAppCopyright');
   var sCopy = document.getElementById('sidebarCopyText');
   var lFooterCopy = document.getElementById('loginFooterCopy');
-  var appName = set.namaAplikasi || 'E-Rapor Terpadu';
+  var rawApp = String(set.namaAplikasi || '').trim();
+  var appName = (!rawApp || rawApp === 'E-Rapor Terpadu') ? 'Raporin.id' : rawApp;
   var rawFooter = String(set.footerAplikasi || (appName + ' \u2014 ' + school)).replace(/^(\s*(\u00A9|&copy;|©)\s*\d{4}\s*)+/i, '').trim();
+  if (/^E-Rapor Terpadu\b/i.test(rawFooter)) rawFooter = rawFooter.replace(/^E-Rapor Terpadu\b/i, appName);
   if (!rawFooter) rawFooter = appName + ' \u2014 ' + school;
   if (typeof document !== 'undefined') document.title = appName + ' - ' + school;
   if (sSchool) sSchool.textContent = school;
   if (hSchool) hSchool.textContent = school;
-  var hTitle = document.querySelector('#appHeader h1');
-  if (hTitle) hTitle.textContent = appName;
+  var hTitle = document.getElementById('headerAppTitle') || document.querySelector('#appHeader h1');
+  if (hTitle) {
+    if (appName.toLowerCase() === 'raporin.id') {
+      hTitle.innerHTML = 'Raporin<span class="text-robbaniGreen">.id</span>';
+    } else {
+      hTitle.textContent = appName;
+    }
+  }
+  var sbTitle = document.getElementById('sidebarAppTitle');
+  if (sbTitle) {
+    if (appName.toLowerCase() === 'raporin.id') {
+      sbTitle.innerHTML = 'Raporin<span class="text-lime-300">.id</span>';
+    } else {
+      sbTitle.textContent = appName;
+    }
+  }
   var lbSchool = document.getElementById('loginBrandSchool');
   var lbTitle = document.getElementById('loginBrandTitle');
   var lbSchoolMob = document.getElementById('loginBrandSchoolMob');
   var lbTitleMob = document.getElementById('loginBrandTitleMob');
+  var loginTitleText = (appName.toLowerCase() === 'raporin.id') ? 'Raporin.id' : appName.toUpperCase();
   if (lbSchool) lbSchool.textContent = school.toUpperCase();
-  if (lbTitle) lbTitle.textContent = appName.toUpperCase();
+  if (lbTitle) lbTitle.textContent = loginTitleText;
   if (lbSchoolMob) lbSchoolMob.textContent = school.toUpperCase();
-  if (lbTitleMob) lbTitleMob.textContent = appName.toUpperCase();
+  if (lbTitleMob) lbTitleMob.textContent = loginTitleText;
   if (fCopy) fCopy.textContent = '\u00A9 2026 ' + rawFooter;
   if (sCopy) sCopy.textContent = '\u00A9 2026 ' + school;
   if (lFooterCopy) lFooterCopy.textContent = '\u00A9 2026 ' + rawFooter;
+  if (typeof updateHeaderPeriodStatus === 'function') updateHeaderPeriodStatus();
 
   var regBtn = document.getElementById('btnOpenRegisterModal');
   if (regBtn) regBtn.classList.toggle('hidden', set.pendaftaranTerbuka === false);
@@ -557,15 +575,110 @@ function closeModal(id) {
 
 function renderHeaderTodayDate() {
   var el = document.getElementById('headerTodayDate');
-  if (!el) return;
+  var elShort = document.getElementById('headerTodayDateShort');
+  var elDrop = document.getElementById('headerDropdownDate');
   try {
     var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
     var now = new Date();
-    el.textContent = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    var fullStr = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    var shortStr = now.getDate() + ' ' + shortMonths[now.getMonth()] + ' ' + now.getFullYear();
+    if (el) el.textContent = fullStr;
+    if (elShort) elShort.textContent = shortStr;
+    if (elDrop) elDrop.textContent = fullStr;
   } catch (e) {
-    el.textContent = new Date().toLocaleDateString('id-ID');
+    var fb = new Date().toLocaleDateString('id-ID');
+    if (el) el.textContent = fb;
+    if (elShort) elShort.textContent = fb;
+    if (elDrop) elDrop.textContent = fb;
   }
+}
+
+function updateHeaderPeriodStatus() {
+  var thn = String(APP_STATE.selectedTahun || '2025/2026').trim();
+  var sem = String(APP_STATE.selectedSemester || 'Ganjil').trim();
+  var badge = document.getElementById('headerPeriodBadge');
+  if (badge) badge.textContent = thn + ' \u2022 ' + sem;
+
+  var pill = document.getElementById('headerStatusPeriodPill');
+  var dot = document.getElementById('headerPeriodStatusDot');
+  var txt = document.getElementById('headerPeriodStatusText');
+  if (!pill || !txt) return;
+
+  var locked = (APP_STATE.settings && Array.isArray(APP_STATE.settings.lockedPeriods)) ? APP_STATE.settings.lockedPeriods : [];
+  var key = thn + '|' + (sem.toLowerCase() === 'genap' ? 'Genap' : 'Ganjil');
+  var isLocked = locked.indexOf(key) !== -1;
+
+  if (isLocked) {
+    pill.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-800 text-[11px] font-bold whitespace-nowrap shrink-0';
+    if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+    txt.textContent = 'Terkunci \u2022 ' + thn + ' ' + sem;
+  } else {
+    pill.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-[11px] font-bold whitespace-nowrap shrink-0';
+    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+    txt.textContent = 'TP ' + thn + ' \u2022 ' + sem;
+  }
+}
+
+function updateHeaderActiveModulePill(tabName) {
+  var metaMap = {
+    dashboard_bulanan: { label: 'Dashboard Bulanan', pillCls: 'bg-emerald-50 border-emerald-200 text-emerald-800', dotCls: 'bg-emerald-500' },
+    dashboard: { label: 'Dashboard Rapor', pillCls: 'bg-sky-50 border-sky-200 text-robbaniBlueDark', dotCls: 'bg-robbaniBlue' },
+    laporan_bulanan: { label: 'Laporan Bulanan', pillCls: 'bg-emerald-50 border-emerald-200 text-emerald-800', dotCls: 'bg-emerald-500' },
+    sas_analisis: { label: 'Analisis SAS', pillCls: 'bg-sky-50 border-sky-200 text-robbaniBlueDark', dotCls: 'bg-robbaniBlue' },
+    rapor_akademik: { label: 'Hasil Belajar & PD', pillCls: 'bg-emerald-50 border-emerald-200 text-emerald-800', dotCls: 'bg-emerald-500' },
+    rapor_qa: { label: 'Rapor QA', pillCls: 'bg-indigo-50 border-indigo-200 text-indigo-800', dotCls: 'bg-indigo-500' },
+    rapor_outstanding: { label: 'Rapor Outstanding', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
+    input: { label: 'Rapor Outstanding', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
+    rekap: { label: 'Rapor Outstanding', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
+    cetak: { label: 'Rapor Outstanding', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
+    pusat_cetak: { label: 'Pusat Cetak', pillCls: 'bg-violet-50 border-violet-200 text-violet-800', dotCls: 'bg-violet-500' },
+    siswa_wali: { label: 'Siswa Kelas Saya', pillCls: 'bg-emerald-50 border-emerald-200 text-emerald-800', dotCls: 'bg-emerald-500' },
+    pengaturan: { label: 'Pengaturan', pillCls: 'bg-sky-50 border-sky-200 text-robbaniNavy', dotCls: 'bg-robbaniBlue' }
+  };
+  var meta = metaMap[tabName] || { label: 'Dashboard', pillCls: 'bg-sky-50 border-sky-200 text-robbaniNavy', dotCls: 'bg-robbaniBlue' };
+  var pill = document.getElementById('headerActiveModulePill');
+  var dot = document.getElementById('headerActiveModuleDot');
+  var lbl = document.getElementById('headerActiveModuleLabel');
+  var mobLbl = document.getElementById('headerMobileModuleText');
+  if (pill) pill.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold whitespace-nowrap shrink-0 ' + meta.pillCls;
+  if (dot) dot.className = 'w-1.5 h-1.5 rounded-full shrink-0 ' + meta.dotCls;
+  if (lbl) lbl.textContent = meta.label;
+  if (mobLbl) mobLbl.textContent = meta.label;
+}
+
+function toggleHeaderProfileDropdown(ev) {
+  if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+  var dd = document.getElementById('headerProfileDropdown');
+  var btn = document.getElementById('btnHeaderProfileMenu');
+  if (!dd) return;
+  var willOpen = dd.classList.contains('hidden');
+  dd.classList.toggle('hidden', !willOpen);
+  if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+
+function closeHeaderProfileDropdown() {
+  var dd = document.getElementById('headerProfileDropdown');
+  var btn = document.getElementById('btnHeaderProfileMenu');
+  if (dd) dd.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function openPendingApprovalsFromHeader() {
+  closeHeaderProfileDropdown();
+  if (typeof switchMainTab === 'function') switchMainTab('pengaturan');
+  if (typeof switchSettingsSubTab === 'function') switchSettingsSubTab('pengguna');
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', function (ev) {
+    var wrap = document.getElementById('headerProfileWrap');
+    var dd = document.getElementById('headerProfileDropdown');
+    if (dd && !dd.classList.contains('hidden') && wrap && !wrap.contains(ev.target)) {
+      closeHeaderProfileDropdown();
+    }
+  });
 }
 
 var _isAutoSyncChecking = false;
@@ -789,8 +902,7 @@ function setGlobalAcademicPeriod(tahun, semester, sourceModule) {
       se.value = String(semester);
     }
   }
-  var badge = document.getElementById('headerPeriodBadge');
-  if (badge) badge.textContent = 'TP ' + APP_STATE.selectedTahun + ' - ' + APP_STATE.selectedSemester;
+  updateHeaderPeriodStatus();
 }
 
 function printHtmlInHiddenIframe(htmlContent) {
@@ -1414,8 +1526,11 @@ function initApplication() {
 function updatePendingApprovalBadges(count) {
   var n = parseInt(count, 10) || 0;
   APP_STATE.pendingUserCount = n;
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false };
   var sbBadge = document.getElementById('sidebarPendingBadge');
   var tabBadge = document.getElementById('setTabPendingBadge');
+  var hdrBell = document.getElementById('btnHeaderPendingBell');
+  var hdrBadge = document.getElementById('headerPendingBadge');
   if (sbBadge) {
     sbBadge.textContent = String(n);
     sbBadge.classList.toggle('hidden', n <= 0);
@@ -1423,6 +1538,10 @@ function updatePendingApprovalBadges(count) {
   if (tabBadge) {
     tabBadge.textContent = String(n);
     tabBadge.classList.toggle('hidden', n <= 0);
+  }
+  if (hdrBell && hdrBadge) {
+    hdrBadge.textContent = String(n);
+    hdrBell.classList.toggle('hidden', !roles.isAdmin || n <= 0);
   }
 }
 
@@ -1487,8 +1606,39 @@ function applyAuthUIState() {
   if (hBulUser) hBulUser.textContent = uName;
   if (hRapUser) hRapUser.textContent = uName;
 
+  var initials = 'U';
+  if (isLoggedIn && uName) {
+    var parts = String(uName).replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) initials = (parts[0][0] + parts[1][0]).toUpperCase();
+    else if (parts.length === 1) initials = parts[0].slice(0, 2).toUpperCase();
+  }
+  var shortName = uName;
+  if (isLoggedIn && uName) {
+    var np = String(uName).trim().split(/\s+/);
+    shortName = np.slice(0, 2).join(' ').replace(/[,.]+$/, '');
+  }
+  var hInitEl = document.getElementById('headerProfileInitials');
+  var hNameEl = document.getElementById('headerProfileName');
+  var hRoleEl = document.getElementById('headerProfileRole');
+  var dNameEl = document.getElementById('headerDropdownName');
+  var dRoleEl = document.getElementById('headerDropdownRole');
+  var dPassEl = document.getElementById('btnHeaderDropdownPass');
+  if (hInitEl) hInitEl.textContent = initials;
+  if (hNameEl) hNameEl.textContent = shortName;
+  if (hRoleEl) hRoleEl.textContent = isLoggedIn ? (roles.isAdmin ? 'Administrator' : uRole) : 'Silakan masuk';
+  if (dNameEl) dNameEl.textContent = uName;
+  if (dRoleEl) dRoleEl.textContent = uRole;
+  if (dPassEl) dPassEl.classList.toggle('hidden', !isLoggedIn);
+
   document.getElementById('btnSidebarAuth').textContent = isLoggedIn ? 'Keluar' : 'Masuk';
-  document.getElementById('btnHeaderAuth').textContent = isLoggedIn ? 'Keluar' : 'Masuk';
+  var hAuthBtn = document.getElementById('btnHeaderAuth');
+  if (hAuthBtn) {
+    hAuthBtn.textContent = isLoggedIn ? 'Keluar Akun' : 'Masuk Akun';
+    hAuthBtn.className = isLoggedIn
+      ? 'w-full text-left px-2.5 py-2 rounded-xl hover:bg-rose-50 text-rose-700 font-extrabold cursor-pointer'
+      : 'w-full text-left px-2.5 py-2 rounded-xl hover:bg-sky-50 text-robbaniBlue font-extrabold cursor-pointer';
+  }
+  updateHeaderPeriodStatus();
 
   var btnColAuth = document.getElementById('btnSidebarCollapsedAuth');
   if (btnColAuth) {
@@ -2173,7 +2323,7 @@ function bootstrapAuthenticatedWorkspace() {
 function updateHeaderAndFilterControls() {
   var set = APP_STATE.settings || {};
   applyBrandingSettingsUI(set);
-  document.getElementById('headerPeriodBadge').textContent = 'TP ' + APP_STATE.selectedTahun + ' - ' + APP_STATE.selectedSemester;
+  updateHeaderPeriodStatus();
 
   var selSem = document.getElementById('filterSemester');
   var selThn = document.getElementById('filterTahunAjaran');
@@ -2307,6 +2457,8 @@ function switchMainTab(tabName) {
     mb.classList.toggle('font-extrabold', mAct);
   }
 
+  if (typeof updateHeaderActiveModulePill === 'function') updateHeaderActiveModulePill(tabName);
+  if (typeof closeHeaderProfileDropdown === 'function') closeHeaderProfileDropdown();
   if (window.innerWidth < 768) {
     closeMobileSidebar();
   }

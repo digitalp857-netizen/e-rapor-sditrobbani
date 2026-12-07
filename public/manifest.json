@@ -1,7 +1,7 @@
 {
-  "name": "E-Rapor Terpadu SDIT Robbani",
-  "short_name": "E-Rapor Robbani",
-  "description": "Sistem Penilaian, Analisis SAS, Quality Assurance, dan Cetak E-Rapor Terpadu SDIT Robbani.",
+  "name": "Raporin.id — SDIT Robbani",
+  "short_name": "Raporin.id",
+  "description": "Sistem Penilaian, Analisis SAS, Quality Assurance, dan Cetak Raporin.id SDIT Robbani.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#004578",

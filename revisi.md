@@ -331,3 +331,15 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **36/36 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@19`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Rebranding `Raporin.id` & Executive Header Gaya A (4-Zona Responsif) `@20` (`2026-12-07`)
+- **Pembaruan Nama Aplikasi ke `Raporin.id` (`index.html`, `Kode.gs`, `master.gs`, `view_pengaturan.html`, `js_master.html`, `js_core.html`, `public/index.html`, `public/manifest.json`):**
+  - Mengubah merek default menjadi **`Raporin.id`** lengkap dengan normalisasi otomatis di `master.gs` (`getAppSettingsServer`) dan `Kode.gs` (`getSsrPublicBootstrapJson`) agar langsung muncul meski sebelumnya tersimpan nilai default lama `'E-Rapor Terpadu'`.
+  - Memperbarui judul halaman, *preloader*, *splash screen* PWA, *Open Graph/Twitter meta*, serta `manifest.json` (`short_name: "Raporin.id"`).
+  - Memulihkan pembukaan tag `<body class="bg-[#f4f7fb] ...">` pada `index.html`.
+- **Header Gaya A Eksekutif & Anti-Terpotong 4 Zona (`index.html`, `css.html`, `js_core.html`):**
+  - Menambahkan `.header-exec-bar` (latar putih-*frosted* ke biru langit tipis dengan siluet gelombang transparan di pojok kanan) serta garis aksen 3 warna Robbani `.header-accent-stripe` di tepi atas header (`overflow-hidden` hanya di lapisan dekoratif sehingga *popover* dropdown profil tidak pernah terpotong).
+  - Menambahkan **Pil Modul Aktif** dinamis (`#headerActiveModulePill` pada tablet/PC dan `#headerMobileModuleText` ringkas di bawah judul pada HP), **Pil Status Periode** (`#headerStatusPeriodPill` menampilkan status *Aktif* hijau atau *Terkunci* kuning), **Pil Tanggal Adaptif** (penuh di desktop lebar, singkat di laptop), **Lonceng Notifikasi Persetujuan Akun** khusus Admin (`#btnHeaderPendingBell`), serta **Kapsul Avatar Profil Mini + Dropdown** (`#btnHeaderProfileMenu` / `#headerProfileDropdown`) berisi info lengkap pengguna, tanggal, tombol *Ganti Kata Sandi*, dan *Masuk/Keluar*.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`70 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **37/37 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@20`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+

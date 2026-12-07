@@ -33,7 +33,7 @@ function doGet(e) {
     tpl.ssrPreloadLogoUrl = ssrLogo;
     tpl.ssrPreloadCoverUrl = ssrCover;
     return tpl.evaluate()
-      .setTitle('E-Rapor Terpadu - SDIT Robbani')
+      .setTitle('Raporin.id - SDIT Robbani')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   } catch (err) {
@@ -65,7 +65,7 @@ function include(filename) {
 function onOpen() {
   try {
     var ui = SpreadsheetApp.getUi();
-    ui.createMenu('E-Rapor Terpadu')
+    ui.createMenu('Raporin.id')
       .addItem('Setup / Validasi Skema Database', 'menuSetupDatabase')
       .addToUi();
   } catch (e) {
@@ -678,7 +678,7 @@ function getSsrPublicBootstrapJson() {
   try {
     var set = (typeof getRaporSettings === 'function') ? getRaporSettings() : {};
     var pub = {
-      namaAplikasi: set.namaAplikasi || 'E-Rapor Terpadu',
+      namaAplikasi: (set.namaAplikasi && set.namaAplikasi !== 'E-Rapor Terpadu') ? set.namaAplikasi : 'Raporin.id',
       namaSekolah: set.namaSekolah || 'SDIT Robbani',
       logoHeaderUrl: set.logoHeaderUrl || '',
       logoSidebarUrl: set.logoSidebarUrl || '',

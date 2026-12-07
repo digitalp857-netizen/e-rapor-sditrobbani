@@ -161,8 +161,12 @@ function getRaporSettings() {
       var pKu = (parsed.kontrolUnduhan && typeof parsed.kontrolUnduhan === 'object') ? parsed.kontrolUnduhan : {};
       var pJd = (parsed.judulDokumen && typeof parsed.judulDokumen === 'object') ? parsed.judulDokumen : {};
       var pTplW = Array.isArray(parsed.templateCatatanWali) ? parsed.templateCatatanWali.filter(Boolean) : [];
+      var rawAppName = String(parsed.namaAplikasi || '').trim();
+      var normAppName = (!rawAppName || rawAppName === 'E-Rapor Terpadu') ? 'Raporin.id' : rawAppName;
+      var rawFooterApp = String(parsed.footerAplikasi || (normAppName + ' \u2014 ' + (parsed.namaSekolah || 'SDIT Robbani'))).replace(/^(\s*(\u00A9|&copy;|©)\s*\d{4}\s*)+/i, '').trim();
+      if (/^E-Rapor Terpadu\b/i.test(rawFooterApp)) rawFooterApp = rawFooterApp.replace(/^E-Rapor Terpadu\b/i, 'Raporin.id');
       return {
-        namaAplikasi: parsed.namaAplikasi || 'E-Rapor Terpadu',
+        namaAplikasi: normAppName,
         namaSekolah: parsed.namaSekolah || 'SDIT Robbani',
         alamatSekolah: parsed.alamatSekolah || 'Jl. Mentaos Raya, Komplek Buana Mentaos Asri, Kota Banjarbaru',
         namaKepalaSekolah: parsed.namaKepalaSekolah || 'Zulkarnaen, S.Pd.',
@@ -174,7 +178,7 @@ function getRaporSettings() {
         semester: parsed.semester || 'Ganjil',
         ukuranKertas: parsed.ukuranKertas || 'F4',
         judulRapor: parsed.judulRapor || 'OUTSTANDING STUDENT PROFILE',
-        footerAplikasi: String(parsed.footerAplikasi || ('E-Rapor Terpadu \u2014 ' + (parsed.namaSekolah || 'SDIT Robbani'))).replace(/^(\s*(\u00A9|&copy;|©)\s*\d{4}\s*)+/i, '').trim(),
+        footerAplikasi: rawFooterApp,
         daftarTahunAjaran: normalizeTahunAjaranListServer(parsed.daftarTahunAjaran, thnAktif),
         bulanGanjil: normalizeBulanArrServer(parsed.bulanGanjil, defGanjil),
         bulanGenap: normalizeBulanArrServer(parsed.bulanGenap, defGenap),
@@ -259,7 +263,7 @@ function getRaporSettings() {
   }
 
   return {
-    namaAplikasi: 'E-Rapor Terpadu',
+    namaAplikasi: 'Raporin.id',
     namaSekolah: 'SDIT Robbani',
     alamatSekolah: 'Jl. Mentaos Raya, Komplek Buana Mentaos Asri, Kota Banjarbaru',
     namaKepalaSekolah: 'Zulkarnaen, S.Pd.',
@@ -271,7 +275,7 @@ function getRaporSettings() {
     semester: 'Ganjil',
     ukuranKertas: 'F4',
     judulRapor: 'OUTSTANDING STUDENT PROFILE',
-    footerAplikasi: 'E-Rapor Terpadu \u2014 SDIT Robbani',
+    footerAplikasi: 'Raporin.id \u2014 SDIT Robbani',
     daftarTahunAjaran: ['2025/2026', '2026/2027', '2027/2028'],
     bulanGanjil: defGanjil,
     bulanGenap: defGenap,
@@ -438,7 +442,7 @@ function saveRaporSettings(payload) {
     }
 
     var updated = {
-      namaAplikasi: sanitizeInputText(payload.namaAplikasi, 80) || existing.namaAplikasi || 'E-Rapor Terpadu',
+      namaAplikasi: sanitizeInputText(payload.namaAplikasi, 80) || existing.namaAplikasi || 'Raporin.id',
       namaSekolah: sanitizeInputText(payload.namaSekolah, 120) || existing.namaSekolah,
       alamatSekolah: sanitizeInputText(payload.alamatSekolah, 250) || existing.alamatSekolah,
       namaKepalaSekolah: sanitizeInputText(payload.namaKepalaSekolah, 120) || existing.namaKepalaSekolah,
