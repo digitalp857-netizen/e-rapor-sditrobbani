@@ -350,7 +350,7 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **38/38 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@22`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
-### Audit Berlapis 7 Lapisan, Perbaikan Sidebar/Header & Responsif 4 Zona `@23` (`2026-12-07`)
+### Audit Berlapis 7 Lapisan, Perbaikan Sidebar/Header & Responsif 4 Zona `@24` (`2026-12-07`)
 - **Sidebar & Header ([index.html](index.html), [css.html](css.html), [js_core.html](js_core.html)):**
   - Menghapus pil/notif menu aktif dari header (`#headerActiveModulePill` & `#headerMobileModuleText`) agar header bersih dan fokus.
   - Memulihkan seluruh atribut `data-accent` pada tombol sidebar serta menambahkan warna fallback solid pada `.nav-item-active .nav-icon-circle` agar ikon aktif selalu kontras jelas di mode terbuka maupun *collapsed*.
@@ -363,5 +363,5 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   - Menghapus blok CSS duplikat `Audit Responsif 4 Zona Layar` dan mengganti `shadow-2xs` menjadi `shadow-xs`.
 - **`css.html`:** Kompilasi ulang Tailwind CSS (`< 80 KB < 300 KB`).
 - **Verifikasi penuh `verify.js`:** **39/39 pemeriksaan lolos**.
-- **Auto-release Google Apps Script** ke versi **`@23`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+- **Auto-release Google Apps Script** ke versi **`@24`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
