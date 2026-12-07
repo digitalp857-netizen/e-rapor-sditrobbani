@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raporin.id - SDIT Robbani</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +34,7 @@
         </svg>
       </div>
       <script>try{var _bc=JSON.parse(localStorage.getItem('ros_branding_cache')||'{}');if(_bc&&_bc.logoPreloaderUrl){var _pi=document.getElementById('preloaderLogoImg'),_ps=document.getElementById('preloaderDefaultSvg');if(_pi){_pi.src=_bc.logoPreloaderUrl;_pi.style.display='block';}if(_ps){_ps.style.display='none';}}}catch(e){}</script>
-      <div style="font-weight:800;font-size:14px;color:#0f172a;">E-Rapor Terpadu</div>
+      <div style="font-weight:800;font-size:15px;color:#004578;">Raporin<span style="color:#8EC63F;">.id</span></div>
       <div style="font-size:11px;color:#64748b;margin-top:2px;margin-bottom:14px;">SDIT Robbani</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;font-weight:700;color:#0077C5;">
         <div class="spin-loader" style="width:15px;height:15px;border:2px solid #0077C5;border-top-color:transparent;border-radius:50%;"></div>
@@ -66,7 +67,7 @@
           </svg>
           <div class="relative z-10 flex flex-col items-center max-w-lg">
             <div id="loginBrandSchool" class="text-xs font-extrabold tracking-widest uppercase text-lime-200 mb-2">SDIT ROBBANI BANJARBARU</div>
-            <div id="loginBrandTitle" class="text-5xl font-extrabold tracking-tight drop-shadow-sm">E-RAPOR TERPADU</div>
+            <div id="loginBrandTitle" class="text-5xl font-extrabold tracking-tight drop-shadow-sm">Raporin.id</div>
             <div id="loginBrandBadge" class="mt-2.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#004578] via-[#0077C5] to-[#8EC63F] border border-white/25 text-xs font-extrabold tracking-wider shadow-md uppercase">
               SISTEM PENILAIAN &amp; RAPOR TERINTEGRASI
             </div>
@@ -99,7 +100,7 @@
         </svg>
         <div class="relative z-10">
           <div id="loginBrandSchoolMob" class="text-[11px] font-extrabold tracking-widest uppercase text-lime-200 mb-1">SDIT ROBBANI BANJARBARU</div>
-          <div id="loginBrandTitleMob" class="text-2xl sm:text-3xl font-extrabold tracking-tight">E-RAPOR TERPADU</div>
+          <div id="loginBrandTitleMob" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Raporin.id</div>
           <div id="loginBrandBadgeMob" class="mt-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#004578] to-[#8EC63F] border border-white/20 text-[10px] font-extrabold tracking-wide shadow uppercase">
             SISTEM PENILAIAN &amp; RAPOR TERINTEGRASI
           </div>
@@ -197,7 +198,7 @@
         </form>
 
         <div class="pt-4 text-center space-y-0.5 select-none">
-          <div id="loginFooterCopy" class="text-[11px] font-medium text-slate-500/85">&copy; 2026 E-Rapor Terpadu &mdash; SDIT Robbani</div>
+          <div id="loginFooterCopy" class="text-[11px] font-medium text-slate-500/85">&copy; 2026 Raporin.id &mdash; SDIT Robbani</div>
           <div class="text-[10px] font-normal text-slate-500/80">Developed by Muhammad Azmal Mushaffa, S.Pd., M.M.</div>
         </div>
       </div>
@@ -234,7 +235,7 @@
           </svg>
         </div>
         <div class="sidebar-brand-text min-w-0 flex-1">
-          <div class="text-sm font-extrabold tracking-tight truncate">E-Rapor Terpadu</div>
+          <div id="sidebarAppTitle" class="text-sm font-extrabold tracking-tight truncate">Raporin<span class="text-lime-300">.id</span></div>
           <div id="sidebarSchoolName" class="text-[11px] text-lime-200 font-bold truncate">SDIT Robbani</div>
         </div>
         <button type="button" onclick="closeMobileSidebar()" title="Tutup Menu"
@@ -478,7 +479,7 @@
             onerror="this.classList.add('hidden');">
 
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-extrabold text-robbaniBlueDark truncate">E-Rapor Terpadu</h1>
+            <div class="flex items-center gap-2 min-w-0">
               <h1 id="headerAppTitle" class="text-sm sm:text-base font-extrabold text-robbaniNavy tracking-tight shrink-0">Raporin<span class="text-robbaniGreen">.id</span></h1>
               <span id="headerActiveModulePill" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">
                 <span id="headerActiveModuleDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -494,14 +495,14 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="relative z-10 flex items-center gap-1.5 sm:gap-2 shrink-0">
           <!-- Pil Status Periode Aktif / Terkunci (Tablet & Desktop) -->
           <div id="headerStatusPeriodPill" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-[11px] font-bold whitespace-nowrap shrink-0">
             <span id="headerPeriodStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
             <span id="headerPeriodStatusText">TP 2025/2026 &bull; Ganjil</span>
           </div>
 
-          <button type="button" id="btnHeaderAuth" onclick="handleAuthToggle()"
+          <!-- Pil Tanggal Adaptif (Laptop Ringkas / Desktop Penuh) -->
           <div class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/90 border border-sky-200/80 text-slate-700 text-[11px] font-bold whitespace-nowrap shrink-0 shadow-xs">
             <span class="w-5 h-5 rounded-lg bg-sky-50 text-robbaniBlue flex items-center justify-center shrink-0">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -690,7 +691,7 @@
       <!-- Footer Resmi Aplikasi -->
       <footer class="mt-4 mx-3 pt-3 pb-2 border-t border-slate-200/80 text-center no-print text-[11px] text-slate-500">
         <p id="footerAppCopyright" class="font-semibold text-slate-700">
-          &copy; 2026 E-Rapor Terpadu &mdash; SDIT Robbani
+          &copy; 2026 Raporin.id &mdash; SDIT Robbani
         </p>
         <p class="text-[10px] text-slate-400 mt-0.5 font-medium">
           Developed by <span class="font-extrabold text-robbaniBlue">Muhammad Azmal Mushaffa, S.Pd., M.M.</span>

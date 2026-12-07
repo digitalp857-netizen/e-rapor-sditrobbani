@@ -341,5 +341,5 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   - Menambahkan **Pil Modul Aktif** dinamis (`#headerActiveModulePill` pada tablet/PC dan `#headerMobileModuleText` ringkas di bawah judul pada HP), **Pil Status Periode** (`#headerStatusPeriodPill` menampilkan status *Aktif* hijau atau *Terkunci* kuning), **Pil Tanggal Adaptif** (penuh di desktop lebar, singkat di laptop), **Lonceng Notifikasi Persetujuan Akun** khusus Admin (`#btnHeaderPendingBell`), serta **Kapsul Avatar Profil Mini + Dropdown** (`#btnHeaderProfileMenu` / `#headerProfileDropdown`) berisi info lengkap pengguna, tanggal, tombol *Ganti Kata Sandi*, dan *Masuk/Keluar*.
 - **`css.html`:** Kompilasi ulang Tailwind CSS (`70 KB < 300 KB`).
 - **Verifikasi penuh `verify.js`:** **37/37 pemeriksaan lolos**.
-- **Auto-release Google Apps Script** ke versi **`@20`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+- **Auto-release Google Apps Script** ke versi **`@21`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
