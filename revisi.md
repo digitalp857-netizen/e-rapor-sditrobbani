@@ -373,3 +373,14 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **40/40 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@25`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Real App Showcase Sisi Kiri, Logo Besar Tanpa Bingkai & Kredit `Etalase Banua` `@26` (`2026-12-07`)
+- **Sisi Kiri Login Lebih Berdimensi ([index.html](index.html), [css.html](css.html)):**
+  - Menambahkan kisi halus arsitektural (*hairline grid* `36px`) pada `.login-editorial-canvas` dan mengganti kartu pratinjau transparan menjadi **Miniatur Jendela Aplikasi Berlatar Putih Cerah** (mini sidebar Opsi A, strip metrik KKM 96%, mini grafik batang 5 bulan, daftar kesiapan rapor, dan kartu statistik mengambang *Paket PDF 1 Kelas*).
+- **Logo Form Login Besar Tanpa Bingkai ([index.html](index.html)):**
+  - Menghapus kotak bingkai biru tua di sekeliling `#loginFormLogo` dan memperbesar ukuran logo (`h-14 sm:h-16`) langsung di atas kanvas putih.
+- **Pembaruan Kredit Pengembang (`Etalase Banua`):**
+  - Mengubah seluruh kredit pengembang pada halaman login, footer sidebar, dan footer utama menjadi **Etalase Banua**.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`< 80 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **41/41 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@26`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
