@@ -264,6 +264,24 @@ function renderUnifiedDashboardAll(res) {
   document.getElementById('uniKpiOutPct').textContent = (out.persenLengkap || 0) + '%';
   document.getElementById('uniKpiOutSub').textContent = (out.siswaLengkap || 0) + ' / ' + (out.totalSiswa || 0) + ' siswa lengkap';
 
+  var barAk = document.getElementById('uniKpiAkademikBar');
+  var barPd = document.getElementById('uniKpiPdBar');
+  var barQa = document.getElementById('uniKpiQaBar');
+  var barOut = document.getElementById('uniKpiOutBar');
+  if (barAk) barAk.style.width = Math.max(0, Math.min(100, Number(ak.persen || 0))) + '%';
+  if (barPd) barPd.style.width = Math.max(0, Math.min(100, Number(pd.persen || 0))) + '%';
+  if (barQa) barQa.style.width = Math.max(0, Math.min(100, Number(qa.persen || 0))) + '%';
+  if (barOut) barOut.style.width = Math.max(0, Math.min(100, Number(out.persenLengkap || 0))) + '%';
+
+  var heroRapName = document.getElementById('dashHeroUserName');
+  var heroRapPill = document.getElementById('dashHeroPeriodPill');
+  if (heroRapName && APP_STATE.user && APP_STATE.user.nama) heroRapName.textContent = APP_STATE.user.nama;
+  if (heroRapPill) {
+    var thnTxt = (document.getElementById('dashFilterTahun') && document.getElementById('dashFilterTahun').value) || APP_STATE.selectedTahun || '-';
+    var semTxt = (document.getElementById('dashFilterSemester') && document.getElementById('dashFilterSemester').value) || APP_STATE.selectedSemester || '-';
+    heroRapPill.textContent = 'TP ' + thnTxt + ' \u2022 ' + semTxt;
+  }
+
   renderDashboardSchoolProfile(res.schoolProfile || null);
   renderUnifiedReadinessTable(res.readinessMatrix || []);
   renderDashboardEducationalAnalytics(res);
@@ -1202,6 +1220,13 @@ function renderDashboardBulananView(res) {
   document.getElementById('dashBulKpiWatchlist').textContent = String(kpi.siswaPerhatianCount || 0);
   document.getElementById('dashBulKpiPatuh').textContent = (kpi.kelasPatuhCount || 0) + ' / ' + (kpi.totalKelas || 0) + ' Kelas';
   document.getElementById('dashBulKpiPatuhSub').textContent = (kpi.laporanFilledCount || 0) + ' / ' + (kpi.totalSiswa || 0) + ' siswa (' + (kpi.laporanTerisiPct || 0) + '%) terlapor';
+
+  var heroBulName = document.getElementById('dashBulHeroUserName');
+  var heroBulPill = document.getElementById('dashBulHeroPeriodPill');
+  if (heroBulName && APP_STATE.user && APP_STATE.user.nama) heroBulName.textContent = APP_STATE.user.nama;
+  if (heroBulPill) {
+    heroBulPill.textContent = 'Bulan ' + (res.bulan || '-') + ' \u2022 ' + (res.semester || '-') + ' ' + (res.tahunAjaran || '');
+  }
 
   var tbTrend = document.getElementById('tbodyDashBulTrend');
   var trend = Array.isArray(res.monthlyTrend) ? res.monthlyTrend : [];

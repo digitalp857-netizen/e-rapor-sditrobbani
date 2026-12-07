@@ -18,7 +18,6 @@
   <?!= include('css'); ?>
 </head>
 
-<body class="bg-slate-100 text-slate-900 antialiased min-h-screen">
 
   <!-- Preloader Anti-FOUC -->
   <div id="appPreloader" style="position:fixed;inset:0;z-index:9999;background:#f1f5f9;display:flex;align-items:center;justify-content:center;transition:opacity 0.3s ease,visibility 0.3s ease;">
@@ -271,46 +270,54 @@
       <nav id="desktopNavMenu" class="no-scrollbar p-3 space-y-1 flex-1 overflow-y-auto text-xs font-semibold">
         <button type="button" id="btnSidebarCollapsedAuth" onclick="handleAuthToggle()" title="Masuk / Keluar Akun"
           class="sidebar-collapsed-only-auth hidden w-full flex items-center justify-center px-3.5 py-2.5 rounded-xl text-lime-200 hover:bg-white/10 hover:text-white cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
+          <span class="nav-icon-circle">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </span>
         </button>
 
         <button type="button" id="navDesktopDashBulanan" data-nav="dashboard_bulanan" onclick="switchMainTab('dashboard_bulanan')" title="Dashboard Bulanan"
-          class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/20 text-white font-bold cursor-pointer">
-          <svg class="w-4 h-4 shrink-0 text-lime-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-            <path d="m9 16 2 2 4-4"></path>
-          </svg>
+          class="nav-item-btn nav-item-active w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 cursor-pointer">
+          <span class="nav-icon-circle">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+              <path d="m9 16 2 2 4-4"></path>
+            </svg>
+          </span>
           <span class="nav-label-txt truncate">Dashboard Bulanan</span>
         </button>
 
         <button type="button" id="navDesktopDashRapor" data-nav="dashboard" onclick="switchMainTab('dashboard')" title="Dashboard Rapor"
-          class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-          <svg class="w-4 h-4 shrink-0 text-lime-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="9" rx="1"></rect>
-            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
-            <rect x="14" y="12" width="7" height="9" rx="1"></rect>
-            <rect x="3" y="16" width="7" height="5" rx="1"></rect>
-          </svg>
+          class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <span class="nav-icon-circle">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+              <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+              <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+            </svg>
+          </span>
           <span class="nav-label-txt truncate">Dashboard Rapor</span>
         </button>
 
         <div id="sidebarGroupBulanan" class="pt-2.5 mt-2 border-t border-white/15 space-y-1">
           <div class="sidebar-admin-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Laporan Bulanan</div>
           <button type="button" id="navDesktopLaporanBulanan" data-nav="laporan_bulanan" onclick="switchMainTab('laporan_bulanan')" title="Laporan Bulanan Wali Kelas"
-            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-            <svg class="w-4 h-4 shrink-0 text-lime-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="8" y1="13" x2="16" y2="13"></line>
-              <line x1="8" y1="17" x2="13" y2="17"></line>
-            </svg>
+            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="nav-icon-circle">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="13"></line>
+                <line x1="8" y1="17" x2="13" y2="17"></line>
+              </svg>
+            </span>
             <span class="nav-label-txt truncate">Laporan Bulanan</span>
           </button>
         </div>
@@ -319,49 +326,59 @@
           <div class="sidebar-admin-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Rapor &amp; Penilaian</div>
 
           <button type="button" id="navDesktopSas" data-nav="sas_analisis" onclick="switchMainTab('sas_analisis')" title="Analisis SAS &amp; Nilai"
-            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-            <svg class="w-4 h-4 shrink-0 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="20" x2="18" y2="10"></line>
-              <line x1="12" y1="20" x2="12" y2="4"></line>
-              <line x1="6" y1="20" x2="6" y2="14"></line>
-            </svg>
+            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="nav-icon-circle">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </span>
             <span class="nav-label-txt truncate">Analisis SAS &amp; Nilai</span>
           </button>
 
           <button type="button" id="navDesktopRaporAkademik" data-nav="rapor_akademik" onclick="switchMainTab('rapor_akademik')" title="Rapor Hasil Belajar &amp; Perkembangan Diri"
-            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-            <svg class="w-4 h-4 shrink-0 text-emerald-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            </svg>
+            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="nav-icon-circle">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+            </span>
             <span class="nav-label-txt truncate">Hasil Belajar &amp; Perkembangan Diri</span>
           </button>
 
           <button type="button" id="navDesktopRaporQa" data-nav="rapor_qa" onclick="switchMainTab('rapor_qa')" title="Rapor QA 1 &amp; QA 2"
-            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-            <svg class="w-4 h-4 shrink-0 text-lime-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 11l3 3L22 4"></path>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-            </svg>
+            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="nav-icon-circle">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+            </span>
             <span class="nav-label-txt truncate">Rapor QA 1 &amp; QA 2</span>
           </button>
 
           <button type="button" id="navDesktopOutstanding" data-nav="rapor_outstanding" onclick="switchMainTab('rapor_outstanding')" title="Rapor Outstanding (Input, Rekap, Cetak)"
-            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-            <svg class="w-4 h-4 shrink-0 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9"></path>
-              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-            </svg>
+            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="nav-icon-circle">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </span>
             <span class="nav-label-txt truncate">Rapor Outstanding</span>
           </button>
 
           <button type="button" id="navDesktopPusatCetak" data-nav="pusat_cetak" onclick="switchMainTab('pusat_cetak')" title="Pusat Cetak Paket Rapor"
-            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-            <svg class="w-4 h-4 shrink-0 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 6 2 18 2 18 9"></polyline>
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-              <rect x="6" y="14" width="12" height="8"></rect>
-            </svg>
+            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="nav-icon-circle">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+            </span>
             <span class="nav-label-txt truncate">Pusat Cetak Rapor</span>
           </button>
         </div>
@@ -369,13 +386,15 @@
         <div id="sidebarGroupKelasSaya" class="hidden pt-2.5 mt-2 border-t border-white/15 space-y-1">
           <div class="sidebar-admin-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Kelas Saya</div>
           <button type="button" id="navDesktopSiswaWali" data-nav="siswa_wali" onclick="switchMainTab('siswa_wali')" title="Siswa Kelas Saya"
-            class="nav-item-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-            <svg class="w-4 h-4 shrink-0 text-lime-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
+            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="nav-icon-circle">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
             <span class="nav-label-txt truncate">Siswa Kelas Saya</span>
           </button>
         </div>
@@ -383,12 +402,14 @@
         <div id="sidebarAdminDivider" class="pt-3 mt-3 border-t border-white/15 hidden">
           <div class="sidebar-admin-title px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Administrasi</div>
           <button type="button" data-nav="pengaturan" onclick="switchMainTab('pengaturan')" title="Pengaturan &amp; Master"
-            class="nav-item-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
-            <span class="flex items-center gap-3 min-w-0">
-              <svg class="w-4 h-4 shrink-0 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-              </svg>
+            class="nav-item-btn w-full flex items-center justify-between pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="nav-icon-circle">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+              </span>
               <span class="nav-label-txt truncate">Pengaturan &amp; Master</span>
             </span>
             <span class="flex items-center gap-1 shrink-0">

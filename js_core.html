@@ -1482,6 +1482,10 @@ function applyAuthUIState() {
 
   document.getElementById('sidebarUserName').textContent = uName;
   document.getElementById('sidebarUserRole').textContent = uRole;
+  var hBulUser = document.getElementById('dashBulHeroUserName');
+  var hRapUser = document.getElementById('dashHeroUserName');
+  if (hBulUser) hBulUser.textContent = uName;
+  if (hRapUser) hRapUser.textContent = uName;
 
   document.getElementById('btnSidebarAuth').textContent = isLoggedIn ? 'Keluar' : 'Masuk';
   document.getElementById('btnHeaderAuth').textContent = isLoggedIn ? 'Keluar' : 'Masuk';
@@ -2285,11 +2289,11 @@ function switchMainTab(tabName) {
     var navTarget = b.getAttribute('data-nav');
     var active = (navTarget === tabName) || (navTarget === 'rapor_outstanding' && isOutstandingTab);
     if (active) {
-      b.classList.add('bg-white/20', 'text-white', 'font-bold');
-      b.classList.remove('text-sky-100');
+      b.classList.add('nav-item-active');
+      b.classList.remove('text-sky-100', 'hover:bg-white/10', 'hover:text-white');
     } else {
-      b.classList.remove('bg-white/20', 'text-white', 'font-bold');
-      b.classList.add('text-sky-100');
+      b.classList.remove('nav-item-active');
+      b.classList.add('text-sky-100', 'hover:bg-white/10', 'hover:text-white');
     }
   }
 

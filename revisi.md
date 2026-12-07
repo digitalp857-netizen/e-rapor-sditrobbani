@@ -316,3 +316,18 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **35/35 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@18`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### UI Modern Eksekutif, Pusat Cetak Adaptif, Kop Bawah Khusus Rapor & Spasi TTD `@19` (`2026-12-07`)
+- **Kop Footer Khusus File Rapor (`sas.gs`, `js_sas.html`, `view_pengaturan.html`):**
+  - Menghapus `kopBawah` dari keluaran Cetak/PDF **Analisis SAS** dan **Daftar Nilai** (`kopBawahUri = ''`, `kopBawahUrl = ''`) sehingga Kop Bawah hanya tampil pada 5 jenis Rapor dan Laporan Bulanan. Memperjelas label checkbox `#setTampilkanKopAnalisis` di Pengaturan.
+- **Pusat Cetak Lebih Cepat & Tata Letak Baru (`view_pusat_cetak.html`, `js_pusat_cetak.html`):**
+  - Menambahkan tombol preset cepat (`Pilih Semua (5)` & `Hanya Hasil Belajar`), kartu pil checkbox rapi dengan kalkulasi langsung `#pcSelectedSummaryBadge` (`Terpilih: X jenis × Y siswa = Z halaman`), serta tombol **Cetak 1 Kelas** (`#btnPcPrintAll`) & **Unduh PDF 1 Kelas** (`#btnPcPdfAll`).
+  - Mengubah ukuran batch menjadi adaptif berdasarkan jumlah jenis rapor terpilih (`Math.floor(25 / docCount)` cetak, `Math.floor(22 / docCount)` PDF) + pemrosesan paralel 2 jalur (`CONCURRENCY = 2`), sehingga cetak/PDF 1 rapor untuk 1 kelas selesai dalam **1 panggilan cepat** tanpa gagal kapasitas.
+- **Naikkan Logo Atas & Rapatkan Area Tanda Tangan Anti-Tabrak (`rapor_akademik.gs`, `js_rapor_akademik.html`, `rapor.gs`, `js_rapor.html`, `js_laporan_bulanan.html`, `css.html`):**
+  - Menaikkan posisi logo atas (`padding: 7.5mm 12mm 23mm 12mm` untuk Akademik/PD/F4 & `8.5mm` untuk Outstanding) serta merapatkan tinggi kotak tanda tangan Pengembangan Diri (`32px`) agar nama Kepala Sekolah bebas dari Kop Bawah.
+- **Rombak Total UI Modern SaaS Berbasis Palet Robbani (`css.html`, `index.html`, `js_core.html`, `view_dashboard_bulanan.html`, `view_dashboard.html`, `js_dashboard.html`):**
+  - **Sidebar Opsi A:** Gradien navy-biru Robbani dengan sudut cekung melengkung (*curved cutout* `.nav-item-active::before/::after`) menyatu ke kanvas `#f4f7fb` serta lencana ikon bulat berwarna `.nav-icon-circle` per modul (tetap rapi saat diperkecil/*collapsed*).
+  - **Dashboard Bulanan & Dashboard Rapor Eksekutif:** Banner *Hero Welcome* gradien biru Robbani dengan ubin KPI *glassmorphism*, kartu metrik *progress bar*, badge status `● Live`, dan blok tombol **Aksi Cepat** penuh warna tanpa duplikasi DOM ID.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`69 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **36/36 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@19`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+

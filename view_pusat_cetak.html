@@ -4,23 +4,26 @@
 <section id="viewPusatCetak" class="hidden space-y-4 no-print">
 
   <!-- Bilah Filter Pusat Cetak -->
-  <div class="card-surface p-4 space-y-3">
-    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+  <div class="card-surface p-4 sm:p-5 space-y-4">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Pusat Cetak Paket Rapor Siswa</h2>
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold whitespace-nowrap">5 Dokumen Terpadu (1 PDF)</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold whitespace-nowrap">Paket Terpadu (1 File)</span>
+          <span id="pcSelectedSummaryBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlueDark text-[10px] font-extrabold whitespace-nowrap">Terpilih: 5 jenis &times; 0 siswa = 0 halaman</span>
         </div>
-        <p class="text-[11px] text-slate-500 mt-0.5">Periksa kelengkapan 5 laporan rapor per siswa dan unduh gabungan Paket Rapor PDF dalam satu klik.</p>
+        <p class="text-[11px] text-slate-500 mt-1">Pilih jenis dokumen rapor di bawah, lalu cetak atau unduh gabungan PDF sekaligus untuk 1 kelas.</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
         <button type="button" id="btnPcPrintAll" onclick="printPaketRaporKelas()"
-          class="whitespace-nowrap px-3.5 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
-          Cetak Semua
+          class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shadow-xs cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+          <span>Cetak 1 Kelas</span>
         </button>
         <button type="button" id="btnPcPdfAll" onclick="downloadPaketRaporKelasPdf()"
-          class="whitespace-nowrap px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-          Unduh Semua PDF
+          class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span>Unduh PDF 1 Kelas</span>
         </button>
       </div>
     </div>
@@ -44,28 +47,42 @@
     </div>
 
     <!-- Pilihan Dokumen Paket PDF -->
-    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
-      <span class="font-extrabold text-slate-700">Isi Paket PDF:</span>
-      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-        <input type="checkbox" id="pcChkHasil" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-        <span>1. Hasil Belajar</span>
-      </label>
-      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-        <input type="checkbox" id="pcChkPd" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-        <span>2. Pengembangan Diri</span>
-      </label>
-      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-        <input type="checkbox" id="pcChkQa1" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-        <span>3. Rapor QA 1</span>
-      </label>
-      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-        <input type="checkbox" id="pcChkQa2" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-        <span>4. Rapor QA 2</span>
-      </label>
-      <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-        <input type="checkbox" id="pcChkOut" checked class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
-        <span>5. Rapor Outstanding</span>
-      </label>
+    <div class="p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-extrabold text-slate-700">Isi Paket Rapor yang Dicetak / Diunduh:</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="selectPusatCetakPreset('all')"
+            class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-robbaniBlueDark text-[11px] font-bold cursor-pointer">
+            Pilih Semua (5)
+          </button>
+          <button type="button" onclick="selectPusatCetakPreset('single')"
+            class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">
+            Hanya Hasil Belajar
+          </button>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-sky-300 font-semibold text-slate-700 cursor-pointer select-none">
+          <input type="checkbox" id="pcChkHasil" checked onchange="updatePusatCetakSelectionSummary()" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+          <span>1. Hasil Belajar</span>
+        </label>
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-sky-300 font-semibold text-slate-700 cursor-pointer select-none">
+          <input type="checkbox" id="pcChkPd" checked onchange="updatePusatCetakSelectionSummary()" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+          <span>2. Pengembangan Diri</span>
+        </label>
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-sky-300 font-semibold text-slate-700 cursor-pointer select-none">
+          <input type="checkbox" id="pcChkQa1" checked onchange="updatePusatCetakSelectionSummary()" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+          <span>3. Rapor QA 1</span>
+        </label>
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-sky-300 font-semibold text-slate-700 cursor-pointer select-none">
+          <input type="checkbox" id="pcChkQa2" checked onchange="updatePusatCetakSelectionSummary()" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+          <span>4. Rapor QA 2</span>
+        </label>
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-sky-300 font-semibold text-slate-700 cursor-pointer select-none">
+          <input type="checkbox" id="pcChkOut" checked onchange="updatePusatCetakSelectionSummary()" class="w-4 h-4 rounded text-robbaniBlue cursor-pointer">
+          <span>5. Rapor Outstanding</span>
+        </label>
+      </div>
     </div>
   </div>
 

@@ -1019,9 +1019,9 @@ function wrapRaSheetClientHtml(innerHtml, titleText, set, extraStyle) {
   var sheetClass = isA4 ? 'raport-f4-sheet raport-a4-sheet' : 'raport-f4-sheet';
   var kopHtml = '';
   if (set.tampilkanLogoKop && set.logoSekolahUrl) {
-    kopHtml += '<div style="text-align:left;margin-bottom:8px;"><img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:54px;width:auto;max-width:250px;object-fit:contain;display:block;" alt="Logo" referrerpolicy="no-referrer"></div>';
+    kopHtml += '<div style="text-align:left;margin-bottom:5px;"><img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:50px;width:auto;max-width:250px;object-fit:contain;display:block;" alt="Logo" referrerpolicy="no-referrer"></div>';
   }
-  kopHtml += '<div style="text-align:center;font-size:12.5pt;font-weight:bold;margin:4px 0 10px 0;line-height:1.2;">' + escapeHtmlClient(titleText) + '</div>';
+  kopHtml += '<div style="text-align:center;font-size:12.5pt;font-weight:bold;margin:2px 0 8px 0;line-height:1.2;">' + escapeHtmlClient(titleText) + '</div>';
 
   var wmHtml = '';
   if (set.tampilkanWatermark && set.watermarkRaporUrl) {
@@ -1179,10 +1179,10 @@ function buildRaPengembanganDiriSheetHtml(stu, pdConfig, pd, set, tahun, sem, ex
           '<tr><td style="width:80px;padding:1px 4px 1px 0;">Diberikan di</td><td style="width:8px;">:</td><td>' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + '</td></tr>' +
           '<tr><td style="padding:1px 4px 1px 0;">Tanggal</td><td>:</td><td>' + escapeHtmlClient(set.tanggalRapor || '') + '</td></tr>' +
         '</table></td></tr></table>' +
-      '<table style="width:100%;border-collapse:collapse;margin-top:8px;text-align:center;font-size:9.5pt;">' +
-        '<tr><td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:40px;"></div>(..........................................)</td><td style="width:12%;"></td><td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:40px;"></div>' + waliHtml + '</td></tr>' +
+      '<table style="width:100%;border-collapse:collapse;margin-top:5px;text-align:center;font-size:9.5pt;">' +
+        '<tr><td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:32px;"></div>(..........................................)</td><td style="width:12%;"></td><td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:32px;"></div>' + waliHtml + '</td></tr>' +
       '</table>' +
-      '<div style="text-align:center;margin-top:6px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<div style="height:40px;"></div>' + kepsekHtml + '</div>' +
+      '<div style="text-align:center;margin-top:4px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<div style="height:32px;"></div>' + kepsekHtml + '</div>' +
     '</div>';
 
   return wrapRaSheetClientHtml(inner, ((set.judulDokumen && set.judulDokumen.pd) || 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN'), set, extraStyle);

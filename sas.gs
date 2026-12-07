@@ -1185,9 +1185,7 @@ function generateSasAnalisisPDFServer(payload) {
     var wmUri = (showKop && set.tampilkanWatermark && set.watermarkRaporUrl)
       ? fetchImageDataUriCached(set.watermarkRaporUrl, 'ROS_WM_' + String(set.watermarkRaporUrl).replace(/[^a-zA-Z0-9]/g, '').slice(-16))
       : '';
-    var kopBawahUri = (showKop && set.tampilkanLogoKopBawah && set.logoKopBawahUrl)
-      ? fetchImageDataUriCached(set.logoKopBawahUrl, 'ROS_KOP_BAWAH_' + String(set.logoKopBawahUrl).replace(/[^a-zA-Z0-9]/g, '').slice(-16))
-      : '';
+    var kopBawahUri = ''; // Kop bawah hanya untuk file Rapor
 
     var noHeaderHtml = '';
     var bobotHeaderHtml = '';
@@ -1265,9 +1263,7 @@ function generateSasAnalisisPDFServer(payload) {
     var wmHtml = wmUri
       ? '<div style="position:fixed;top:35%;left:50%;width:120mm;margin-left:-60mm;z-index:0;opacity:0.08;pointer-events:none;text-align:center;"><img src="' + wmUri + '" style="width:100%;height:auto;" alt="Watermark"></div>'
       : '';
-    var kopBawahHtml = kopBawahUri
-      ? '<div style="margin-top:12px;"><img src="' + kopBawahUri + '" style="width:100%;height:auto;max-height:55px;object-fit:contain;display:block;" alt="Kop Bawah"></div>'
-      : '';
+    var kopBawahHtml = ''; // Kop bawah hanya untuk file Rapor
 
     var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
       '@page { size: ' + pageSize + '; margin: 8mm 10mm; }' +
@@ -1399,9 +1395,7 @@ function generateDaftarNilaiPDFServer(payload) {
     var wmUriDn = (showKopDn && setDn.tampilkanWatermark && setDn.watermarkRaporUrl)
       ? fetchImageDataUriCached(setDn.watermarkRaporUrl, 'ROS_WM_' + String(setDn.watermarkRaporUrl).replace(/[^a-zA-Z0-9]/g, '').slice(-16))
       : '';
-    var kopBawahDn = (showKopDn && setDn.tampilkanLogoKopBawah && setDn.logoKopBawahUrl)
-      ? fetchImageDataUriCached(setDn.logoKopBawahUrl, 'ROS_KOP_BAWAH_' + String(setDn.logoKopBawahUrl).replace(/[^a-zA-Z0-9]/g, '').slice(-16))
-      : '';
+    var kopBawahDn = ''; // Kop bawah hanya untuk file Rapor
 
     var kopHtmlDn = showKopDn
       ? buildSasKopHeaderHtmlServer(setDn, logoUriDn, 'DAFTAR NILAI UNTUK RAPOR & CAPAIAN KOMPETENSI', 'TAHUN PELAJARAN ' + String(ws.tahunAjaran || '') + ' (' + String(ws.semester || '').toUpperCase() + ')')
@@ -1409,9 +1403,7 @@ function generateDaftarNilaiPDFServer(payload) {
     var wmHtmlDn = wmUriDn
       ? '<div style="position:fixed;top:35%;left:50%;width:120mm;margin-left:-60mm;z-index:0;opacity:0.08;pointer-events:none;text-align:center;"><img src="' + wmUriDn + '" style="width:100%;height:auto;" alt="Watermark"></div>'
       : '';
-    var kopBawahHtmlDn = kopBawahDn
-      ? '<div style="margin-top:12px;"><img src="' + kopBawahDn + '" style="width:100%;height:auto;max-height:55px;object-fit:contain;display:block;" alt="Kop Bawah"></div>'
-      : '';
+    var kopBawahHtmlDn = ''; // Kop bawah hanya untuk file Rapor
 
     var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
       '@page { size: ' + pageSize + '; margin: 9mm 11mm; }' +

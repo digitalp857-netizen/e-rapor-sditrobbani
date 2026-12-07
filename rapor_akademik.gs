@@ -836,11 +836,11 @@ function buildIdentityHeaderBlockServer(student, set, tahunAjaran, semester) {
 function wrapUniformSheetHtmlServer(innerHtml, titleHtml, set, logoUri, wmUri, kopBawahUri, hasPageBreak) {
   var kopHtml = '';
   if (set.tampilkanLogoKop && logoUri) {
-    kopHtml += '<div style="text-align:left;margin-bottom:8px;">' +
-      '<img src="' + logoUri + '" style="height:54px;width:auto;max-width:250px;object-fit:contain;display:block;" alt="Logo">' +
+    kopHtml += '<div style="text-align:left;margin-bottom:5px;">' +
+      '<img src="' + logoUri + '" style="height:50px;width:auto;max-width:250px;object-fit:contain;display:block;" alt="Logo">' +
     '</div>';
   }
-  kopHtml += '<div style="text-align:center;font-size:12.5pt;font-weight:bold;margin:4px 0 10px 0;line-height:1.2;">' + titleHtml + '</div>';
+  kopHtml += '<div style="text-align:center;font-size:12.5pt;font-weight:bold;margin:2px 0 8px 0;line-height:1.2;">' + titleHtml + '</div>';
 
   var wmHtml = '';
   if (set.tampilkanWatermark && wmUri) {
@@ -859,7 +859,7 @@ function wrapUniformSheetHtmlServer(innerHtml, titleHtml, set, logoUri, wmUri, k
   var brkStyle = hasPageBreak ? 'page-break-after:always;break-after:page;' : '';
   return '<div class="ak-pdf-sheet" style="' + brkStyle + '">' +
     wmHtml +
-    '<div style="position:relative;z-index:2;padding:11mm 12mm 22mm 12mm;box-sizing:border-box;">' +
+    '<div style="position:relative;z-index:2;padding:7.5mm 12mm 23mm 12mm;box-sizing:border-box;">' +
       kopHtml +
       innerHtml +
     '</div>' +
@@ -1059,14 +1059,14 @@ function buildPengembanganDiriPageHtmlServer(student, pdConfig, pdData, set, tah
           '<tr><td style="padding:1px 4px 1px 0;">Tanggal</td><td>:</td><td>' + tglRapor + '</td></tr>' +
         '</table>' +
       '</td></tr></table>' +
-      '<table style="width:100%;border-collapse:collapse;margin-top:8px;text-align:center;font-size:9.5pt;">' +
+      '<table style="width:100%;border-collapse:collapse;margin-top:5px;text-align:center;font-size:9.5pt;">' +
         '<tr>' +
-          '<td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:40px;"></div>(..........................................)</td>' +
+          '<td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:32px;"></div>(..........................................)</td>' +
           '<td style="width:12%;"></td>' +
-          '<td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:40px;"></div>' + waliHtml + '</td>' +
+          '<td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:32px;"></div>' + waliHtml + '</td>' +
         '</tr>' +
       '</table>' +
-      '<div style="text-align:center;margin-top:6px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlServer(set.namaSekolah || 'SDIT Robbani') + '<div style="height:40px;"></div>' + kepsekHtml + nipKepsekLine + '</div>' +
+      '<div style="text-align:center;margin-top:4px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlServer(set.namaSekolah || 'SDIT Robbani') + '<div style="height:32px;"></div>' + kepsekHtml + nipKepsekLine + '</div>' +
     '</div>';
 
   return wrapUniformSheetHtmlServer(bodyHtml, ((set.judulDokumen && set.judulDokumen.pd) || 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN'), set, logoUri, wmUri, kopBawahUri, hasPageBreak);

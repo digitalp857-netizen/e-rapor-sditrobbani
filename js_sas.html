@@ -1913,9 +1913,7 @@ function buildSasKopHtmlClient(ws, subtitleText) {
   var wmUrl = (showKop && set.tampilkanWatermark !== false && set.watermarkRaporUrl)
     ? ((typeof normalizeDriveImageUrl === 'function') ? normalizeDriveImageUrl(set.watermarkRaporUrl) : set.watermarkRaporUrl)
     : '';
-  var kopBawahUrl = (showKop && set.tampilkanLogoKopBawah !== false && set.logoKopBawahUrl)
-    ? ((typeof normalizeDriveImageUrl === 'function') ? normalizeDriveImageUrl(set.logoKopBawahUrl) : set.logoKopBawahUrl)
-    : '';
+  var kopBawahUrl = ''; // Kop bawah hanya untuk file Rapor
   var kopHtml = '';
   if (showKop) {
     kopHtml += '<table style="width:100%;border-collapse:collapse;border-bottom:3px double #004578;margin-bottom:8px;padding-bottom:4px;">' +

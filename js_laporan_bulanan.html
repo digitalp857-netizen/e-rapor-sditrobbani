@@ -420,7 +420,7 @@ function renderLbPreviewSheet() {
   var akInfo = (ws.akadBySiswa && ws.akadBySiswa[st.idSiswa]) ? ws.akadBySiswa[st.idSiswa] : {};
 
   var kopAtas = (set.tampilkanLogoKop && set.logoSekolahUrl)
-    ? '<div style="text-align:left;margin-bottom:8px;"><img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:54px;width:auto;max-width:250px;object-fit:contain;display:block;" referrerpolicy="no-referrer" alt="Logo"></div>'
+    ? '<div style="text-align:left;margin-bottom:5px;"><img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:50px;width:auto;max-width:250px;object-fit:contain;display:block;" referrerpolicy="no-referrer" alt="Logo"></div>'
     : '';
   var wmHtml = (set.tampilkanWatermark && set.watermarkRaporUrl)
     ? '<div class="raport-f4-watermark"><img src="' + escapeHtmlClient(set.watermarkRaporUrl) + '" referrerpolicy="no-referrer" alt="Watermark"></div>'
