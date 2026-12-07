@@ -258,6 +258,7 @@ function applyBrandingSettingsUI(set) {
   set = set || APP_STATE.settings || {};
   var rawHeaderLogo = set.logoHeaderUrl || set.logoSekolahUrl || '';
   var rawSidebarLogo = set.logoSidebarUrl || rawHeaderLogo || '';
+  var rawPreloaderLogo = set.logoPreloaderUrl || rawHeaderLogo || '';
   var rawLoginCover = set.loginCoverUrl || '';
   var coverDataUri = (set.loginCoverDataUri && String(set.loginCoverDataUri).indexOf('data:image/') === 0) ? String(set.loginCoverDataUri) : '';
   if (!coverDataUri && rawLoginCover) {
@@ -367,11 +368,26 @@ function applyBrandingSettingsUI(set) {
     }
   }
 
+  var preImg = document.getElementById('preloaderLogoImg');
+  var preSvg = document.getElementById('preloaderDefaultSvg');
+  var preloaderLogo = normalizeDriveImageUrl(rawPreloaderLogo);
+  if (preImg) {
+    if (preloaderLogo) {
+      preImg.src = preloaderLogo;
+      preImg.style.display = 'block';
+      if (preSvg) preSvg.style.display = 'none';
+    } else {
+      preImg.style.display = 'none';
+      if (preSvg) preSvg.style.display = 'block';
+    }
+  }
+
   try {
     var cachePayload = {
       namaSekolah: school,
       logoHeaderUrl: rawHeaderLogo,
       logoSidebarUrl: rawSidebarLogo,
+      logoPreloaderUrl: preloaderLogo,
       loginCoverUrl: rawLoginCover
     };
     if (coverDataUri && coverDataUri.length <= 180000) {
@@ -579,23 +595,102 @@ function setModuleDirty(modKey, isDirty, saveCallback, labelText) {
   }
   var bar = document.getElementById('floatingSaveBar');
   var txt = document.getElementById('floatingSaveText');
+  var btnAct = document.getElementById('btnFloatingSaveAction');
   if (bar) {
     var hasDirty = isAnyModuleDirty();
     bar.classList.toggle('hidden', !hasDirty);
+    if (!hasDirty && btnAct) setButtonLoading(btnAct, false);
     if (txt && labelText) txt.textContent = labelText;
   }
 }
 
 function triggerFloatingSave() {
-  if (typeof APP_STATE.activeSaveCallback === 'function') {
-    APP_STATE.activeSaveCallback();
-    return;
+  var btnAct = document.getElementById('btnFloatingSaveAction');
+  if (btnAct) setButtonLoading(btnAct, true, 'Menyimpan...');
+  var doneFn = function () {
+    setTimeout(function () { if (btnAct) setButtonLoading(btnAct, false); }, 350);
+  };
+  try {
+    var ret = null;
+    if (typeof APP_STATE.activeSaveCallback === 'function') {
+      ret = APP_STATE.activeSaveCallback();
+    } else {
+      var t = APP_STATE.activeTab;
+      if (t === 'sas_analisis' && typeof saveSasScoresAction === 'function') ret = saveSasScoresAction();
+      else if (t === 'rapor_akademik' && typeof saveRaPdCurrentMode === 'function') ret = saveRaPdCurrentMode();
+      else if (t === 'rapor_qa' && typeof saveQaNilaiCurrentMode === 'function') ret = saveQaNilaiCurrentMode();
+      else if (t === 'laporan_bulanan' && typeof saveLaporanBulananAction === 'function') ret = saveLaporanBulananAction();
+      else if (t === 'input' && typeof saveCurrentStudentRapor === 'function') ret = saveCurrentStudentRapor(false);
+    }
+    if (ret && typeof ret.then === 'function') {
+      ret.then(doneFn, doneFn);
+    } else {
+      setTimeout(doneFn, 900);
+    }
+  } catch (e) {
+    doneFn();
   }
-  var t = APP_STATE.activeTab;
-  if (t === 'sas_analisis' && typeof saveSasScoresAction === 'function') saveSasScoresAction();
-  else if (t === 'rapor_akademik' && typeof saveRaPdCurrentMode === 'function') saveRaPdCurrentMode();
-  else if (t === 'rapor_qa' && typeof saveQaNilaiCurrentMode === 'function') saveQaNilaiCurrentMode();
-  else if (t === 'input' && typeof saveCurrentStudentRapor === 'function') saveCurrentStudentRapor(false);
+}
+
+// Navigasi keyboard ArrowLeft / ArrowRight / ArrowUp / ArrowDown / Enter di semua tabel input [data-grid-nav="1"]
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', function (ev) {
+    var key = ev.key;
+    if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Enter') return;
+    var el = ev.target;
+    if (!el || !el.closest) return;
+    var tag = String(el.tagName || '').toUpperCase();
+    if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') return;
+    var gridBody = el.closest('[data-grid-nav="1"]');
+    if (!gridBody) return;
+    var row = el.closest('tr');
+    if (!row) return;
+
+    var rowControls = Array.prototype.slice.call(row.querySelectorAll('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'));
+    var colIdx = rowControls.indexOf(el);
+    if (colIdx === -1) return;
+
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        var inpType = String(el.type || 'text').toLowerCase();
+        if (inpType === 'text' || inpType === 'search' || tag === 'TEXTAREA') {
+          try {
+            var pos = el.selectionStart;
+            var endPos = el.selectionEnd;
+            var valLen = String(el.value || '').length;
+            if (!ev.ctrlKey && pos !== null && endPos !== null) {
+              if (key === 'ArrowLeft' && !(pos === 0 && endPos === 0)) return;
+              if (key === 'ArrowRight' && !(pos === valLen && endPos === valLen)) return;
+            }
+          } catch (eSel) {}
+        }
+      }
+      var nextCtrl = rowControls[key === 'ArrowLeft' ? (colIdx - 1) : (colIdx + 1)];
+      if (nextCtrl) {
+        ev.preventDefault();
+        nextCtrl.focus();
+        if (typeof nextCtrl.select === 'function' && nextCtrl.tagName === 'INPUT') { try { nextCtrl.select(); } catch (eS) {} }
+      }
+      return;
+    }
+
+    if (key === 'ArrowUp' || key === 'ArrowDown' || (key === 'Enter' && tag !== 'TEXTAREA')) {
+      if (tag === 'SELECT' && (key === 'ArrowUp' || key === 'ArrowDown')) return;
+      if (tag === 'TEXTAREA' && (key === 'ArrowUp' || key === 'ArrowDown') && !ev.ctrlKey) return;
+      var allRows = Array.prototype.slice.call(gridBody.querySelectorAll('tr'));
+      var rIdx = allRows.indexOf(row);
+      var targetRow = allRows[(key === 'ArrowUp') ? (rIdx - 1) : (rIdx + 1)];
+      if (targetRow) {
+        var targetCtrls = Array.prototype.slice.call(targetRow.querySelectorAll('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'));
+        var tgt = targetCtrls[Math.min(colIdx, targetCtrls.length - 1)];
+        if (tgt) {
+          ev.preventDefault();
+          tgt.focus();
+          if (typeof tgt.select === 'function' && tgt.tagName === 'INPUT') { try { tgt.select(); } catch (eS2) {} }
+        }
+      }
+    }
+  });
 }
 
 function saveLocalDraft(key, dataObj) {
@@ -2218,13 +2313,32 @@ function switchMainTab(tabName) {
   else if (tabName === 'sas_analisis' && typeof initSasView === 'function') initSasView();
   else if (tabName === 'rapor_akademik' && typeof initRaporAkademikView === 'function') initRaporAkademikView();
   else if (tabName === 'rapor_qa' && typeof initQaView === 'function') initQaView();
-  else if (tabName === 'pusat_cetak' && typeof initPusatCetakView === 'function') initPusatCetakView(false);
+  else if (tabName === 'pusat_cetak' && typeof initPusatCetakView === 'function') initPusatCetakView(true);
   else if (tabName === 'laporan_bulanan' && typeof initLaporanBulananView === 'function') initLaporanBulananView(false);
   else if (tabName === 'rekap') renderRekapView();
   else if (tabName === 'cetak') renderCetakPreview();
   else if (tabName === 'pengaturan') initSettingsView();
 
+  applyDownloadControlSettingsClient();
   checkAutoSyncServer();
+}
+
+function applyDownloadControlSettingsClient() {
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false };
+  if (roles.isAdmin) return;
+  var ku = (APP_STATE.settings && APP_STATE.settings.kontrolUnduhan) ? APP_STATE.settings.kontrolUnduhan : { masterAktif: true, izinkanCetakGuru: true, izinkanPdfGuru: true, izinkanExcelGuru: true };
+  var allowCetak = Boolean(ku.masterAktif !== false && ku.izinkanCetakGuru !== false);
+  var allowPdf = Boolean(ku.masterAktif !== false && ku.izinkanPdfGuru !== false);
+  var allowExcel = Boolean(ku.masterAktif !== false && ku.izinkanExcelGuru !== false);
+  var toggleEls = function (selector, allowed) {
+    var els = document.querySelectorAll(selector);
+    for (var i = 0; i < els.length; i++) {
+      els[i].classList.toggle('hidden', !allowed);
+    }
+  };
+  toggleEls('#btnPcPrintAll, [id^="btnPcPrint_"]', allowCetak);
+  toggleEls('#btnPcPdfAll, [id^="btnPcPdf_"]', allowPdf);
+  toggleEls('#btnDashBulExportExcel, [onclick*="exportDashboard"], [onclick*="exportSas"], [onclick*="exportRekap"]', allowExcel);
 }
 
 function forceRefreshWorkspace() {

@@ -785,7 +785,7 @@ function renderRekapView() {
   var thead = document.getElementById('theadRekap');
   var tbody = document.getElementById('tbodyRekap');
 
-  var thHtml = '<tr><th class="col-no-cell text-center">No</th><th>Nama Siswa</th>';
+  var thHtml = '<tr><th class="col-no-cell text-center bg-slate-100 sticky left-0 z-30 w-9 min-w-[36px]">No</th><th class="bg-slate-100 sticky left-9 z-30 min-w-[165px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Siswa</th>';
   for (var p = 0; p < programs.length; p++) {
     thHtml += '<th class="text-center">' + escapeHtmlClient(programs[p].namaProgram) + '</th>';
   }
@@ -803,8 +803,8 @@ function renderRekapView() {
   for (var s = 0; s < students.length; s++) {
     var st = students[s];
     tbHtml += '<tr class="hover:bg-sky-50/50">' +
-      '<td class="col-no-cell text-center font-bold text-slate-500">' + (startNo + s + 1) + '</td>' +
-      '<td><div class="font-bold text-slate-900">' + escapeHtmlClient(formatNamaTitleCase(st.namaSiswa)) + '</div><div class="text-[10px] text-slate-400">NIS: ' + escapeHtmlClient(st.nis || '-') + '</div></td>';
+      '<td class="col-no-cell text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (startNo + s + 1) + '</td>' +
+      '<td class="bg-white sticky left-9 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]"><div class="font-bold text-slate-900 whitespace-nowrap">' + escapeHtmlClient(formatNamaTitleCase(st.namaSiswa)) + '</div><div class="text-[10px] text-slate-400">NIS: ' + escapeHtmlClient(st.nis || '-') + '</div></td>';
 
     for (var k = 0; k < programs.length; k++) {
       var v = (st.nilaiMap && st.nilaiMap[programs[k].idProgram]) ? st.nilaiMap[programs[k].idProgram] : null;

@@ -3,65 +3,50 @@
 <!-- ======================================================================== -->
 <section id="viewDashboardBulanan" class="hidden space-y-4 no-print">
 
-  <!-- Header & Pengalih Sudut Pandang Pimpinan + Filter -->
-  <div class="card-surface p-4 space-y-3">
-    <div class="space-y-2.5">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Dashboard Laporan Bulanan</h2>
-          <span id="dashBulRoleBadge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlue text-[10px] font-extrabold whitespace-nowrap">Pemantauan Bulanan</span>
-        </div>
-        <p id="dashBulSubtitle" class="text-[11px] text-slate-500 mt-0.5">Kehadiran siswa, tren 5 bulan aktif, capaian Quality Assurance bulanan &amp; kepatuhan laporan wali kelas (otomatis terbarukan).</p>
+  <!-- Header & Pengalih Sudut Pandang Pimpinan + Filter (Sticky & Ramping saat Scroll) -->
+  <div class="card-surface p-2.5 sm:p-3 space-y-2 sticky top-[56px] sm:top-[60px] z-20 bg-white/95 backdrop-blur-md shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0 flex items-center gap-2 flex-wrap">
+        <h2 class="text-sm font-extrabold text-slate-900">Dashboard Laporan Bulanan</h2>
+        <span id="dashBulRoleBadge" class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlue text-[10px] font-extrabold whitespace-nowrap">Pemantauan Bulanan</span>
+        <span id="dashBulSubtitle" class="hidden xl:inline text-[11px] text-slate-500">Kehadiran, tren 5 bulan, QA &amp; kepatuhan laporan wali kelas.</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- Scope Switcher untuk Admin yang merangkap Wali Kelas / Guru Mapel -->
-        <div id="dashBulScopeWrap" class="hidden flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div id="dashBulScopeWrap" class="hidden flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl">
           <button type="button" id="btnDashBulScopeSchool" onclick="setDashBulScope('school')"
-            class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-robbaniBlue text-white cursor-pointer">
+            class="whitespace-nowrap px-2 py-1 rounded-lg text-[11px] font-extrabold bg-robbaniBlue text-white cursor-pointer">
             Seluruh Sekolah
           </button>
           <button type="button" id="btnDashBulScopeMine" onclick="setDashBulScope('mine')"
-            class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer">
+            class="whitespace-nowrap px-2 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer">
             Tugas Saya
           </button>
         </div>
 
         <button type="button" id="btnDashBulExportExcel" onclick="exportDashboardBulananExcel()"
-          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
+          class="whitespace-nowrap px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-bold cursor-pointer">
           Unduh Excel Rapat
         </button>
         <button type="button" id="btnDashBulOpenLaporan" onclick="switchMainTab('laporan_bulanan')"
-          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-robbaniGreen hover:bg-lime-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+          class="whitespace-nowrap px-2.5 py-1 rounded-xl bg-robbaniGreen hover:bg-lime-400 text-slate-950 text-[11px] font-extrabold cursor-pointer">
           Buka Laporan Bulanan
         </button>
         <button type="button" onclick="switchMainTab('dashboard')"
-          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-xs font-bold cursor-pointer">
+          class="whitespace-nowrap px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue text-[11px] font-bold cursor-pointer">
           Dashboard Rapor &rarr;
         </button>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
-      <div>
-        <label for="dashBulFilterTahun" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tahun Ajaran</label>
-        <select id="dashBulFilterTahun" onchange="onDashBulFilterChange()" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
-      </div>
-      <div>
-        <label for="dashBulFilterSemester" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Semester</label>
-        <select id="dashBulFilterSemester" onchange="onDashBulFilterChange()" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer">
-          <option value="Ganjil">Ganjil</option>
-          <option value="Genap">Genap</option>
-        </select>
-      </div>
-      <div>
-        <label for="dashBulFilterKelas" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kelas</label>
-        <select id="dashBulFilterKelas" onchange="onDashBulFilterChange()" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
-      </div>
-      <div>
-        <label for="dashBulFilterBulan" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bulan Aktif</label>
-        <select id="dashBulFilterBulan" onchange="onDashBulFilterChange()" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
-      </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1.5 border-t border-slate-100 text-[11px]">
+      <select id="dashBulFilterTahun" aria-label="Tahun Ajaran" onchange="onDashBulFilterChange()" class="w-full min-w-0 border border-slate-200 rounded-lg px-2 py-1 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
+      <select id="dashBulFilterSemester" aria-label="Semester" onchange="onDashBulFilterChange()" class="w-full min-w-0 border border-slate-200 rounded-lg px-2 py-1 font-bold bg-slate-50 text-slate-800 cursor-pointer">
+        <option value="Ganjil">Ganjil</option>
+        <option value="Genap">Genap</option>
+      </select>
+      <select id="dashBulFilterKelas" aria-label="Kelas" onchange="onDashBulFilterChange()" class="w-full min-w-0 border border-slate-200 rounded-lg px-2 py-1 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
+      <select id="dashBulFilterBulan" aria-label="Bulan Aktif" onchange="onDashBulFilterChange()" class="w-full min-w-0 border border-slate-200 rounded-lg px-2 py-1 font-bold bg-slate-50 text-slate-800 cursor-pointer"></select>
     </div>
   </div>
 

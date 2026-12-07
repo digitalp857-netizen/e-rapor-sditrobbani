@@ -35,8 +35,11 @@
     outstanding_cfg: 'setPanelOutstandingCfg',
     cetak_cfg: 'setPanelCetak',
     master_data: 'setPanelMasterData',
+    download_control: 'setPanelDownloadControl',
+    audit_data: 'setPanelAuditData',
     reset: 'setPanelReset'
   };
+  var admQaActiveAspect = 1;
 
   function initSettingsView() {
     switchSettingsSubTab(masterActiveSubTab || 'rapor');
@@ -104,14 +107,21 @@
       var btn = btns[b];
       var tabKey = btn.getAttribute('data-settab');
       var isAct = tabKey === target;
+      var iconEl = btn.querySelector('.set-nav-icon');
       if (tabKey === 'reset') {
         btn.className = isAct
-          ? 'set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-600 text-white cursor-pointer'
-          : 'set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer';
+          ? 'set-subtab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-extrabold bg-rose-600 text-white shadow-sm cursor-pointer transition'
+          : 'set-subtab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100 cursor-pointer transition';
+        if (iconEl) iconEl.className = isAct
+          ? 'set-nav-icon w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0'
+          : 'set-nav-icon w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
       } else {
         btn.className = isAct
-          ? 'set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-robbaniBlue text-white cursor-pointer'
-          : 'set-subtab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+          ? 'set-subtab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-extrabold bg-robbaniBlue text-white shadow-sm cursor-pointer transition'
+          : 'set-subtab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs font-bold bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-100 cursor-pointer transition';
+        if (iconEl) iconEl.className = isAct
+          ? 'set-nav-icon w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0'
+          : 'set-nav-icon w-7 h-7 rounded-lg bg-sky-50 text-robbaniBlue flex items-center justify-center shrink-0';
       }
     }
 
@@ -122,6 +132,8 @@
       loadAdminQaMaster();
     } else if (target === 'outstanding_cfg') switchOutstandingSettingsSub(subOut || _outActiveSub || 'label');
     else if (target === 'master_data') switchMasterDataSub(subMd || _mdActiveSub || 'kelas');
+    else if (target === 'download_control') loadDownloadControlForm();
+    else if (target === 'audit_data') runDataAuditAction();
     else if (target === 'reset') initMasterResetPanel();
   }
 
@@ -142,10 +154,12 @@
       document.getElementById('setUkuranKertas').value = set.ukuranKertas || 'F4';
       document.getElementById('setLogoHeaderUrl').value = set.logoHeaderUrl || '';
       document.getElementById('setLogoSidebarUrl').value = set.logoSidebarUrl || '';
+      if (document.getElementById('setTanggalLaporanBulanan')) document.getElementById('setTanggalLaporanBulanan').value = set.tanggalLaporanBulanan || '';
       document.getElementById('setLogoSekolahUrl').value = set.logoSekolahUrl || '';
       document.getElementById('setLogoKopBawahUrl').value = set.logoKopBawahUrl || '';
       document.getElementById('setWatermarkRaporUrl').value = set.watermarkRaporUrl || '';
       document.getElementById('setLoginCoverUrl').value = set.loginCoverUrl || '';
+      if (document.getElementById('setLogoPreloaderUrl')) document.getElementById('setLogoPreloaderUrl').value = set.logoPreloaderUrl || '';
       document.getElementById('setTampilkanLogoKop').checked = Boolean(set.tampilkanLogoKop);
       document.getElementById('setTampilkanLogoKopBawah').checked = Boolean(set.tampilkanLogoKopBawah);
       document.getElementById('setTampilkanWatermark').checked = Boolean(set.tampilkanWatermark);
@@ -155,6 +169,17 @@
       if (document.getElementById('setDaftarTahunAjaran')) document.getElementById('setDaftarTahunAjaran').value = Array.isArray(set.daftarTahunAjaran) ? set.daftarTahunAjaran.join(', ') : '2025/2026, 2026/2027, 2027/2028, 2028/2029';
       if (document.getElementById('setBulanGanjil')) document.getElementById('setBulanGanjil').value = Array.isArray(set.bulanGanjil) ? set.bulanGanjil.join(', ') : 'Juli, Agt, Sept, Okt, Nov';
       if (document.getElementById('setBulanGenap')) document.getElementById('setBulanGenap').value = Array.isArray(set.bulanGenap) ? set.bulanGenap.join(', ') : 'Jan, Feb, Mar, Apr, Mei';
+      if (document.getElementById('setTemplateCatatanWaliText')) {
+        document.getElementById('setTemplateCatatanWaliText').value = Array.isArray(set.templateCatatanWali) ? set.templateCatatanWali.join('\n') : '';
+      }
+      if (document.getElementById('setDriveFolderSoalSasId')) document.getElementById('setDriveFolderSoalSasId').value = set.driveFolderSoalSasId || '';
+      var jd = set.judulDokumen || {};
+      if (document.getElementById('setJudulDokHasil')) document.getElementById('setJudulDokHasil').value = jd.hasilBelajar || 'LAPORAN HASIL BELAJAR';
+      if (document.getElementById('setJudulDokPd')) document.getElementById('setJudulDokPd').value = jd.pd || 'RAPOR PENGEMBANGAN DIRI';
+      if (document.getElementById('setJudulDokQa1')) document.getElementById('setJudulDokQa1').value = jd.qa1 || 'RAPOR QUALITY ASSURANCE TAHAP 1';
+      if (document.getElementById('setJudulDokQa2')) document.getElementById('setJudulDokQa2').value = jd.qa2 || 'RAPOR QUALITY ASSURANCE TAHAP 2';
+      if (document.getElementById('setJudulDokOut')) document.getElementById('setJudulDokOut').value = jd.outstanding || 'OUTSTANDING STUDENT PROFILE';
+      populateDownloadControlInputs(set);
       if (document.getElementById('setLockedPeriodsText')) document.getElementById('setLockedPeriodsText').value = Array.isArray(set.lockedPeriods) ? set.lockedPeriods.join(', ') : '';
       if (document.getElementById('setPendaftaranTerbuka')) document.getElementById('setPendaftaranTerbuka').checked = (set.pendaftaranTerbuka !== false);
       if (document.getElementById('setTampilkanMenuBulanan')) document.getElementById('setTampilkanMenuBulanan').checked = Boolean(set.tampilkanMenuBulanan);
@@ -176,6 +201,7 @@
       onLogoUrlInput('setLogoSidebarUrl', 'prevLogoSidebar');
       onLogoUrlInput('setLogoSekolahUrl', 'prevLogoKopAtas');
       onLogoUrlInput('setLogoKopBawahUrl', 'prevLogoKopBawah');
+      onLogoUrlInput('setLogoPreloaderUrl', 'prevLogoPreloader');
       onLogoUrlInput('setWatermarkRaporUrl', 'prevWatermarkRapor');
       onLogoUrlInput('setLoginCoverUrl', 'prevLoginCover');
     });
@@ -216,12 +242,33 @@
     }
   }
 
+  function onBulananDatePickerFormatIndo() {
+    var val = (document.getElementById('setTanggalBulananPicker') || {}).value;
+    if (!val) return;
+    var parts = val.split('-');
+    if (parts.length !== 3) return;
+    var yr = parts[0];
+    var mo = parseInt(parts[1], 10) - 1;
+    var dy = parseInt(parts[2], 10);
+    if (mo >= 0 && mo < 12 && document.getElementById('setTanggalLaporanBulanan')) {
+      document.getElementById('setTanggalLaporanBulanan').value = dy + ' ' + INDO_MONTHS[mo] + ' ' + yr;
+    }
+  }
+
   function submitSettingsRapor() {
+    var kopAtasLogo = normalizeDriveImageUrl((document.getElementById('setLogoSekolahUrl') || {}).value || '');
+    var kopBawahLogo = normalizeDriveImageUrl((document.getElementById('setLogoKopBawahUrl') || {}).value || '');
+    var wmLogo = normalizeDriveImageUrl((document.getElementById('setWatermarkRaporUrl') || {}).value || '');
     var headerLogo = normalizeDriveImageUrl(document.getElementById('setLogoHeaderUrl').value);
     var sidebarLogo = normalizeDriveImageUrl(document.getElementById('setLogoSidebarUrl').value);
+    var preloaderLogo = normalizeDriveImageUrl((document.getElementById('setLogoPreloaderUrl') || {}).value || '');
     var coverLogo = normalizeDriveImageUrl(document.getElementById('setLoginCoverUrl').value);
+    if (document.getElementById('setLogoSekolahUrl')) document.getElementById('setLogoSekolahUrl').value = kopAtasLogo;
+    if (document.getElementById('setLogoKopBawahUrl')) document.getElementById('setLogoKopBawahUrl').value = kopBawahLogo;
+    if (document.getElementById('setWatermarkRaporUrl')) document.getElementById('setWatermarkRaporUrl').value = wmLogo;
     document.getElementById('setLogoHeaderUrl').value = headerLogo;
     document.getElementById('setLogoSidebarUrl').value = sidebarLogo;
+    if (document.getElementById('setLogoPreloaderUrl')) document.getElementById('setLogoPreloaderUrl').value = preloaderLogo;
     document.getElementById('setLoginCoverUrl').value = coverLogo;
 
     var payload = {
@@ -231,10 +278,15 @@
       alamatSekolah: document.getElementById('setAlamatSekolah').value.trim(),
       tempatTitimangsa: document.getElementById('setTempatTitimangsa').value.trim(),
       tanggalRapor: document.getElementById('setTanggalRapor').value.trim(),
+      tanggalLaporanBulanan: document.getElementById('setTanggalLaporanBulanan') ? document.getElementById('setTanggalLaporanBulanan').value.trim() : undefined,
       tahunAjaran: document.getElementById('setTahunAjaran').value,
       semester: document.getElementById('setSemester').value,
+      logoSekolahUrl: kopAtasLogo,
+      logoKopBawahUrl: kopBawahLogo,
+      watermarkRaporUrl: wmLogo,
       logoHeaderUrl: headerLogo,
       logoSidebarUrl: sidebarLogo,
+      logoPreloaderUrl: preloaderLogo,
       loginCoverUrl: coverLogo,
       namaAplikasi: (document.getElementById('setNamaAplikasi') || {}).value ? document.getElementById('setNamaAplikasi').value.trim() : undefined,
       nipKepalaSekolah: (document.getElementById('setNipKepalaSekolah') || {}).value !== undefined ? document.getElementById('setNipKepalaSekolah').value.trim() : undefined,
@@ -282,9 +334,13 @@
   function submitBulananSettingsForm() {
     var bGanjil = document.getElementById('setBulanGanjil') ? document.getElementById('setBulanGanjil').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : undefined;
     var bGenap = document.getElementById('setBulanGenap') ? document.getElementById('setBulanGenap').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : undefined;
+    var tplLines = document.getElementById('setTemplateCatatanWaliText')
+      ? document.getElementById('setTemplateCatatanWaliText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean)
+      : undefined;
     savePartialRaporSettings({
       bulanGanjil: bGanjil,
       bulanGenap: bGenap,
+      templateCatatanWali: tplLines,
       aturanBulanan: {
         hariEfektifDefault: Math.max(1, Math.min(31, Number((document.getElementById('setBulananHariEfektif') || {}).value) || 20)),
         batasKehadiranMin: Math.max(50, Math.min(100, Number((document.getElementById('setBulananMinHadir') || {}).value) || 90)),
@@ -298,16 +354,13 @@
           catatan: document.getElementById('setBulananSecCatatan') ? document.getElementById('setBulananSecCatatan').checked : true
         }
       }
-    }, 'btnSaveBulananSettings', 'Aturan Laporan Bulanan berhasil disimpan.');
+    }, 'btnSaveBulananSettings', 'Aturan Laporan Bulanan & Template Catatan berhasil disimpan.');
   }
 
   function submitCetakSettingsForm() {
-    var kopAtasLogo = normalizeDriveImageUrl((document.getElementById('setLogoSekolahUrl') || {}).value || '');
-    var kopBawahLogo = normalizeDriveImageUrl((document.getElementById('setLogoKopBawahUrl') || {}).value || '');
-    var wmLogo = normalizeDriveImageUrl((document.getElementById('setWatermarkRaporUrl') || {}).value || '');
-    if (document.getElementById('setLogoSekolahUrl')) document.getElementById('setLogoSekolahUrl').value = kopAtasLogo;
-    if (document.getElementById('setLogoKopBawahUrl')) document.getElementById('setLogoKopBawahUrl').value = kopBawahLogo;
-    if (document.getElementById('setWatermarkRaporUrl')) document.getElementById('setWatermarkRaporUrl').value = wmLogo;
+    var kopAtasLogo = normalizeDriveImageUrl((document.getElementById('setLogoSekolahUrl') || {}).value || (APP_STATE.settings && APP_STATE.settings.logoSekolahUrl) || '');
+    var kopBawahLogo = normalizeDriveImageUrl((document.getElementById('setLogoKopBawahUrl') || {}).value || (APP_STATE.settings && APP_STATE.settings.logoKopBawahUrl) || '');
+    var wmLogo = normalizeDriveImageUrl((document.getElementById('setWatermarkRaporUrl') || {}).value || (APP_STATE.settings && APP_STATE.settings.watermarkRaporUrl) || '');
 
     savePartialRaporSettings({
       ukuranKertas: (document.getElementById('setUkuranKertas') || {}).value || 'F4',
@@ -317,8 +370,15 @@
       tampilkanLogoKop: document.getElementById('setTampilkanLogoKop') ? document.getElementById('setTampilkanLogoKop').checked : false,
       tampilkanLogoKopBawah: document.getElementById('setTampilkanLogoKopBawah') ? document.getElementById('setTampilkanLogoKopBawah').checked : false,
       tampilkanWatermark: document.getElementById('setTampilkanWatermark') ? document.getElementById('setTampilkanWatermark').checked : false,
-      tampilkanKopAnalisis: document.getElementById('setTampilkanKopAnalisis') ? document.getElementById('setTampilkanKopAnalisis').checked : true
-    }, 'btnSaveCetakSettings', 'Pengaturan kertas, kop & watermark berhasil disimpan.');
+      tampilkanKopAnalisis: document.getElementById('setTampilkanKopAnalisis') ? document.getElementById('setTampilkanKopAnalisis').checked : true,
+      judulDokumen: {
+        hasilBelajar: ((document.getElementById('setJudulDokHasil') || {}).value || '').trim() || 'LAPORAN HASIL BELAJAR',
+        pd: ((document.getElementById('setJudulDokPd') || {}).value || '').trim() || 'RAPOR PENGEMBANGAN DIRI',
+        qa1: ((document.getElementById('setJudulDokQa1') || {}).value || '').trim() || 'RAPOR QUALITY ASSURANCE TAHAP 1',
+        qa2: ((document.getElementById('setJudulDokQa2') || {}).value || '').trim() || 'RAPOR QUALITY ASSURANCE TAHAP 2',
+        outstanding: ((document.getElementById('setJudulDokOut') || {}).value || '').trim() || 'OUTSTANDING STUDENT PROFILE'
+      }
+    }, 'btnSaveCetakSettings', 'Pengaturan kertas, kop & judul 5 dokumen berhasil disimpan.');
   }
 
   function loadAturanSettingsForm() {
@@ -378,11 +438,13 @@
       setVal('setPdDefaultEkskul', Array.isArray(pdDef.daftarEkskul)
         ? pdDef.daftarEkskul.map(function (e) { return (e.nama || '') + ' | ' + (e.keterampilan || ''); }).join('\n')
         : '');
+      setVal('setDriveFolderSoalSasId', set.driveFolderSoalSasId || '');
     });
   }
 
   function submitSasAturanSettingsForm() {
     savePartialRaporSettings({
+      driveFolderSoalSasId: document.getElementById('setDriveFolderSoalSasId') ? document.getElementById('setDriveFolderSoalSasId').value.trim() : undefined,
       aturanNilai: {
         defaultBobotLm: Math.max(0, Math.min(100, Number(document.getElementById('setDefaultBobotLm').value) || 50)),
         defaultKkm: Math.max(1, Math.min(100, Number(document.getElementById('setDefaultKkm').value) || 80)),
@@ -396,7 +458,7 @@
         desk1Prefix: document.getElementById('setDesk1Prefix').value.trim(),
         desk2Prefix: document.getElementById('setDesk2Prefix').value.trim()
       }
-    }, 'btnSaveSasAturanSettings', 'Aturan SAS, Lingkup Materi & Predikat berhasil disimpan.');
+    }, 'btnSaveSasAturanSettings', 'Aturan SAS, Lingkup Materi & Folder Drive Soal berhasil disimpan.');
   }
 
   function submitPdDefaultSettingsForm() {
@@ -529,6 +591,20 @@
         '</tr>';
     }
     tbody.innerHTML = html;
+    populateBatchPromoteDropdowns();
+  }
+
+  function populateBatchPromoteDropdowns() {
+    var srcSel = document.getElementById('admPromoteSourceKelas');
+    var dstSel = document.getElementById('admPromoteTargetKelas');
+    if (!srcSel || !dstSel) return;
+    var active = (masterKelasCache || []).filter(function (k) { return String(k.status || 'Aktif') === 'Aktif'; });
+    srcSel.innerHTML = '<option value="">-- Pilih Kelas Asal --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('');
+    dstSel.innerHTML = '<option value="">-- Pilih Kelas Tujuan --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('') + '<option value="__LULUS__">Tandai Lulus / Alumni</option>';
   }
 
   function populateProgramDropdownOptions(selectedValue) {
@@ -865,6 +941,20 @@
         '</tr>';
     }
     tbody.innerHTML = html;
+    populateBatchPromoteDropdowns();
+  }
+
+  function populateBatchPromoteDropdowns() {
+    var srcSel = document.getElementById('admPromoteSourceKelas');
+    var dstSel = document.getElementById('admPromoteTargetKelas');
+    if (!srcSel || !dstSel) return;
+    var active = (masterKelasCache || []).filter(function (k) { return String(k.status || 'Aktif') === 'Aktif'; });
+    srcSel.innerHTML = '<option value="">-- Pilih Kelas Asal --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('');
+    dstSel.innerHTML = '<option value="">-- Pilih Kelas Tujuan --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('') + '<option value="__LULUS__">Tandai Lulus / Alumni</option>';
   }
 
   function openKelasFormModal(idKelas) {
@@ -1012,6 +1102,20 @@
         '</tr>';
     }
     tbody.innerHTML = html;
+    populateBatchPromoteDropdowns();
+  }
+
+  function populateBatchPromoteDropdowns() {
+    var srcSel = document.getElementById('admPromoteSourceKelas');
+    var dstSel = document.getElementById('admPromoteTargetKelas');
+    if (!srcSel || !dstSel) return;
+    var active = (masterKelasCache || []).filter(function (k) { return String(k.status || 'Aktif') === 'Aktif'; });
+    srcSel.innerHTML = '<option value="">-- Pilih Kelas Asal --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('');
+    dstSel.innerHTML = '<option value="">-- Pilih Kelas Tujuan --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('') + '<option value="__LULUS__">Tandai Lulus / Alumni</option>';
   }
 
   function openMapelFormModal(idMapel) {
@@ -1207,6 +1311,20 @@
         '</tr>';
     }
     tbody.innerHTML = html;
+    populateBatchPromoteDropdowns();
+  }
+
+  function populateBatchPromoteDropdowns() {
+    var srcSel = document.getElementById('admPromoteSourceKelas');
+    var dstSel = document.getElementById('admPromoteTargetKelas');
+    if (!srcSel || !dstSel) return;
+    var active = (masterKelasCache || []).filter(function (k) { return String(k.status || 'Aktif') === 'Aktif'; });
+    srcSel.innerHTML = '<option value="">-- Pilih Kelas Asal --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('');
+    dstSel.innerHTML = '<option value="">-- Pilih Kelas Tujuan --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('') + '<option value="__LULUS__">Tandai Lulus / Alumni</option>';
   }
 
   function refreshActiveSiswaView() {
@@ -1353,6 +1471,20 @@
         '</tr>';
     }
     tbody.innerHTML = html;
+    populateBatchPromoteDropdowns();
+  }
+
+  function populateBatchPromoteDropdowns() {
+    var srcSel = document.getElementById('admPromoteSourceKelas');
+    var dstSel = document.getElementById('admPromoteTargetKelas');
+    if (!srcSel || !dstSel) return;
+    var active = (masterKelasCache || []).filter(function (k) { return String(k.status || 'Aktif') === 'Aktif'; });
+    srcSel.innerHTML = '<option value="">-- Pilih Kelas Asal --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('');
+    dstSel.innerHTML = '<option value="">-- Pilih Kelas Tujuan --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('') + '<option value="__LULUS__">Tandai Lulus / Alumni</option>';
   }
 
   function openSiswaFormModal(idSiswa) {
@@ -1650,6 +1782,20 @@
         '</tr>';
     }
     tbody.innerHTML = html;
+    populateBatchPromoteDropdowns();
+  }
+
+  function populateBatchPromoteDropdowns() {
+    var srcSel = document.getElementById('admPromoteSourceKelas');
+    var dstSel = document.getElementById('admPromoteTargetKelas');
+    if (!srcSel || !dstSel) return;
+    var active = (masterKelasCache || []).filter(function (k) { return String(k.status || 'Aktif') === 'Aktif'; });
+    srcSel.innerHTML = '<option value="">-- Pilih Kelas Asal --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('');
+    dstSel.innerHTML = '<option value="">-- Pilih Kelas Tujuan --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('') + '<option value="__LULUS__">Tandai Lulus / Alumni</option>';
   }
 
   function renderMasterUsersTable() {
@@ -1691,6 +1837,20 @@
         '</tr>';
     }
     tbody.innerHTML = html;
+    populateBatchPromoteDropdowns();
+  }
+
+  function populateBatchPromoteDropdowns() {
+    var srcSel = document.getElementById('admPromoteSourceKelas');
+    var dstSel = document.getElementById('admPromoteTargetKelas');
+    if (!srcSel || !dstSel) return;
+    var active = (masterKelasCache || []).filter(function (k) { return String(k.status || 'Aktif') === 'Aktif'; });
+    srcSel.innerHTML = '<option value="">-- Pilih Kelas Asal --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('');
+    dstSel.innerHTML = '<option value="">-- Pilih Kelas Tujuan --</option>' + active.map(function (k) {
+      return '<option value="' + escapeHtmlClient(k.idKelas) + '">Kelas ' + escapeHtmlClient(k.namaKelas) + ' (' + (k.jumlahSiswa || 0) + ' siswa)</option>';
+    }).join('') + '<option value="__LULUS__">Tandai Lulus / Alumni</option>';
   }
 
   function renderFormUserGuruMapelChoices(assignments, defaultWaliKelasId) {
@@ -2200,8 +2360,8 @@
     var thn = (document.getElementById('admQaTahun') || {}).value || APP_STATE.selectedTahun || '2025/2026';
     var sem = (document.getElementById('admQaSemester') || {}).value || APP_STATE.selectedSemester || 'Ganjil';
     var fase = (document.getElementById('admQaFase') || {}).value || 'A';
-    var tbody = document.getElementById('admQaTableBody');
-    if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Memuat indikator QA Fase ' + escapeHtmlClient(fase) + '...</td></tr>';
+    var box = document.getElementById('admQaEditorCards');
+    if (box) box.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Memuat indikator QA Fase ' + escapeHtmlClient(fase) + '...</div>';
 
     callServer('getMasterQaByFase', {
       sessionToken: APP_STATE.sessionToken,
@@ -2245,32 +2405,95 @@
     });
   }
 
+  function selectAdmQaAspectPill(noAspek) {
+    admQaActiveAspect = Number(noAspek);
+    renderAdminQaMasterTable();
+  }
+
   function renderAdminQaMasterTable() {
-    var tbody = document.getElementById('admQaTableBody');
+    var pillsEl = document.getElementById('admQaAspectPills');
+    var hdrEl = document.getElementById('admQaAspectHeaderCard');
+    var cardsEl = document.getElementById('admQaEditorCards');
     var countEl = document.getElementById('admQaCountBadge');
     if (countEl) countEl.textContent = admQaIndicatorsCache.length + ' butir';
-    if (!tbody) return;
-    if (admQaIndicatorsCache.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada indikator QA. Klik "+ Tambah Indikator QA" atau "Reset 44 Bawaan".</td></tr>';
+    if (!cardsEl) return;
+
+    var countsByAsp = {};
+    for (var c = 0; c < admQaIndicatorsCache.length; c++) {
+      var na = Number(admQaIndicatorsCache[c].noAspek || 1);
+      countsByAsp[na] = (countsByAsp[na] || 0) + 1;
+    }
+
+    if (pillsEl) {
+      var ph = '';
+      for (var asp = 1; asp <= 8; asp++) {
+        var meta = (admQaAspekMetaCache && admQaAspekMetaCache[asp]) ? admQaAspekMetaCache[asp] : {};
+        var kode = meta.kodeAspek || meta.kode || ('A' + asp);
+        var act = admQaActiveAspect === asp;
+        ph += '<button type="button" onclick="selectAdmQaAspectPill(' + asp + ')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer transition ' +
+          (act ? 'bg-robbaniBlue text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:bg-sky-50') + '">' +
+          asp + '. ' + escapeHtmlClient(kode) + ' <span class="opacity-75">(' + (countsByAsp[asp] || 0) + ')</span></button>';
+      }
+      ph += '<button type="button" onclick="selectAdmQaAspectPill(0)" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer transition ' +
+        (admQaActiveAspect === 0 ? 'bg-robbaniNavy text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">Semua Aspek</button>';
+      pillsEl.innerHTML = ph;
+    }
+
+    if (hdrEl) {
+      if (admQaActiveAspect === 0) {
+        hdrEl.innerHTML = '<div class="font-extrabold text-robbaniNavy">Menampilkan Seluruh 8 Aspek (' + admQaIndicatorsCache.length + ' Indikator)</div>' +
+          '<span class="text-[11px] text-slate-500">Klik angka aspek di atas untuk fokus 1 aspek agar lebih nyaman dibaca.</span>';
+      } else {
+        var curMeta = (admQaAspekMetaCache && admQaAspekMetaCache[admQaActiveAspect]) ? admQaAspekMetaCache[admQaActiveAspect] : {};
+        var sampleRow = admQaIndicatorsCache.find(function (x) { return Number(x.noAspek) === admQaActiveAspect; }) || {};
+        var aspTitle = curMeta.namaAspek || curMeta.nama || sampleRow.namaAspek || ('Aspek ' + admQaActiveAspect);
+        var aspKode = curMeta.kodeAspek || curMeta.kode || sampleRow.kodeAspek || ('A' + admQaActiveAspect);
+        hdrEl.innerHTML = '<div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-robbaniBlue text-white font-extrabold">Aspek ' + admQaActiveAspect + ' (' + escapeHtmlClient(aspKode) + ')</span>' +
+          '<span class="font-extrabold text-slate-800">' + escapeHtmlClient(aspTitle) + '</span></div>' +
+          '<span class="text-[11px] font-bold text-slate-500">' + (countsByAsp[admQaActiveAspect] || 0) + ' indikator di aspek ini</span>';
+      }
+    }
+
+    var filteredIdx = [];
+    for (var i = 0; i < admQaIndicatorsCache.length; i++) {
+      if (admQaActiveAspect === 0 || Number(admQaIndicatorsCache[i].noAspek) === admQaActiveAspect) {
+        filteredIdx.push(i);
+      }
+    }
+
+    if (filteredIdx.length === 0) {
+      cardsEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-white">Belum ada butir indikator di aspek ini. Klik "+ Tambah Butir di Aspek Ini" atau pilih aspek lain.</div>';
       return;
     }
+
     var h = '';
-    for (var i = 0; i < admQaIndicatorsCache.length; i++) {
-      var it = admQaIndicatorsCache[i];
-      h += '<tr data-admqa-idx="' + i + '" class="hover:bg-slate-50/70">';
-      h += '<td class="px-2 py-1.5 text-center font-bold text-slate-500">' + (i + 1) + '</td>';
-      h += '<td class="px-1.5 py-1.5"><input type="number" min="1" max="15" value="' + escapeHtmlClient(it.noAspek || 1) + '" data-field="noAspek" oninput="syncAdmQaRowField(' + i + ',\'noAspek\',this.value)" class="w-14 text-center border border-slate-200 rounded-lg px-1.5 py-1 font-semibold"></td>';
-      h += '<td class="px-1.5 py-1.5"><input type="text" value="' + escapeHtmlClient(it.kodeAspek || '') + '" data-field="kodeAspek" oninput="syncAdmQaRowField(' + i + ',\'kodeAspek\',this.value)" class="w-14 text-center uppercase border border-slate-200 rounded-lg px-1.5 py-1 font-bold"></td>';
-      h += '<td class="px-1.5 py-1.5"><input type="text" value="' + escapeHtmlClient(it.namaAspek || '') + '" data-field="namaAspek" oninput="syncAdmQaRowField(' + i + ',\'namaAspek\',this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1 font-medium"></td>';
-      h += '<td class="px-1.5 py-1.5"><input type="text" value="' + escapeHtmlClient(it.kodeIndikator || '') + '" data-field="kodeIndikator" oninput="syncAdmQaRowField(' + i + ',\'kodeIndikator\',this.value)" class="w-16 text-center border border-slate-200 rounded-lg px-1.5 py-1 font-semibold"></td>';
-      h += '<td class="px-1.5 py-1.5"><input type="text" value="' + escapeHtmlClient(it.teksIndikator || '') + '" data-field="teksIndikator" oninput="syncAdmQaRowField(' + i + ',\'teksIndikator\',this.value)" class="w-full border border-slate-200 rounded-lg px-2 py-1"></td>';
-      h += '<td class="px-1.5 py-1.5 text-center whitespace-nowrap">';
-      h += '<button type="button" onclick="moveAdminQaRow(' + i + ',-1)" title="Naikkan" class="px-1.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] mr-0.5 cursor-pointer">&uarr;</button>';
-      h += '<button type="button" onclick="moveAdminQaRow(' + i + ',1)" title="Turunkan" class="px-1.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] mr-0.5 cursor-pointer">&darr;</button>';
-      h += '<button type="button" onclick="removeAdminQaRow(' + i + ')" title="Hapus indikator" class="px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] cursor-pointer">&times;</button>';
-      h += '</td></tr>';
+    var lastGroup = -1;
+    for (var fi = 0; fi < filteredIdx.length; fi++) {
+      var idx = filteredIdx[fi];
+      var it = admQaIndicatorsCache[idx];
+      if (admQaActiveAspect === 0 && Number(it.noAspek) !== lastGroup) {
+        lastGroup = Number(it.noAspek);
+        h += '<div class="pt-2 pb-1 px-1 text-[11px] font-extrabold uppercase tracking-wide text-robbaniBlue border-b border-sky-200">Aspek ' + lastGroup + ' &bull; ' + escapeHtmlClient(it.kodeAspek || '') + ' &mdash; ' + escapeHtmlClient(it.namaAspek || '') + '</div>';
+      }
+      h += '<div data-admqa-idx="' + idx + '" class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-2 hover:border-sky-300 transition">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2 text-[11px]">' +
+            '<span class="px-2 py-0.5 rounded-lg bg-slate-100 font-extrabold text-slate-600">#' + (idx + 1) + '</span>' +
+            '<label class="font-bold text-slate-500">No. Butir:</label>' +
+            '<input type="text" value="' + escapeHtmlClient(it.kodeIndikator || '') + '" data-field="kodeIndikator" oninput="syncAdmQaRowField(' + idx + ',\'kodeIndikator\',this.value)" class="w-16 text-center border border-slate-200 rounded-lg px-2 py-1 font-bold bg-slate-50">' +
+            '<label class="font-bold text-slate-500 ml-1">Aspek:</label>' +
+            '<input type="number" min="1" max="8" value="' + escapeHtmlClient(it.noAspek || 1) + '" data-field="noAspek" oninput="syncAdmQaRowField(' + idx + ',\'noAspek\',this.value)" class="w-14 text-center border border-slate-200 rounded-lg px-1.5 py-1 font-bold bg-slate-50">' +
+          '</div>' +
+          '<div class="flex items-center gap-1">' +
+            '<button type="button" onclick="moveAdminQaRow(' + idx + ',-1)" title="Naikkan" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer">&uarr;</button>' +
+            '<button type="button" onclick="moveAdminQaRow(' + idx + ',1)" title="Turunkan" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer">&darr;</button>' +
+            '<button type="button" onclick="removeAdminQaRow(' + idx + ')" title="Hapus indikator" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] cursor-pointer">&times; Hapus</button>' +
+          '</div>' +
+        '</div>' +
+        '<textarea rows="2" data-field="teksIndikator" oninput="syncAdmQaRowField(' + idx + ',\'teksIndikator\',this.value)" placeholder="Tulis uraian indikator QA yang jelas dan nyaman dibaca..." class="w-full border border-slate-200 rounded-xl p-2.5 text-xs leading-relaxed bg-slate-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-robbaniBlue">' + escapeHtmlClient(it.teksIndikator || '') + '</textarea>' +
+      '</div>';
     }
-    tbody.innerHTML = h;
+    cardsEl.innerHTML = h;
   }
 
   function syncAdmQaRowField(idx, field, val) {
@@ -2292,14 +2515,15 @@
   }
 
   function addAdminQaRow() {
-    var last = admQaIndicatorsCache.length ? admQaIndicatorsCache[admQaIndicatorsCache.length - 1] : { noAspek: 1, kodeAspek: 'AL', namaAspek: 'Memiliki Aqidah yang Lurus', kodeIndikator: '1.1' };
-    var noAspek = Number(last.noAspek || 1);
-    var sameCount = admQaIndicatorsCache.filter(function (it) { return Number(it.noAspek) === noAspek; }).length;
+    var targetAsp = admQaActiveAspect >= 1 ? admQaActiveAspect : 1;
+    var meta = (admQaAspekMetaCache && admQaAspekMetaCache[targetAsp]) ? admQaAspekMetaCache[targetAsp] : {};
+    var sameRows = admQaIndicatorsCache.filter(function (it) { return Number(it.noAspek) === targetAsp; });
+    var sample = sameRows[sameRows.length - 1] || {};
     admQaIndicatorsCache.push({
-      noAspek: noAspek,
-      kodeAspek: last.kodeAspek || 'AL',
-      namaAspek: last.namaAspek || 'Aspek Baru',
-      kodeIndikator: noAspek + '.' + (sameCount + 1),
+      noAspek: targetAsp,
+      kodeAspek: meta.kodeAspek || meta.kode || sample.kodeAspek || ('A' + targetAsp),
+      namaAspek: meta.namaAspek || meta.nama || sample.namaAspek || ('Aspek ' + targetAsp),
+      kodeIndikator: targetAsp + '.' + (sameRows.length + 1),
       teksIndikator: ''
     });
     renderAdminQaMasterTable();
@@ -2457,6 +2681,152 @@
         });
       },
       'Ya, Hapus Dummy'
+    );
+  }
+
+  // ============================================================================
+  // 9. KONTROL UNDUHAN & KUNCI MODUL (R-1)
+  // ============================================================================
+  function populateDownloadControlInputs(set) {
+    var ku = (set && set.kontrolUnduhan) ? set.kontrolUnduhan : {};
+    var setChk = function (id, val) {
+      var el = document.getElementById(id);
+      if (el) el.checked = Boolean(val);
+    };
+    setChk('setKuMasterAktif', ku.masterAktif !== false);
+    setChk('setKuCetakGuru', ku.izinkanCetakGuru !== false);
+    setChk('setKuPdfGuru', ku.izinkanPdfGuru !== false);
+    setChk('setKuExcelGuru', ku.izinkanExcelGuru !== false);
+    setChk('setKuLockBulanan', Boolean(ku.kunciEditBulanan));
+    setChk('setKuLockSas', Boolean(ku.kunciEditSas));
+    setChk('setKuLockPd', Boolean(ku.kunciEditPd));
+    setChk('setKuLockQa', Boolean(ku.kunciEditQa));
+    setChk('setKuLockOut', Boolean(ku.kunciEditOutstanding));
+  }
+
+  function loadDownloadControlForm() {
+    if (APP_STATE.settings) populateDownloadControlInputs(APP_STATE.settings);
+    callServer('getRaporSettings').then(function (set) {
+      if (!set) return;
+      APP_STATE.settings = set;
+      populateDownloadControlInputs(set);
+    });
+  }
+
+  function submitDownloadControlSettings() {
+    var chk = function (id, defVal) {
+      var el = document.getElementById(id);
+      return el ? Boolean(el.checked) : Boolean(defVal);
+    };
+    savePartialRaporSettings({
+      kontrolUnduhan: {
+        masterAktif: chk('setKuMasterAktif', true),
+        izinkanCetakGuru: chk('setKuCetakGuru', true),
+        izinkanPdfGuru: chk('setKuPdfGuru', true),
+        izinkanExcelGuru: chk('setKuExcelGuru', true),
+        kunciEditBulanan: chk('setKuLockBulanan', false),
+        kunciEditSas: chk('setKuLockSas', false),
+        kunciEditPd: chk('setKuLockPd', false),
+        kunciEditQa: chk('setKuLockQa', false),
+        kunciEditOutstanding: chk('setKuLockOut', false)
+      }
+    }, 'btnSaveDownloadControl', 'Kontrol unduhan & kunci edit modul berhasil disimpan.');
+    if (typeof applyDownloadControlSettingsClient === 'function') applyDownloadControlSettingsClient();
+  }
+
+  // ============================================================================
+  // 10. AUDIT & DETEKSI ANOMALI DATA (R-1)
+  // ============================================================================
+  function runDataAuditAction() {
+    var tbody = document.getElementById('tbodyAuditAnomalies');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-xs text-slate-400">Memindai seluruh sheet database sekolah...</td></tr>';
+
+    callServer('runDataAuditServer', {
+      sessionToken: APP_STATE.sessionToken,
+      tahunAjaran: APP_STATE.selectedTahun || '2025/2026',
+      semester: APP_STATE.selectedSemester || 'Ganjil'
+    }, { buttonId: 'btnRunDataAudit', loadingText: 'Memindai...' }).then(function (res) {
+      if (!res || res.status !== 'success') {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-xs text-rose-600">' + escapeHtmlClient((res && res.message) || 'Gagal menjalankan audit data.') + '</td></tr>';
+        return;
+      }
+      var sum = res.summary || {};
+      var setTxt = function (id, v) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = String(v !== undefined ? v : 0);
+      };
+      setTxt('auditKpiMaster', sum.totalMaster || 0);
+      setTxt('auditKpiComplete', sum.totalComplete || 0);
+      setTxt('auditKpiIncomplete', sum.totalIncomplete || 0);
+      setTxt('auditKpiAnomaly', sum.totalAnomalies || 0);
+
+      var badge = document.getElementById('setAuditNavBadge');
+      var list = res.anomalies || [];
+      if (badge) {
+        badge.textContent = String(list.length);
+        badge.classList.toggle('hidden', list.length === 0);
+      }
+      if (!tbody) return;
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-xs font-bold text-emerald-700 bg-emerald-50/40">Alhamdulillah, tidak ditemukan anomali data pada periode terpilih.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(function (a) {
+        var cls = a.tingkat === 'Anomali'
+          ? 'bg-rose-100 text-rose-800 border border-rose-200'
+          : (a.tingkat === 'Peringatan' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-sky-100 text-sky-800 border border-sky-200');
+        return '<tr class="hover:bg-slate-50">' +
+          '<td><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + cls + '">' + escapeHtmlClient(a.tingkat || 'Info') + '</span></td>' +
+          '<td class="font-bold text-slate-700">' + escapeHtmlClient(a.kategori || '-') + '</td>' +
+          '<td class="text-slate-700"><strong>' + escapeHtmlClient(a.item || '') + '</strong> &mdash; ' + escapeHtmlClient(a.keterangan || '') + '</td>' +
+        '</tr>';
+      }).join('');
+    });
+  }
+
+  // ============================================================================
+  // 11. KENAIKAN KELAS MASSAL 1 KLIK
+  // ============================================================================
+  function submitPromoteBatchFromMaster() {
+    var src = (document.getElementById('admPromoteSourceKelas') || {}).value || '';
+    var dst = (document.getElementById('admPromoteTargetKelas') || {}).value || '';
+    if (!src) {
+      showToast('Pilih kelas asal terlebih dahulu.', 'warning');
+      return;
+    }
+    if (!dst) {
+      showToast('Pilih kelas tujuan atau status Lulus.', 'warning');
+      return;
+    }
+    if (src === dst) {
+      showToast('Kelas tujuan harus berbeda dari kelas asal.', 'warning');
+      return;
+    }
+    var isGrad = dst === '__LULUS__';
+    var msg = isGrad
+      ? 'Seluruh siswa aktif pada kelas terpilih akan ditandai sebagai LULUS / ALUMNI.'
+      : 'Seluruh siswa aktif pada kelas asal akan dipindahkan secara massal ke kelas tujuan.';
+    showConfirmModal(
+      isGrad ? 'Kelulusan Massal Satu Kelas?' : 'Kenaikan Kelas Massal?',
+      msg,
+      function () {
+        callServer('promoteStudentsClassBatchServer', {
+          sessionToken: APP_STATE.sessionToken,
+          sourceKelasId: src,
+          targetKelasId: isGrad ? '' : dst,
+          mode: isGrad ? 'graduate' : 'promote'
+        }, { buttonId: 'btnAdmPromoteRun', loadingText: 'Memproses...' }).then(function (res) {
+          if (res && res.status === 'success') {
+            invalidateClientCache('all');
+            loadMasterKelas();
+            if (typeof loadMasterSiswa === 'function') loadMasterSiswa();
+            showToast(res.message || 'Pemindahan siswa selesai.', 'success');
+          } else {
+            showToast((res && res.message) ? res.message : 'Gagal menjalankan kenaikan kelas.', 'error');
+          }
+        });
+      },
+      isGrad ? 'Ya, Tandai Lulus' : 'Ya, Pindahkan Siswa'
     );
   }
 </script>

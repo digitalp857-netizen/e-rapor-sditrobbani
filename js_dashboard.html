@@ -116,6 +116,7 @@ function getCurrentDashboardAcademicPeriod() {
 function invalidateDashboardCachesClient() {
   _dashUnifiedCache = null;
   if (typeof _dashBulCache !== 'undefined') _dashBulCache = null;
+  if (typeof PC_STATE !== 'undefined' && PC_STATE) PC_STATE.printCache = {};
 }
 
 function initDashboardView(forceReload) {
@@ -273,39 +274,65 @@ function renderUnifiedDashboardAll(res) {
 
 function renderDashboardSchoolProfile(prof) {
   if (!prof) return;
-  var elTotS = document.getElementById('dashProfTotalSiswa');
-  var elTotG = document.getElementById('dashProfTotalGuru');
-  var elSubG = document.getElementById('dashProfGuruSub');
-  var elTotR = document.getElementById('dashProfTotalRombel');
-  if (elTotS) elTotS.textContent = (prof.totalSiswa || 0) + ' Siswa';
-  if (elTotG) elTotG.textContent = (prof.totalGuru || 0) + ' Guru / Tendik';
-  if (elSubG) {
-    elSubG.textContent = 'Wali Kelas: ' + (prof.totalWaliKelas || 0) +
-      ' | Guru Mapel: ' + (prof.totalGuruMapel || 0) +
-      ' | Admin: ' + (prof.totalAdmin || 0);
-  }
-  if (elTotR) elTotR.textContent = (prof.totalRombel || 0) + ' Rombel';
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false };
+  var isAdm = Boolean(roles.isAdmin || prof.isAdmin);
+  var isGlobal = Boolean(isAdm && prof.isGlobalAdmin);
 
-  var jBox = document.getElementById('dashProfJenjangList');
-  var jList = Array.isArray(prof.perJenjang) ? prof.perJenjang : [];
-  if (jBox) {
-    jBox.innerHTML = jList.length ? jList.map(function (j) {
-      return '<div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">' +
-        '<span class="font-bold text-slate-800">' + escapeHtmlClient(j.label || ('Kelas ' + j.jenjang)) + '</span>' +
-        '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-robbaniNavy font-extrabold text-[11px] tabular-nums">' + (j.siswaCount || 0) + '</span>' +
-      '</div>';
-    }).join('') : '<div class="col-span-full text-xs text-slate-400">Belum ada data jenjang.</div>';
+  var topGrid = document.getElementById('dashProfTopGrid');
+  var jWrap = document.getElementById('dashProfJenjangWrap');
+  if (topGrid) topGrid.classList.toggle('hidden', !isGlobal);
+  if (jWrap) jWrap.classList.toggle('hidden', !isGlobal);
+
+  if (isGlobal) {
+    var elTotS = document.getElementById('dashProfTotalSiswa');
+    var elTotG = document.getElementById('dashProfTotalGuru');
+    var elSubG = document.getElementById('dashProfGuruSub');
+    var elTotR = document.getElementById('dashProfTotalRombel');
+    if (elTotS) elTotS.textContent = (prof.totalSiswa || 0) + ' Siswa';
+    if (elTotG) elTotG.textContent = (prof.totalGuru || 0) + ' Guru / Tendik';
+    if (elSubG) {
+      elSubG.textContent = 'Wali Kelas: ' + (prof.totalWaliKelas || 0) +
+        ' | Guru Mapel: ' + (prof.totalGuruMapel || 0) +
+        ' | Admin: ' + (prof.totalAdmin || 0);
+    }
+    if (elTotR) elTotR.textContent = (prof.totalRombel || 0) + ' Rombel';
+
+    var jBox = document.getElementById('dashProfJenjangList');
+    var jList = Array.isArray(prof.perJenjang) ? prof.perJenjang : [];
+    if (jBox) {
+      jBox.innerHTML = jList.length ? jList.map(function (j) {
+        return '<div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">' +
+          '<span class="font-bold text-slate-800">' + escapeHtmlClient(j.label || ('Kelas ' + j.jenjang)) + '</span>' +
+          '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-robbaniNavy font-extrabold text-[11px] tabular-nums">' + (j.siswaCount || 0) + '</span>' +
+        '</div>';
+      }).join('') : '<div class="col-span-full text-xs text-slate-400">Belum ada data jenjang.</div>';
+    }
+  }
+
+  var rHead = document.getElementById('dashProfRombelHeading');
+  if (rHead) {
+    rHead.textContent = isGlobal
+      ? 'Jumlah Siswa & Guru per Rombel (Seluruh Sekolah)'
+      : 'Rombel Terpilih: Jumlah Siswa & Guru Mengajar (' + (prof.scopedTotalSiswa || 0) + ' Siswa | ' + (prof.scopedTotalGuru || 0) + ' Guru)';
   }
 
   var rBox = document.getElementById('dashProfRombelList');
-  var rList = Array.isArray(prof.perRombel) ? prof.perRombel : [];
+  var rList = isGlobal
+    ? (Array.isArray(prof.perRombel) ? prof.perRombel : [])
+    : (Array.isArray(prof.scopedRombels) ? prof.scopedRombels : []);
   if (rBox) {
     rBox.innerHTML = rList.length ? rList.map(function (r) {
-      return '<div class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs">' +
-        '<div class="min-w-0"><div class="font-extrabold text-slate-900 truncate">Kls ' + escapeHtmlClient(r.namaKelas) + '</div><div class="text-[10px] text-slate-500 truncate">' + escapeHtmlClient(r.namaWaliKelas || '-') + '</div></div>' +
-        '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[11px] shrink-0 tabular-nums">' + (r.siswaCount || 0) + '</span>' +
+      return '<div class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 space-y-1 text-xs">' +
+        '<div class="flex items-center justify-between gap-1.5">' +
+          '<div class="font-extrabold text-slate-900 truncate">Kls ' + escapeHtmlClient(r.namaKelas) + '</div>' +
+          '<div class="flex items-center gap-1 shrink-0">' +
+            '<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[10px] tabular-nums">' + (r.siswaCount || 0) + ' Siswa</span>' +
+            '<span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-robbaniNavy font-extrabold text-[10px] tabular-nums">' + (r.guruCount || 0) + ' Guru</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="text-[10px] text-slate-500 truncate">Wali: ' + escapeHtmlClient(r.namaWaliKelas || '-') + '</div>' +
       '</div>';
-    }).join('') : '<div class="col-span-full text-xs text-slate-400">Belum ada data rombel.</div>';
+    }).join('') : '<div class="col-span-full text-xs text-slate-400">Belum ada data rombel pada filter ini.</div>';
   }
 
   var nasList = Array.isArray(prof.mapelNasional) ? prof.mapelNasional : [];
@@ -357,13 +384,13 @@ function renderDashboardEducationalAnalytics(res) {
       theadHm.innerHTML = '';
       tbodyHm.innerHTML = '<tr><td class="p-5 text-center text-xs text-slate-400">Belum ada data heatmap kelas &times; mapel.</td></tr>';
     } else {
-      theadHm.innerHTML = '<tr><th class="p-2 border border-slate-200 text-left min-w-[96px]">Kelas</th>' +
+      theadHm.innerHTML = '<tr><th class="p-2 border border-slate-200 text-left min-w-[96px] sticky left-0 z-30 bg-slate-100 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Kelas</th>' +
         mList.map(function (m) {
           return '<th class="px-1.5 py-2 border border-slate-200 text-center text-[9px] leading-tight font-extrabold min-w-[74px] max-w-[104px] whitespace-normal break-words" title="' + escapeHtmlClient(m.namaMapel) + ' (KKM ' + (m.kkm || 80) + ')">' + escapeHtmlClient(m.namaMapel) + '</th>';
         }).join('') + '</tr>';
 
       tbodyHm.innerHTML = rList.map(function (row) {
-        return '<tr><td class="p-2 border border-slate-200 font-extrabold text-slate-900 whitespace-nowrap">Kls ' + escapeHtmlClient(row.namaKelas) + '</td>' +
+        return '<tr><td class="p-2 border border-slate-200 font-extrabold text-slate-900 whitespace-nowrap sticky left-0 z-10 bg-white shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Kls ' + escapeHtmlClient(row.namaKelas) + '</td>' +
           (row.cells || []).map(function (c, cIdx) {
             if (!c.count) return '<td class="p-2 border border-slate-200 text-center text-slate-300">-</td>';
             var kkm = (mList[cIdx] && mList[cIdx].kkm) ? mList[cIdx].kkm : 80;

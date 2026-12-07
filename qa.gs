@@ -105,7 +105,7 @@ function resolveQaAccess(user, idKelas) {
     return { allowed: false, canEditScores: false, canEditMaster: false, message: 'Menu Rapor QA khusus untuk Admin dan Wali Kelas.' };
   }
   if (user.isAdmin) {
-    return { allowed: true, canEditScores: false, canEditMaster: true, message: 'Mode pantau/cetak & Master Indikator Admin.' };
+    return { allowed: true, canEditScores: true, canEditMaster: true, message: 'Akses penuh Admin & Master Indikator QA.' };
   }
   if (user.isWaliKelas) {
     if (String(idKelas || '') !== String(user.idKelas || '')) {

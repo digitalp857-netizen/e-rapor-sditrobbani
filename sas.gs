@@ -1469,3 +1469,324 @@ function generateDaftarNilaiPDFServer(payload) {
     return { status: 'error', message: err.toString() };
   }
 }
+
+/**
+ * ============================================================================
+ * SISTEM DRIVE PENGUMPULAN SOAL SAS (BLIND UPLOAD GURU, AKSES PENUH ADMIN)
+ * Guru hanya bisa mengirim file dan melihat bukti setor (tanpa akses isi/link Drive).
+ * Admin memiliki akses penuh melihat, mengunduh, memverifikasi, & membuka Drive.
+ * ============================================================================
+ */
+function extractDriveFolderIdServer(rawInput) {
+  var s = String(rawInput || '').trim();
+  if (!s) return '';
+  var m = /\/folders\/([a-zA-Z0-9_-]{10,})/.exec(s);
+  if (m) return m[1];
+  var m2 = /[?&]id=([a-zA-Z0-9_-]{10,})/.exec(s);
+  if (m2) return m2[1];
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(s)) return s;
+  return '';
+}
+
+function getOrCreateSoalSasRootFolderInternal(settingsOpt) {
+  var set = settingsOpt || getRaporSettings();
+  var props = PropertiesService.getScriptProperties();
+  var cfgId = extractDriveFolderIdServer(set.driveFolderSoalSasId || props.getProperty('ROS_SOAL_SAS_FOLDER_ID') || '');
+  var folder = null;
+  if (cfgId) {
+    try {
+      folder = DriveApp.getFolderById(cfgId);
+      if (folder && folder.isTrashed && folder.isTrashed()) folder = null;
+    } catch (e) {
+      folder = null;
+    }
+  }
+  if (!folder) {
+    var folderTitle = 'Pengumpulan Soal SAS - ' + (set.namaSekolah || 'SDIT Robbani');
+    folder = DriveApp.createFolder(folderTitle);
+    try { folder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (eSh) {}
+    props.setProperty('ROS_SOAL_SAS_FOLDER_ID', folder.getId());
+  }
+  return folder;
+}
+
+function getOrCreateSoalSasSubFolderInternal(parentFolder, name) {
+  var safeName = sanitizeInputText(name, 80) || 'Umum';
+  var it = parentFolder.getFoldersByName(safeName);
+  if (it.hasNext()) {
+    return it.next();
+  }
+  var sub = parentFolder.createFolder(safeName);
+  try { sub.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (eSub) {}
+  return sub;
+}
+
+function uploadSoalSasFileServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var settings = getRaporSettings();
+    var tahun = sanitizeInputText(payload.tahunAjaran, 20) || settings.tahunAjaran;
+    var semester = sanitizeInputText(payload.semester, 20) === 'Genap' ? 'Genap' : 'Ganjil';
+    var idKelas = sanitizeInputText(payload.idKelas, 40) || (auth.user.isWaliKelas ? auth.user.idKelas : '');
+    var mapelObj = resolveMapelObjInternal(payload.idMapel);
+    if (!idKelas || !mapelObj) {
+      return { status: 'error', message: 'Pilih Kelas dan Mata Pelajaran yang valid terlebih dahulu.' };
+    }
+
+    var access = resolveSasAccess(auth.user, idKelas, mapelObj);
+    if (!access.allowed || (!auth.user.isAdmin && !access.canEdit)) {
+      return { status: 'error', message: access.message || 'Anda tidak memiliki hak mengumpulkan soal SAS untuk kelas/mapel ini.' };
+    }
+
+    var fileName = sanitizeInputText(payload.fileName, 180);
+    var mimeType = sanitizeInputText(payload.mimeType, 120) || 'application/octet-stream';
+    var base64Data = String(payload.base64Data || '').trim();
+    var catatanGuru = sanitizeInputText(payload.catatanGuru, 400);
+    if (!fileName || !base64Data) {
+      return { status: 'error', message: 'Pilih file soal SAS terlebih dahulu.' };
+    }
+    if (!/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|jpg|jpeg|png)$/i.test(fileName)) {
+      return { status: 'error', message: 'Format file tidak didukung. Gunakan PDF, Word, Excel, PowerPoint, atau gambar.' };
+    }
+
+    var bytes = Utilities.base64Decode(base64Data);
+    if (!bytes || bytes.length === 0) {
+      return { status: 'error', message: 'Berkas kosong atau gagal dibaca.' };
+    }
+    if (bytes.length > 15 * 1024 * 1024) {
+      return { status: 'error', message: 'Ukuran maksimal file soal adalah 15 MB.' };
+    }
+
+    var kelasMap = buildKelasMapInternal();
+    var kInfo = kelasMap[idKelas] || { namaKelas: idKelas };
+    var rootFolder = getOrCreateSoalSasRootFolderInternal(settings);
+    var periodFolder = getOrCreateSoalSasSubFolderInternal(rootFolder, tahun.replace(/\//g, '-') + ' - ' + semester);
+    var classFolder = getOrCreateSoalSasSubFolderInternal(periodFolder, 'Kelas ' + kInfo.namaKelas);
+
+    var safePrefix = '[' + mapelObj.namaMapel.replace(/[^a-zA-Z0-9 _-]/g, '') + '][' + auth.user.nama.replace(/[^a-zA-Z0-9 _-]/g, '') + '] ';
+    var blob = Utilities.newBlob(bytes, mimeType, safePrefix + fileName);
+    var driveFile = classFolder.createFile(blob);
+    try { driveFile.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (eF) {}
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+    var allocId = createBatchIdAllocator(sheet, COL_SOAL_SAS.ID, 'SASF');
+    var newId = allocId();
+    var ts = nowJakartaStr();
+    var driveId = driveFile.getId();
+    var driveUrl = driveFile.getUrl();
+
+    sheet.appendRow([
+      newId, ts, tahun, semester, idKelas, kInfo.namaKelas,
+      mapelObj.idMapel, mapelObj.namaMapel, auth.user.idPengguna, auth.user.nama,
+      fileName, mimeType, bytes.length, driveId, driveUrl,
+      catatanGuru, 'Terkumpul', '', ts
+    ]);
+    SpreadsheetApp.flush();
+    invalidateAppCaches();
+
+    // KEAMANAN: untuk non-Admin jangan pernah kembalikan link/ID Drive!
+    return {
+      status: 'success',
+      message: 'Soal SAS berhasil dikirim ke brankas Drive Admin.',
+      receipt: {
+        idPengumpulan: newId,
+        timestamp: ts,
+        tahunAjaran: tahun,
+        semester: semester,
+        namaKelas: kInfo.namaKelas,
+        namaMapel: mapelObj.namaMapel,
+        namaGuru: auth.user.nama,
+        namaFile: fileName,
+        ukuranByte: bytes.length,
+        statusVerifikasi: 'Terkumpul'
+      }
+    };
+  } catch (err) {
+    Logger.log('Error uploadSoalSasFileServer: ' + err.toString());
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getDaftarSoalSasServer(payload) {
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var settings = getRaporSettings();
+    var tahun = sanitizeInputText(payload.tahunAjaran, 20) || settings.tahunAjaran;
+    var semester = sanitizeInputText(payload.semester, 20) === 'Genap' ? 'Genap' : 'Ganjil';
+    var kelasFilter = sanitizeInputText(payload.idKelas, 40);
+    var mapelFilter = sanitizeInputText(payload.idMapel, 40);
+    var semLow = semester.toLowerCase();
+    var isAdmin = Boolean(auth.user.isAdmin);
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var rows = readSheetValuesFast(ss, SHEET_NAMES.SOAL_SAS, DB_SCHEMA.PengumpulanSoalSas.length);
+    var items = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var rId = String(r[COL_SOAL_SAS.ID] || '').trim();
+      if (!rId) continue;
+      if (String(r[COL_SOAL_SAS.TAHUN] || '').trim() !== tahun) continue;
+      if (String(r[COL_SOAL_SAS.SEMESTER] || '').trim().toLowerCase() !== semLow) continue;
+
+      if (!isAdmin) {
+        if (String(r[COL_SOAL_SAS.ID_GURU] || '').trim() !== String(auth.user.idPengguna || '').trim()) continue;
+      } else {
+        if (kelasFilter && String(r[COL_SOAL_SAS.ID_KELAS] || '').trim() !== kelasFilter) continue;
+        if (mapelFilter && String(r[COL_SOAL_SAS.ID_MAPEL] || '').trim() !== mapelFilter) continue;
+      }
+
+      items.push({
+        idPengumpulan: rId,
+        timestamp: String(r[COL_SOAL_SAS.TIMESTAMP] || '').trim(),
+        tahunAjaran: String(r[COL_SOAL_SAS.TAHUN] || '').trim(),
+        semester: String(r[COL_SOAL_SAS.SEMESTER] || '').trim(),
+        idKelas: String(r[COL_SOAL_SAS.ID_KELAS] || '').trim(),
+        namaKelas: String(r[COL_SOAL_SAS.NAMA_KELAS] || '').trim(),
+        idMapel: String(r[COL_SOAL_SAS.ID_MAPEL] || '').trim(),
+        namaMapel: String(r[COL_SOAL_SAS.NAMA_MAPEL] || '').trim(),
+        idGuru: String(r[COL_SOAL_SAS.ID_GURU] || '').trim(),
+        namaGuru: String(r[COL_SOAL_SAS.NAMA_GURU] || '').trim(),
+        namaFile: String(r[COL_SOAL_SAS.NAMA_FILE] || '').trim(),
+        ukuranByte: Number(r[COL_SOAL_SAS.UKURAN]) || 0,
+        catatanGuru: String(r[COL_SOAL_SAS.CATATAN_GURU] || '').trim(),
+        statusVerifikasi: String(r[COL_SOAL_SAS.STATUS] || 'Terkumpul').trim(),
+        catatanAdmin: String(r[COL_SOAL_SAS.CATATAN_ADMIN] || '').trim(),
+        driveFileId: isAdmin ? String(r[COL_SOAL_SAS.DRIVE_ID] || '').trim() : '',
+        driveFileUrl: isAdmin ? String(r[COL_SOAL_SAS.DRIVE_URL] || '').trim() : ''
+      });
+    }
+    items.reverse();
+
+    var rootUrl = '';
+    if (isAdmin) {
+      var fid = extractDriveFolderIdServer(settings.driveFolderSoalSasId || PropertiesService.getScriptProperties().getProperty('ROS_SOAL_SAS_FOLDER_ID') || '');
+      if (fid) rootUrl = 'https://drive.google.com/drive/folders/' + fid;
+    }
+
+    return {
+      status: 'success',
+      isAdmin: isAdmin,
+      rootFolderUrl: rootUrl,
+      items: items
+    };
+  } catch (err) {
+    Logger.log('Error getDaftarSoalSasServer: ' + err.toString());
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function downloadSoalSasFileAdminServer(payload) {
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: 'Akses ditolak: hanya Admin yang dapat membuka atau mengunduh isi soal SAS.' };
+
+    var idPeng = sanitizeInputText(payload.idPengumpulan, 40);
+    if (!idPeng) return { status: 'error', message: 'ID pengumpulan tidak valid.' };
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+    var rows = readSheetValuesFast(ss, SHEET_NAMES.SOAL_SAS, DB_SCHEMA.PengumpulanSoalSas.length);
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][COL_SOAL_SAS.ID] || '').trim() === idPeng) {
+        var driveId = String(rows[i][COL_SOAL_SAS.DRIVE_ID] || '').trim();
+        var fileName = String(rows[i][COL_SOAL_SAS.NAMA_FILE] || 'Soal_SAS').trim();
+        if (!driveId) return { status: 'error', message: 'ID file Google Drive tidak ditemukan.' };
+        var blob = DriveApp.getFileById(driveId).getBlob();
+        return {
+          status: 'success',
+          base64: Utilities.base64Encode(blob.getBytes()),
+          filename: fileName,
+          mimeType: blob.getContentType() || 'application/octet-stream'
+        };
+      }
+    }
+    return { status: 'error', message: 'Data pengumpulan soal tidak ditemukan.' };
+  } catch (err) {
+    Logger.log('Error downloadSoalSasFileAdminServer: ' + err.toString());
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function updateStatusSoalSasAdminServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var idPeng = sanitizeInputText(payload.idPengumpulan, 40);
+    var statusVer = sanitizeInputText(payload.statusVerifikasi, 40) || 'Terverifikasi';
+    var catAdm = sanitizeInputText(payload.catatanAdmin, 300);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+    if (!sheet || sheet.getLastRow() <= 1) return { status: 'error', message: 'Data belum tersedia.' };
+
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, DB_SCHEMA.PengumpulanSoalSas.length).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][COL_SOAL_SAS.ID] || '').trim() === idPeng) {
+        var rowNum = i + 2;
+        sheet.getRange(rowNum, COL_SOAL_SAS.STATUS + 1, 1, 3).setValues([[statusVer, catAdm, nowJakartaStr()]]);
+        SpreadsheetApp.flush();
+        invalidateAppCaches();
+        return { status: 'success', message: 'Status verifikasi soal diperbarui.' };
+      }
+    }
+    return { status: 'error', message: 'Data pengumpulan soal tidak ditemukan.' };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteSoalSasAdminServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var idPeng = sanitizeInputText(payload.idPengumpulan, 40);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+    if (!sheet || sheet.getLastRow() <= 1) return { status: 'error', message: 'Data belum tersedia.' };
+
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, DB_SCHEMA.PengumpulanSoalSas.length).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][COL_SOAL_SAS.ID] || '').trim() === idPeng) {
+        var driveId = String(rows[i][COL_SOAL_SAS.DRIVE_ID] || '').trim();
+        if (driveId) {
+          try { DriveApp.getFileById(driveId).setTrashed(true); } catch (eTr) {}
+        }
+        sheet.deleteRow(i + 2);
+        SpreadsheetApp.flush();
+        invalidateAppCaches();
+        return { status: 'success', message: 'Berkas pengumpulan soal dihapus.' };
+      }
+    }
+    return { status: 'error', message: 'Data pengumpulan soal tidak ditemukan.' };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}

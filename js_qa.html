@@ -488,8 +488,8 @@ function renderQaMassalTable() {
   var mTh = '';
   for (var m = 0; m < 5; m++) mTh += '<th class="p-2 border border-slate-200 text-center w-24">' + escapeHtmlClient(months[m]) + '</th>';
   document.getElementById('qaMassalThead').innerHTML = '<tr>' +
-    '<th class="p-2 border border-slate-200 w-9 text-center">No</th>' +
-    '<th class="p-2 border border-slate-200 text-left min-w-[180px]">Nama Siswa</th>' + mTh +
+    '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 w-9 min-w-[36px] text-center">No</th>' +
+    '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 text-left min-w-[180px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Siswa</th>' + mTh +
     '<th class="p-2 border border-slate-200 w-16 text-center">NA</th>' +
     '<th class="p-2 border border-slate-200 w-16 text-center">%</th>' +
     '<th class="p-2 border border-slate-200 w-28 text-center">Hasil</th></tr>';
@@ -506,8 +506,8 @@ function renderQaMassalTable() {
     }
     var ketCls = stats.ketuntasan === 'Tuntas' ? 'bg-emerald-100 text-emerald-800' : (stats.ketuntasan === 'Belum Tuntas' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-500');
     tbH += '<tr>' +
-      '<td class="p-2 border border-slate-200 text-center font-bold text-slate-500">' + (i + 1) + '</td>' +
-      '<td class="p-2 border border-slate-200 font-bold text-slate-800">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      '<td class="p-2 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (i + 1) + '</td>' +
+      '<td class="p-2 border border-slate-200 font-bold text-slate-800 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
       mTds +
       '<td class="p-2 border border-slate-200 text-center font-extrabold text-robbaniBlueDark">' + (stats.na === '' ? '-' : stats.na.toFixed(2).replace('.', ',')) + '</td>' +
       '<td class="p-2 border border-slate-200 text-center font-bold">' + (stats.persen === '' ? '-' : stats.persen + '%') + '</td>' +

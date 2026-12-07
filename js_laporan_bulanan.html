@@ -140,10 +140,11 @@ function loadLaporanBulananWorkspace(forceReload) {
     }
     LB_STATE.workspace = res;
     if (res.bulan) LB_STATE.bulan = res.bulan;
-    var abSet = (res.settings && res.settings.aturanBulanan) ? res.settings.aturanBulanan : {};
+  var abSet = (res.settings && res.settings.aturanBulanan) ? res.settings.aturanBulanan : {};
     var defEfektif = Number(abSet.hariEfektifDefault) > 0 ? Number(abSet.hariEfektifDefault) : 20;
     var blkIn = document.getElementById('lbBulkHariEfektif');
     if (blkIn) blkIn.value = String(defEfektif);
+    populateLbTemplateCatatanSelect((res.settings && res.settings.templateCatatanWali) || (APP_STATE.settings && APP_STATE.settings.templateCatatanWali));
 
     var drafts = {};
     (res.students || []).forEach(function (st) {
@@ -215,8 +216,8 @@ function renderLbInputTable() {
     var dis = canEdit ? '' : 'disabled ';
 
     return '<tr class="hover:bg-slate-50">' +
-      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
-      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 whitespace-nowrap">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
       '<td class="p-1 border border-slate-200 text-center"><input type="number" min="1" max="31" value="' + (d.hariEfektif || 20) + '" ' + dis + 'onchange="onLbFieldInput(\'' + escapeHtmlClient(st.idSiswa) + '\',\'hariEfektif\',this.value)" class="w-12 text-center py-1 border border-slate-200 rounded font-bold bg-sky-50/40"></td>' +
       '<td class="p-1 border border-slate-200 text-center"><input type="number" min="0" max="31" value="' + (d.sakit || 0) + '" ' + dis + 'oninput="onLbFieldInput(\'' + escapeHtmlClient(st.idSiswa) + '\',\'sakit\',this.value)" class="w-11 text-center py-1 border border-slate-200 rounded font-bold"></td>' +
       '<td class="p-1 border border-slate-200 text-center"><input type="number" min="0" max="31" value="' + (d.izin || 0) + '" ' + dis + 'oninput="onLbFieldInput(\'' + escapeHtmlClient(st.idSiswa) + '\',\'izin\',this.value)" class="w-11 text-center py-1 border border-slate-200 rounded font-bold"></td>' +
@@ -241,6 +242,47 @@ function renderLbInputTable() {
   }
 }
 
+var _lbSummaryTimer = null;
+function scheduleLbSummaryRecalc() {
+  if (_lbSummaryTimer) clearTimeout(_lbSummaryTimer);
+  _lbSummaryTimer = setTimeout(recalcLbSummary, 140);
+}
+
+function populateLbTemplateCatatanSelect(listOpt) {
+  var sel = document.getElementById('lbTemplateCatSel');
+  if (!sel) return;
+  var arr = Array.isArray(listOpt) ? listOpt : [];
+  var h = '<option value="">-- Terapkan Template Catatan Wali --</option>';
+  for (var i = 0; i < arr.length; i++) {
+    h += '<option value="' + escapeHtmlClient(arr[i]) + '">' + escapeHtmlClient(arr[i].length > 55 ? (arr[i].slice(0, 52) + '...') : arr[i]) + '</option>';
+  }
+  sel.innerHTML = h;
+}
+
+function applyLbTemplateCatatanBulk() {
+  var sel = document.getElementById('lbTemplateCatSel');
+  if (!sel || !sel.value) {
+    showToast('Pilih template catatan terlebih dahulu.', 'warning');
+    return;
+  }
+  var tpl = sel.value;
+  var changed = 0;
+  Object.keys(LB_STATE.draftBySiswa).forEach(function (sid) {
+    var d = LB_STATE.draftBySiswa[sid];
+    if (d && !String(d.catatanWali || '').trim()) {
+      d.catatanWali = tpl;
+      changed += 1;
+    }
+  });
+  if (changed === 0) {
+    showToast('Semua baris sudah memiliki catatan.', 'info');
+    return;
+  }
+  renderLbInputTable();
+  if (typeof setModuleDirty === 'function') setModuleDirty('laporan_bulanan', true, saveLaporanBulananAction, 'Perubahan Laporan Bulanan belum disimpan');
+  showToast('Template catatan diterapkan ke ' + changed + ' siswa.', 'success');
+}
+
 function onLbFieldInput(idSiswa, field, val) {
   var d = LB_STATE.draftBySiswa[idSiswa];
   if (!d) return;
@@ -256,7 +298,7 @@ function onLbFieldInput(idSiswa, field, val) {
   }
   d.hasSaved = true;
   if (typeof setModuleDirty === 'function') setModuleDirty('laporan_bulanan', true, saveLaporanBulananAction, 'Perubahan Laporan Bulanan belum disimpan');
-  recalcLbSummary();
+  scheduleLbSummaryRecalc();
 }
 
 function recalcLbSummary() {

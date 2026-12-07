@@ -110,21 +110,24 @@
     </div>
 
     <div class="card-surface overflow-hidden">
-      <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px]">
-        <span class="font-bold text-slate-600">Geser tabel ke kanan/kiri untuk mengisi seluruh kolom Laporan Bulanan:</span>
-        <div class="inline-flex items-center gap-1 shrink-0">
-          <button type="button" data-hscroll-left="lbTableScrollWrap" onclick="scrollTableWrapBy('lbTableScrollWrap', -320)"
-            class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">&larr; Kiri</button>
-          <button type="button" data-hscroll-right="lbTableScrollWrap" onclick="scrollTableWrapBy('lbTableScrollWrap', 320)"
-            class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 font-bold disabled:opacity-30 cursor-pointer">Kanan &rarr;</button>
+      <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span class="font-bold text-slate-600">Gunakan tombol panah &larr; &rarr; &uarr; &darr; di keyboard untuk pindah kolom/baris.</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <select id="lbTemplateCatSel" class="border border-slate-200 rounded-lg px-2 py-1 text-[11px] bg-white text-slate-700 max-w-[260px]">
+            <option value="">-- Terapkan Template Catatan Wali --</option>
+          </select>
+          <button type="button" id="btnLbApplyTemplateCat" onclick="applyLbTemplateCatatanBulk()"
+            class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue font-bold cursor-pointer whitespace-nowrap">
+            Terapkan ke Kosong
+          </button>
         </div>
       </div>
       <div id="lbTableScrollWrap" class="overflow-x-auto max-h-[68vh]">
         <table class="w-full border-collapse text-xs">
           <thead class="bg-slate-100 text-slate-800 sticky top-0 z-20 text-[10px] font-extrabold uppercase">
             <tr>
-              <th class="p-2 border border-slate-200 text-center w-9">No</th>
-              <th class="p-2 border border-slate-200 text-left min-w-[165px]">Nama Siswa</th>
+              <th class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 text-center w-9 min-w-[36px]">No</th>
+              <th class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 text-left min-w-[165px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Siswa</th>
               <th class="p-2 border border-slate-200 text-center bg-sky-50 text-robbaniNavy">Efektif</th>
               <th class="p-2 border border-slate-200 text-center bg-amber-50">S</th>
               <th class="p-2 border border-slate-200 text-center bg-amber-50">I</th>
@@ -142,7 +145,7 @@
               <th class="p-2 border border-slate-200 text-left min-w-[210px]">Catatan Wali Kelas</th>
             </tr>
           </thead>
-          <tbody id="lbTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          <tbody id="lbTableBody" data-grid-nav="1" class="divide-y divide-slate-100 bg-white"></tbody>
         </table>
       </div>
     </div>

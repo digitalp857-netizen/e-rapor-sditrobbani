@@ -311,7 +311,7 @@ function switchSasSubTab(tabName, skipRender) {
     SAS_STATE.subTab = tabName;
     tabName = 'input';
   }
-  if (tabName !== 'input' && tabName !== 'preview' && tabName !== 'print') tabName = 'input';
+  if (tabName !== 'input' && tabName !== 'preview' && tabName !== 'print' && tabName !== 'soal_drive') tabName = 'input';
   SAS_STATE.topTab = tabName;
 
   var isAn = SAS_STATE.inputSubMode === 'analisis';
@@ -322,15 +322,18 @@ function switchSasSubTab(tabName, skipRender) {
   var pDn = document.getElementById('sasPanelNilai');
   var pPr = document.getElementById('sasPanelPreview');
   var pPt = document.getElementById('sasPanelPrint');
+  var pSd = document.getElementById('sasPanelSoalDrive');
   if (pAn) pAn.classList.toggle('hidden', !(tabName === 'input' && isAn));
   if (pDn) pDn.classList.toggle('hidden', !(tabName === 'input' && !isAn));
   if (pPr) pPr.classList.toggle('hidden', tabName !== 'preview');
   if (pPt) pPt.classList.toggle('hidden', tabName !== 'print');
+  if (pSd) pSd.classList.toggle('hidden', tabName !== 'soal_drive');
 
   [
     { id: 'btnSasTabInput', key: 'input' },
     { id: 'btnSasTabPreview', key: 'preview' },
-    { id: 'btnSasTabPrint', key: 'print' }
+    { id: 'btnSasTabPrint', key: 'print' },
+    { id: 'btnSasTabSoalDrive', key: 'soal_drive' }
   ].forEach(function (it) {
     var b = document.getElementById(it.id);
     if (!b) return;
@@ -341,12 +344,16 @@ function switchSasSubTab(tabName, skipRender) {
 
   switchSasInputSubMode(SAS_STATE.inputSubMode, true);
 
-  if (!skipRender && SAS_STATE.workspace) {
-    if (tabName === 'input') {
-      if (isAn) renderSasAnalisisMatrix();
-      else renderDaftarNilaiTable();
-    } else if (tabName === 'preview') {
-      renderSasPreviewPanel(SAS_STATE.inputSubMode);
+  if (!skipRender) {
+    if (tabName === 'soal_drive') {
+      loadSoalSasList();
+    } else if (SAS_STATE.workspace) {
+      if (tabName === 'input') {
+        if (isAn) renderSasAnalisisMatrix();
+        else renderDaftarNilaiTable();
+      } else if (tabName === 'preview') {
+        renderSasPreviewPanel(SAS_STATE.inputSubMode);
+      }
     }
   }
 }
@@ -971,8 +978,8 @@ function renderSasAnalisisMatrix() {
       '</td>';
     }
     bHtml += '<tr class="hover:bg-slate-50/70" data-sas-row="' + escapeHtmlClient(st.idSiswa) + '">' +
-      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10">' + (i + 1) + '</td>' +
-      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (i + 1) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.14)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
       tds +
       '<td class="p-1.5 border border-slate-200 text-center font-extrabold tabular-nums" id="sasJml_' + escapeHtmlClient(st.idSiswa) + '">-</td>' +
       '<td class="p-1.5 border border-slate-200 text-center font-extrabold tabular-nums" id="sasNa_' + escapeHtmlClient(st.idSiswa) + '">-</td>' +
@@ -1400,27 +1407,20 @@ function renderDaftarNilaiTable() {
   document.getElementById('dnKpiBobotSub').textContent = 'Bobot LM ' + lmCfg.bobotLm + '% : SAS ' + lmCfg.bobotSas + '%';
 
   var hintEl = document.getElementById('dnLmHintText');
-  var addBarBtn = document.getElementById('btnDnInlineAddLm');
   if (hintEl) {
     if (canEdit) {
-      hintEl.innerHTML = 'Gunakan tombol <strong>+ Tambah LM</strong> / <strong>&times;</strong> di kolom untuk menambah atau menghapus Sumatif Lingkup Materi:';
+      hintEl.innerHTML = 'Atur jumlah &amp; materi Lingkup Materi melalui tombol <strong>&#9881; Pengaturan &amp; Alat</strong>. Gunakan tombol panah &larr; &rarr; &uarr; &darr; untuk berpindah sel.';
     } else {
       var gNama = (cfg && cfg.namaGuru) ? String(cfg.namaGuru).trim() : '';
-      hintEl.innerHTML = '<span class="text-amber-800">Mode Pantau (Mapel Guru Lain' + (gNama ? (' &mdash; ' + escapeHtmlClient(gNama)) : '') + ').</span> Tambah/hapus kolom LM &amp; edit nilai hanya aktif pada mapel yang Anda ajar sendiri atau akun Admin.';
+      hintEl.innerHTML = '<span class="text-amber-800">Mode Pantau (Mapel Guru Lain' + (gNama ? (' &mdash; ' + escapeHtmlClient(gNama)) : '') + ').</span> Perubahan nilai hanya aktif pada mapel yang Anda ajar sendiri atau akun Admin.';
     }
-  }
-  if (addBarBtn) {
-    addBarBtn.classList.toggle('hidden', !(canEdit && lmItems.length < 8));
   }
 
   var thead = document.getElementById('dnThead');
-  var addLmBtnHtml = canEdit && lmItems.length < 8
-    ? ' <button type="button" onclick="addInlineLmColumn()" title="Tambah kolom Lingkup Materi" class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer">+ LM</button>'
-    : '';
   var r1 = '<tr>' +
     '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 w-9 min-w-[36px] text-center">No</th>' +
     '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 min-w-[165px] text-left shadow-[2px_0_4px_-2px_rgba(0,0,0,0.14)]">Nama Murid</th>' +
-    '<th colspan="' + lmItems.length + '" class="p-1.5 border border-slate-200 text-center bg-sky-50 text-robbaniNavy text-[10px] font-extrabold whitespace-nowrap">Sumatif Lingkup Materi' + addLmBtnHtml + '</th>' +
+    '<th colspan="' + lmItems.length + '" class="p-1.5 border border-slate-200 text-center bg-sky-50 text-robbaniNavy text-[10px] font-extrabold whitespace-nowrap">Sumatif Lingkup Materi</th>' +
     '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-slate-100">Rata LM</th>' +
     '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-slate-100">SAS Asli</th>' +
     '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-amber-50 text-amber-900">SAS Final / Remedial</th>' +
@@ -1430,10 +1430,7 @@ function renderDaftarNilaiTable() {
   '</tr>';
   var r2 = '<tr>';
   for (var l = 0; l < lmItems.length; l++) {
-    var rmBtnHtml = (canEdit && lmItems.length > 1)
-      ? '<button type="button" onclick="removeInlineLmColumn(' + l + ')" title="Hapus kolom ' + escapeHtmlClient(lmItems[l].kode) + '" class="ml-1 inline-flex items-center justify-center w-4 h-4 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-extrabold leading-none cursor-pointer">&times;</button>'
-      : '';
-    r2 += '<th class="p-1.5 border border-slate-200 text-center text-[10px] font-extrabold min-w-[68px] whitespace-nowrap" title="' + escapeHtmlClient(lmItems[l].materi) + '">' + escapeHtmlClient(lmItems[l].kode) + rmBtnHtml + '</th>';
+    r2 += '<th class="p-1.5 border border-slate-200 text-center text-[10px] font-extrabold min-w-[68px] whitespace-nowrap" title="' + escapeHtmlClient(lmItems[l].materi) + '">' + escapeHtmlClient(lmItems[l].kode) + '</th>';
   }
   r2 += '</tr>';
   thead.innerHTML = r1 + r2;
@@ -2316,5 +2313,196 @@ function exportDaftarNilaiExcel() {
     }
   });
   showToast('Excel Daftar Nilai berhasil diunduh.', 'success');
+}
+
+// ============================================================================
+// SISTEM DRIVE PENGUMPULAN SOAL SAS (GURU UPLOAD BLIND, ADMIN FULL AKSES)
+// ============================================================================
+function formatByteSizeClient(bytes) {
+  var n = Number(bytes) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function submitUploadSoalSasFile() {
+  if (!APP_STATE.sessionToken) return;
+  var fileEl = document.getElementById('soalSasFileInput');
+  var catEl = document.getElementById('soalSasCatatanInput');
+  if (!fileEl || !fileEl.files || fileEl.files.length === 0) {
+    showToast('Pilih berkas soal SAS terlebih dahulu.', 'warning');
+    return;
+  }
+  var file = fileEl.files[0];
+  if (file.size > 15 * 1024 * 1024) {
+    showToast('Ukuran file maksimal 15 MB.', 'error');
+    return;
+  }
+  if (!SAS_STATE.idKelas || !SAS_STATE.idMapel) {
+    showToast('Pilih Kelas & Mata Pelajaran pada filter di atas.', 'warning');
+    return;
+  }
+
+  var btn = document.getElementById('btnSubmitUploadSoalSas');
+  if (btn && typeof setButtonLoading === 'function') setButtonLoading(btn, true, 'Mengunggah...');
+  var reader = new FileReader();
+  reader.onload = function () {
+    var resStr = String(reader.result || '');
+    var b64 = resStr.indexOf(',') !== -1 ? resStr.split(',')[1] : resStr;
+    callServer('uploadSoalSasFileServer', {
+      sessionToken: APP_STATE.sessionToken,
+      tahunAjaran: SAS_STATE.tahunAjaran,
+      semester: SAS_STATE.semester,
+      idKelas: SAS_STATE.idKelas,
+      idMapel: SAS_STATE.idMapel,
+      fileName: file.name,
+      mimeType: file.type || 'application/octet-stream',
+      base64Data: b64,
+      catatanGuru: catEl ? catEl.value.trim() : ''
+    }).then(function (res) {
+      if (btn && typeof setButtonLoading === 'function') setButtonLoading(btn, false);
+      if (res && res.status === 'success') {
+        fileEl.value = '';
+        if (catEl) catEl.value = '';
+        showToast(res.message || 'Soal SAS berhasil dikumpulkan ke brankas Admin.', 'success');
+        loadSoalSasList();
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal mengunggah soal SAS.', 'error');
+      }
+    }).catch(function () {
+      if (btn && typeof setButtonLoading === 'function') setButtonLoading(btn, false);
+    });
+  };
+  reader.onerror = function () {
+    if (btn && typeof setButtonLoading === 'function') setButtonLoading(btn, false);
+    showToast('Gagal membaca file dari perangkat.', 'error');
+  };
+  reader.readAsDataURL(file);
+}
+
+function loadSoalSasList() {
+  if (!APP_STATE.sessionToken) return;
+  var tbody = document.getElementById('tbodySoalSasList');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-500">Memuat daftar pengumpulan soal SAS...</td></tr>';
+
+  callServer('getDaftarSoalSasServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: SAS_STATE.tahunAjaran,
+    semester: SAS_STATE.semester,
+    idKelas: '',
+    idMapel: ''
+  }).then(function (res) {
+    if (!res || res.status !== 'success') {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-rose-600 font-semibold">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat daftar soal.') + '</td></tr>';
+      return;
+    }
+    var isAdm = Boolean(res.isAdmin);
+    var driveBtn = document.getElementById('btnSoalSasOpenDrive');
+    if (driveBtn) {
+      if (isAdm && res.rootFolderUrl) {
+        driveBtn.href = res.rootFolderUrl;
+        driveBtn.classList.remove('hidden');
+      } else {
+        driveBtn.classList.add('hidden');
+      }
+    }
+    var subEl = document.getElementById('soalSasTableSub');
+    if (subEl) {
+      subEl.textContent = isAdm
+        ? 'Mode Admin: melihat & mengunduh semua soal SAS yang telah dikumpulkan seluruh guru.'
+        : 'Mode Guru: menampilkan bukti setor pengumpulan soal milik Anda sendiri (isi file terkunci khusus Admin).';
+    }
+    var items = Array.isArray(res.items) ? res.items : [];
+    if (!tbody) return;
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">Belum ada soal SAS yang dikumpulkan pada periode ini.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = items.map(function (it, idx) {
+      var stCls = (it.statusVerifikasi === 'Terverifikasi')
+        ? 'bg-emerald-100 text-emerald-800'
+        : (it.statusVerifikasi === 'Perlu Revisi' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-robbaniNavy');
+      var aksesCell = '';
+      if (isAdm) {
+        aksesCell = '<div class="inline-flex flex-wrap items-center justify-center gap-1">' +
+          '<button type="button" onclick="downloadSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">Unduh</button>' +
+          (it.driveFileUrl ? '<a href="' + escapeHtmlClient(it.driveFileUrl) + '" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-[10px] font-extrabold">Drive</a>' : '') +
+          '<select onchange="updateStatusSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\', this.value)" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] font-bold bg-white cursor-pointer">' +
+            '<option value="Terkumpul"' + (it.statusVerifikasi === 'Terkumpul' ? ' selected' : '') + '>Terkumpul</option>' +
+            '<option value="Terverifikasi"' + (it.statusVerifikasi === 'Terverifikasi' ? ' selected' : '') + '>Terverifikasi</option>' +
+            '<option value="Perlu Revisi"' + (it.statusVerifikasi === 'Perlu Revisi' ? ' selected' : '') + '>Perlu Revisi</option>' +
+          '</select>' +
+          '<button type="button" onclick="deleteSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">&times;</button>' +
+        '</div>';
+      } else {
+        aksesCell = '<span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Terkunci (Khusus Admin)</span>';
+      }
+      return '<tr class="hover:bg-slate-50">' +
+        '<td class="col-no-cell text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
+        '<td><div class="font-bold text-slate-900">Kls ' + escapeHtmlClient(it.namaKelas) + ' &mdash; ' + escapeHtmlClient(it.namaMapel) + '</div>' + (it.catatanGuru ? '<div class="text-[10px] text-slate-500">' + escapeHtmlClient(it.catatanGuru) + '</div>' : '') + '</td>' +
+        '<td class="text-xs font-semibold text-slate-700">' + escapeHtmlClient(it.namaGuru) + '</td>' +
+        '<td><div class="font-semibold text-slate-800">' + escapeHtmlClient(it.namaFile) + '</div><div class="text-[10px] text-slate-400">' + formatByteSizeClient(it.ukuranByte) + '</div></td>' +
+        '<td class="text-center text-[11px] text-slate-600 whitespace-nowrap">' + escapeHtmlClient(it.timestamp) + '</td>' +
+        '<td class="text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + stCls + '">' + escapeHtmlClient(it.statusVerifikasi) + '</span>' + (it.catatanAdmin ? '<div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtmlClient(it.catatanAdmin) + '</div>' : '') + '</td>' +
+        '<td class="text-center">' + aksesCell + '</td>' +
+      '</tr>';
+    }).join('');
+  });
+}
+
+function downloadSoalSasAdmin(idPengumpulan) {
+  callServer('downloadSoalSasFileAdminServer', {
+    sessionToken: APP_STATE.sessionToken,
+    idPengumpulan: idPengumpulan
+  }).then(function (res) {
+    if (res && res.status === 'success' && res.base64) {
+      var byteChars = atob(res.base64);
+      var byteNums = new Array(byteChars.length);
+      for (var i = 0; i < byteChars.length; i++) byteNums[i] = byteChars.charCodeAt(i);
+      var blob = new Blob([new Uint8Array(byteNums)], { type: res.mimeType || 'application/octet-stream' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = res.filename || 'Soal_SAS';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal mengunduh file soal.', 'error');
+    }
+  });
+}
+
+function updateStatusSoalSasAdmin(idPengumpulan, nextStatus) {
+  callServer('updateStatusSoalSasAdminServer', {
+    sessionToken: APP_STATE.sessionToken,
+    idPengumpulan: idPengumpulan,
+    statusVerifikasi: nextStatus,
+    catatanAdmin: ''
+  }).then(function (res) {
+    if (res && res.status === 'success') {
+      showToast('Status verifikasi soal diperbarui.', 'success');
+      loadSoalSasList();
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal mengubah status.', 'error');
+    }
+  });
+}
+
+function deleteSoalSasAdmin(idPengumpulan) {
+  showConfirmModal('Hapus Berkas Soal?', 'Berkas soal SAS akan dipindahkan ke sampah Google Drive dan dihapus dari daftar.', function () {
+    callServer('deleteSoalSasAdminServer', {
+      sessionToken: APP_STATE.sessionToken,
+      idPengumpulan: idPengumpulan
+    }).then(function (res) {
+      if (res && res.status === 'success') {
+        showToast('Berkas pengumpulan soal dihapus.', 'success');
+        loadSoalSasList();
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal menghapus berkas soal.', 'error');
+      }
+    });
+  }, 'Ya, Hapus');
 }
 </script>

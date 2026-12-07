@@ -23,8 +23,9 @@
   <!-- Preloader Anti-FOUC -->
   <div id="appPreloader" style="position:fixed;inset:0;z-index:9999;background:#f1f5f9;display:flex;align-items:center;justify-content:center;transition:opacity 0.3s ease,visibility 0.3s ease;">
     <div style="background:#ffffff;padding:24px 32px;border-radius:20px;border:1px solid #e2e8f0;box-shadow:0 12px 32px rgba(15,23,42,0.08);text-align:center;max-width:300px;width:90%;">
-      <div style="width:44px;height:44px;margin:0 auto 12px auto;border-radius:12px;background:#005a96;display:flex;align-items:center;justify-content:center;color:#ffffff;">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div id="preloaderLogoWrap" style="width:52px;height:52px;margin:0 auto 12px auto;border-radius:14px;background:#005a96;display:flex;align-items:center;justify-content:center;color:#ffffff;overflow:hidden;">
+        <img id="preloaderLogoImg" src="" alt="Logo" style="display:none;width:100%;height:100%;object-fit:contain;background:#ffffff;padding:4px;" referrerpolicy="no-referrer">
+        <svg id="preloaderDefaultSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
           <polyline points="14 2 14 8 20 8"></polyline>
           <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -32,6 +33,7 @@
           <polyline points="10 9 9 9 8 9"></polyline>
         </svg>
       </div>
+      <script>try{var _bc=JSON.parse(localStorage.getItem('ros_branding_cache')||'{}');if(_bc&&_bc.logoPreloaderUrl){var _pi=document.getElementById('preloaderLogoImg'),_ps=document.getElementById('preloaderDefaultSvg');if(_pi){_pi.src=_bc.logoPreloaderUrl;_pi.style.display='block';}if(_ps){_ps.style.display='none';}}}catch(e){}</script>
       <div style="font-weight:800;font-size:14px;color:#0f172a;">E-Rapor Terpadu</div>
       <div style="font-size:11px;color:#64748b;margin-top:2px;margin-bottom:14px;">SDIT Robbani</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;font-weight:700;color:#0077C5;">
@@ -221,7 +223,7 @@
       class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs md:hidden no-print"></div>
 
     <!-- Sidebar Kiri (Slide-Out Penuh di HP, Sticky Collapsible di Tablet/Laptop) -->
-    <aside id="appSidebar" class="fixed inset-y-2 left-2 z-50 w-64 flex flex-col rounded-2xl -translate-x-[120%] md:translate-x-0 md:sticky md:inset-auto md:top-3 md:h-[calc(100vh-1.5rem)] md:m-3 text-white shadow-xl shrink-0 no-print">
+    <aside id="appSidebar" class="no-scrollbar fixed inset-y-2 left-2 z-50 w-64 flex flex-col rounded-2xl -translate-x-[120%] md:translate-x-0 md:sticky md:inset-auto md:top-3 md:h-[calc(100vh-1.5rem)] md:m-3 text-white shadow-xl shrink-0 no-print">
       <div class="sidebar-brand-box p-4 border-b border-white/15 flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 overflow-hidden p-1">
           <img id="sidebarAppLogo" src="" alt="Logo Sidebar" class="w-full h-full object-contain hidden" referrerpolicy="no-referrer"
@@ -266,7 +268,7 @@
       </div>
 
       <!-- Menu Navigasi Utama -->
-      <nav id="desktopNavMenu" class="p-3 space-y-1 flex-1 overflow-y-auto text-xs font-semibold">
+      <nav id="desktopNavMenu" class="no-scrollbar p-3 space-y-1 flex-1 overflow-y-auto text-xs font-semibold">
         <button type="button" id="btnSidebarCollapsedAuth" onclick="handleAuthToggle()" title="Masuk / Keluar Akun"
           class="sidebar-collapsed-only-auth hidden w-full flex items-center justify-center px-3.5 py-2.5 rounded-xl text-lime-200 hover:bg-white/10 hover:text-white cursor-pointer">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -564,16 +566,14 @@
 
       </main>
 
-      <!-- Floating Save Bar (Muncul saat ada draft yang belum disimpan) -->
-      <div id="floatingSaveBar" class="hidden fixed bottom-16 md:bottom-4 right-4 left-4 md:left-auto z-40 no-print">
-        <div class="bg-slate-900/95 text-white rounded-2xl shadow-xl border border-slate-700 px-4 py-2.5 flex items-center justify-between gap-3 max-w-md ml-auto">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-            <span id="floatingSaveText" class="text-xs font-bold truncate">Ada perubahan yang belum disimpan</span>
-          </div>
+      <!-- Floating Save Bar Minimalis (Pojok Kanan Bawah, Tidak Menghalangi Tabel) -->
+      <div id="floatingSaveBar" class="hidden fixed bottom-16 md:bottom-3 right-3 left-auto z-40 no-print">
+        <div class="bg-slate-900/95 text-white rounded-xl shadow-lg border border-slate-700 px-2.5 py-1.5 flex items-center gap-2 text-[11px]">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="floatingSaveText" class="font-bold max-w-[175px] truncate">Belum disimpan</span>
           <button type="button" id="btnFloatingSaveAction" onclick="triggerFloatingSave()"
-            class="px-3.5 py-1.5 rounded-xl bg-robbaniGreen hover:bg-lime-400 text-slate-950 text-xs font-extrabold shrink-0 cursor-pointer">
-            Simpan Sekarang
+            class="px-2.5 py-1 rounded-lg bg-robbaniGreen hover:bg-lime-400 text-slate-950 text-[11px] font-extrabold shrink-0 cursor-pointer whitespace-nowrap">
+            Simpan
           </button>
         </div>
       </div>

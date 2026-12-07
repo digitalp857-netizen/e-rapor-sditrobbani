@@ -261,3 +261,26 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **`css.html`:** Kompilasi ulang Tailwind CSS (`59 KB < 300 KB`).
 - **Verifikasi penuh `verify.js`:** **32/32 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@15`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
+### Mega Upgrade `@16`: 17 Revisi UI/UX, Pengaturan R-1 Lengkap + 6 Fitur Fleksibel & Drop-Box Soal SAS Google Drive (`2026-12-07`)
+- **Profil Sekolah Lintas Peran & Statistik Rombel (`dashboard_terpadu.gs`, `view_dashboard.html`, `js_dashboard.html`):**
+  - Membuka kartu **Profil & Statistik Sekolah** untuk Admin dan seluruh guru (Wali Kelas / Guru Mapel); data global keseluruhan kelas (`Total Siswa`, `Jumlah Guru`, `Per Jenjang`) tampil khusus Admin, sedangkan kartu per-rombel menampilkan **jumlah siswa sekaligus jumlah guru yang mengajar di rombel tersebut** (`guruCount`) dan daftar Mapel Nasional/Lokal mengikuti cakupan filter.
+- **Sticky Filter Bar, Bekukan Kolom Nama/Header, Navigasi Panah Grid & Anti-Lag UI (`index.html`, `css.html`, `js_core.html`, `view_*.html`, `js_*.html`):**
+  - Membuat bilah filter `Dashboard Bulanan` & `Dashboard Rapor` menempel ramping (`sticky`) saat scroll ke bawah.
+  - Membekukan kolom **`No`** dan **`Nama`** (`sticky left-0` / `sticky left-9`) beserta header kolom (`sticky top-0`) pada seluruh tabel utama (`Laporan Bulanan`, `Analisis SAS`, `Daftar Nilai`, `Leger Akademik`, `Rekap Outstanding`, `QA Massal`, `Pusat Cetak`, dan `Heatmap Kelas`).
+  - Mengaktifkan navigasi papan ketik (**Arrow Left/Right/Up/Down/Enter**) pada seluruh input grid `[data-grid-nav="1"]` sekaligus menghapus seluruh tombol panah `← Kiri / Kanan →` dan tombol inline `+ LM / ×` di tabel Daftar Nilai.
+  - Memperkecil `#floatingSaveBar` menjadi pil ringkas di pojok kanan bawah, menambahkan *debounce* anti-lag pada rekap bulanan, dan menyembunyikan *scrollbar* putih tebal pada sidebar kiri (`.no-scrollbar`).
+- **Akses Admin QA & Editor Indikator QA Nyaman Mata (`qa.gs`, `view_pengaturan.html`, `js_master.html`):**
+  - Mengaktifkan izin Admin untuk mengedit skor QA (`canEditScores: true` pada `resolveQaAccess`).
+  - Mengubah Editor Master Indikator QA menjadi tampilan pil **8 Aspek (`admQaAspectPills`)** dengan nama aspek tampil satu kali di header dan kartu uraian lebar (`<textarea rows="2">`) yang nyaman di mata.
+- **Percepatan Cetak/PDF Pusat Cetak & Pewarnaan Seragam (`dashboard_terpadu.gs`, `view_pusat_cetak.html`, `js_pusat_cetak.html`, `view_sas.html`):**
+  - Mengoptimalkan `buildPaketRaporDocumentServer(payload, studentIdList, forBrowserPrint)` dengan pemuatan *snapshot* tunggal, penyaringan 1 siswa lebih awal, mode URL langsung saat cetak browser, dan *cache* klien `PC_STATE.printCache`.
+  - Menghapus tombol `Unduh Excel Kesiapan` dan `Segarkan Status` (otomatis *real-time*), serta menyeragamkan tombol **Cetak Browser (Biru `bg-robbaniBlue`)** dan **Unduh PDF (Merah `bg-rose-600`)**.
+- **Pengaturan R-1 Style + 6 Fitur Fleksibilitas (`view_pengaturan.html`, `js_master.html`, `master.gs`, `index.html`, `js_core.html`):**
+  - Merombak `view_pengaturan.html` ke tata letak R-1 (*banner* biru eksekutif, rail navigasi kiri lengket, dan 11 modul terstruktur) lengkap dengan 6 slot kartu logo (*termasuk Logo Preloader*), `tanggalLaporanBulanan` terpisah, **Bank Template Catatan Wali Kelas**, **Judul Fleksibel 5 Dokumen Rapor**, **Alat Kenaikan Kelas Massal**, **Panel Kontrol Unduhan & Kunci Edit**, serta **Tools Audit & Anomali Data (4 KPI)**.
+- **Sistem Drive Pengumpulan Soal SAS Tertutup (`setup.gs`, `sas.gs`, `view_sas.html`, `js_sas.html`):**
+  - Menambahkan tab ④ **Kumpul Soal SAS** dan sheet 19-kolom `PengumpulanSoalSas`. Guru dapat mengunggah berkas soal ke folder privat Google Drive tanpa pernah menerima tautan atau akses melihat/mengunduh file (`driveFileUrl` dihapus untuk non-Admin), sementara Admin dapat meninjau, mengunduh, memverifikasi, dan menghapus soal.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`64 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **33/33 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@16`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+

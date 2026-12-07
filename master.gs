@@ -77,6 +77,41 @@ function getDefaultQaAspekMetaServer() {
   return [];
 }
 
+function getDefaultKontrolUnduhanServer() {
+  return {
+    masterAktif: true,
+    izinkanCetakGuru: true,
+    izinkanPdfGuru: true,
+    izinkanExcelGuru: true,
+    kunciEditBulanan: false,
+    kunciEditSas: false,
+    kunciEditPd: false,
+    kunciEditQa: false,
+    kunciEditOutstanding: false
+  };
+}
+
+function getDefaultTemplateCatatanWaliServer() {
+  return [
+    'Ananda menunjukkan kedisiplinan, adab, dan semangat belajar yang sangat baik bulan ini.',
+    'Ananda aktif mengikuti pembelajaran dan konsisten dalam pembiasaan ibadah harian.',
+    'Ananda perlu pendampingan dan motivasi lebih dalam menjaga kehadiran serta ketepatan waktu.',
+    'Ananda menunjukkan perkembangan positif dalam kemandirian dan kerja sama bersama teman.',
+    'Ananda perlu penguatan tambahan pada penguasaan materi harian dan ketelitian mengerjakan tugas.',
+    'Mohon sinergi orang tua untuk memantau pembiasaan shalat berjamaah dan membaca buku di rumah.'
+  ];
+}
+
+function getDefaultJudulDokumenServer() {
+  return {
+    hasilBelajar: 'LAPORAN HASIL BELAJAR',
+    pd: 'PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN & KESEHATAN',
+    qa1: 'LAPORAN QUALITY ASSURANCE (QA 1)',
+    qa2: 'GRAFIK CAPAIAN QUALITY ASSURANCE (QA 2)',
+    outstanding: 'OUTSTANDING STUDENT PROFILE'
+  };
+}
+
 function normalizeTahunAjaranListServer(rawList, activeTahun) {
   var def = ['2025/2026', '2026/2027', '2027/2028'];
   var src = Array.isArray(rawList) ? rawList : parseJsonArraySafe(rawList);
@@ -105,6 +140,9 @@ function getRaporSettings() {
   var defBulanan = getDefaultAturanBulananServer();
   var defPd = getDefaultMasterPdServer();
   var defQaAspek = getDefaultQaAspekMetaServer();
+  var defKontrol = getDefaultKontrolUnduhanServer();
+  var defTplWali = getDefaultTemplateCatatanWaliServer();
+  var defJudulDok = getDefaultJudulDokumenServer();
   var defGanjil = ['Juli', 'Agt', 'Sept', 'Okt', 'Nov'];
   var defGenap = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei'];
   try {
@@ -120,6 +158,9 @@ function getRaporSettings() {
       var pLvl = (pAt.levelLabels && typeof pAt.levelLabels === 'object') ? pAt.levelLabels : {};
       var pPd = (parsed.masterPdDefault && typeof parsed.masterPdDefault === 'object') ? parsed.masterPdDefault : {};
       var pQa = (Array.isArray(parsed.qaAspekMeta) && parsed.qaAspekMeta.length === 8) ? parsed.qaAspekMeta : defQaAspek;
+      var pKu = (parsed.kontrolUnduhan && typeof parsed.kontrolUnduhan === 'object') ? parsed.kontrolUnduhan : {};
+      var pJd = (parsed.judulDokumen && typeof parsed.judulDokumen === 'object') ? parsed.judulDokumen : {};
+      var pTplW = Array.isArray(parsed.templateCatatanWali) ? parsed.templateCatatanWali.filter(Boolean) : [];
       return {
         namaAplikasi: parsed.namaAplikasi || 'E-Rapor Terpadu',
         namaSekolah: parsed.namaSekolah || 'SDIT Robbani',
@@ -128,6 +169,7 @@ function getRaporSettings() {
         nipKepalaSekolah: parsed.nipKepalaSekolah || '',
         tempatTitimangsa: parsed.tempatTitimangsa || 'Banjarbaru',
         tanggalRapor: parsed.tanggalRapor || '23 Desember 2025',
+        tanggalLaporanBulanan: parsed.tanggalLaporanBulanan || '',
         tahunAjaran: thnAktif,
         semester: parsed.semester || 'Ganjil',
         ukuranKertas: parsed.ukuranKertas || 'F4',
@@ -188,7 +230,28 @@ function getRaporSettings() {
         watermarkRaporUrl: normalizeDriveImageUrl(parsed.watermarkRaporUrl || ''),
         loginCoverUrl: normalizeDriveImageUrl(parsed.loginCoverUrl || ''),
         logoHeaderUrl: normalizeDriveImageUrl(parsed.logoHeaderUrl || parsed.logoSekolahUrl || 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz'),
-        logoSidebarUrl: normalizeDriveImageUrl(parsed.logoSidebarUrl || parsed.logoHeaderUrl || 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ')
+        logoSidebarUrl: normalizeDriveImageUrl(parsed.logoSidebarUrl || parsed.logoHeaderUrl || 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ'),
+        logoPreloaderUrl: normalizeDriveImageUrl(parsed.logoPreloaderUrl || ''),
+        driveFolderSoalSasId: String(parsed.driveFolderSoalSasId || '').trim(),
+        kontrolUnduhan: {
+          masterAktif: pKu.masterAktif !== false,
+          izinkanCetakGuru: pKu.izinkanCetakGuru !== false,
+          izinkanPdfGuru: pKu.izinkanPdfGuru !== false,
+          izinkanExcelGuru: pKu.izinkanExcelGuru !== false,
+          kunciEditBulanan: Boolean(pKu.kunciEditBulanan),
+          kunciEditSas: Boolean(pKu.kunciEditSas),
+          kunciEditPd: Boolean(pKu.kunciEditPd),
+          kunciEditQa: Boolean(pKu.kunciEditQa),
+          kunciEditOutstanding: Boolean(pKu.kunciEditOutstanding)
+        },
+        judulDokumen: {
+          hasilBelajar: sanitizeInputText(pJd.hasilBelajar || defJudulDok.hasilBelajar, 100),
+          pd: sanitizeInputText(pJd.pd || defJudulDok.pd, 120),
+          qa1: sanitizeInputText(pJd.qa1 || defJudulDok.qa1, 100),
+          qa2: sanitizeInputText(pJd.qa2 || defJudulDok.qa2, 100),
+          outstanding: sanitizeInputText(pJd.outstanding || defJudulDok.outstanding, 100)
+        },
+        templateCatatanWali: pTplW.length > 0 ? pTplW : defTplWali
       };
     }
   } catch (e) {
@@ -203,6 +266,7 @@ function getRaporSettings() {
     nipKepalaSekolah: '',
     tempatTitimangsa: 'Banjarbaru',
     tanggalRapor: '23 Desember 2025',
+    tanggalLaporanBulanan: '',
     tahunAjaran: '2025/2026',
     semester: 'Ganjil',
     ukuranKertas: 'F4',
@@ -227,7 +291,12 @@ function getRaporSettings() {
     watermarkRaporUrl: '',
     loginCoverUrl: '',
     logoHeaderUrl: 'https://lh3.googleusercontent.com/d/1ZY2OgrsZ82B1jaQOrlpyeY0qh9OFgLWz',
-    logoSidebarUrl: 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ'
+    logoSidebarUrl: 'https://lh3.googleusercontent.com/d/1tBfEmEKCQAHQCDUzjU1xdueGnqHXLpeQ',
+    logoPreloaderUrl: '',
+    driveFolderSoalSasId: '',
+    kontrolUnduhan: defKontrol,
+    judulDokumen: defJudulDok,
+    templateCatatanWali: defTplWali
   };
 }
 
@@ -331,6 +400,43 @@ function saveRaporSettings(payload) {
       nextLocked = payload.lockedPeriods.map(function (x) { return sanitizeInputText(x, 40); }).filter(Boolean);
     }
 
+    var nextKontrol = JSON.parse(JSON.stringify(existing.kontrolUnduhan || getDefaultKontrolUnduhanServer()));
+    if (payload.kontrolUnduhan && typeof payload.kontrolUnduhan === 'object') {
+      var ik = payload.kontrolUnduhan;
+      ['masterAktif', 'izinkanCetakGuru', 'izinkanPdfGuru', 'izinkanExcelGuru', 'kunciEditBulanan', 'kunciEditSas', 'kunciEditPd', 'kunciEditQa', 'kunciEditOutstanding'].forEach(function (kk) {
+        if (ik[kk] !== undefined) nextKontrol[kk] = Boolean(ik[kk]);
+      });
+    }
+
+    var nextJudulDok = JSON.parse(JSON.stringify(existing.judulDokumen || getDefaultJudulDokumenServer()));
+    if (payload.judulDokumen && typeof payload.judulDokumen === 'object') {
+      var ij = payload.judulDokumen;
+      if (ij.hasilBelajar !== undefined) nextJudulDok.hasilBelajar = sanitizeInputText(ij.hasilBelajar, 100) || nextJudulDok.hasilBelajar;
+      if (ij.pd !== undefined) nextJudulDok.pd = sanitizeInputText(ij.pd, 120) || nextJudulDok.pd;
+      if (ij.qa1 !== undefined) nextJudulDok.qa1 = sanitizeInputText(ij.qa1, 100) || nextJudulDok.qa1;
+      if (ij.qa2 !== undefined) nextJudulDok.qa2 = sanitizeInputText(ij.qa2, 100) || nextJudulDok.qa2;
+      if (ij.outstanding !== undefined) nextJudulDok.outstanding = sanitizeInputText(ij.outstanding, 100) || nextJudulDok.outstanding;
+    }
+
+    var nextTplWali = existing.templateCatatanWali || getDefaultTemplateCatatanWaliServer();
+    if (Array.isArray(payload.templateCatatanWali)) {
+      var cleanedTplW = payload.templateCatatanWali.map(function (t) { return sanitizeInputText(t, 350); }).filter(Boolean);
+      if (cleanedTplW.length > 0) nextTplWali = cleanedTplW;
+    }
+
+    var nextDriveId = (payload.driveFolderSoalSasId !== undefined)
+      ? sanitizeInputText(payload.driveFolderSoalSasId, 200)
+      : (existing.driveFolderSoalSasId || '');
+    if (payload.driveFolderSoalSasId !== undefined && typeof extractDriveFolderIdServer === 'function') {
+      var extFid = extractDriveFolderIdServer(nextDriveId);
+      if (extFid) {
+        nextDriveId = extFid;
+        PropertiesService.getScriptProperties().setProperty('ROS_SOAL_SAS_FOLDER_ID', extFid);
+      } else if (!nextDriveId) {
+        PropertiesService.getScriptProperties().deleteProperty('ROS_SOAL_SAS_FOLDER_ID');
+      }
+    }
+
     var updated = {
       namaAplikasi: sanitizeInputText(payload.namaAplikasi, 80) || existing.namaAplikasi || 'E-Rapor Terpadu',
       namaSekolah: sanitizeInputText(payload.namaSekolah, 120) || existing.namaSekolah,
@@ -339,6 +445,7 @@ function saveRaporSettings(payload) {
       nipKepalaSekolah: (payload.nipKepalaSekolah !== undefined) ? sanitizeInputText(payload.nipKepalaSekolah, 50) : (existing.nipKepalaSekolah || ''),
       tempatTitimangsa: sanitizeInputText(payload.tempatTitimangsa, 80) || existing.tempatTitimangsa,
       tanggalRapor: sanitizeInputText(payload.tanggalRapor, 60) || existing.tanggalRapor,
+      tanggalLaporanBulanan: (payload.tanggalLaporanBulanan !== undefined) ? sanitizeInputText(payload.tanggalLaporanBulanan, 60) : (existing.tanggalLaporanBulanan || ''),
       tahunAjaran: tahunAktif,
       semester: semAktif,
       ukuranKertas: (payload.ukuranKertas !== undefined) ? (sanitizeInputText(payload.ukuranKertas, 10) === 'A4' ? 'A4' : 'F4') : existing.ukuranKertas,
@@ -363,7 +470,12 @@ function saveRaporSettings(payload) {
       watermarkRaporUrl: (payload.watermarkRaporUrl !== undefined) ? wmLogo : (existing.watermarkRaporUrl || ''),
       loginCoverUrl: (payload.loginCoverUrl !== undefined) ? coverLogo : (existing.loginCoverUrl || ''),
       logoHeaderUrl: (payload.logoHeaderUrl !== undefined) ? (headerLogo || existing.logoHeaderUrl) : existing.logoHeaderUrl,
-      logoSidebarUrl: (payload.logoSidebarUrl !== undefined) ? (sidebarLogo || headerLogo || existing.logoSidebarUrl) : existing.logoSidebarUrl
+      logoSidebarUrl: (payload.logoSidebarUrl !== undefined) ? (sidebarLogo || headerLogo || existing.logoSidebarUrl) : existing.logoSidebarUrl,
+      logoPreloaderUrl: (payload.logoPreloaderUrl !== undefined) ? normalizeDriveImageUrl(sanitizeInputText(payload.logoPreloaderUrl, 400)) : (existing.logoPreloaderUrl || ''),
+      driveFolderSoalSasId: nextDriveId,
+      kontrolUnduhan: nextKontrol,
+      judulDokumen: nextJudulDok,
+      templateCatatanWali: nextTplWali
     };
 
     PropertiesService.getScriptProperties().setProperty(APP_SETTINGS_PROP_KEY, JSON.stringify(updated));
@@ -2708,6 +2820,203 @@ function seedDummyKelas1DataServer(payload) {
     };
   } catch (err) {
     Logger.log('Error seedDummyKelas1DataServer: ' + err.toString());
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Tools Audit & Integritas Data (Khusus Admin, terinspirasi Monitoring Al-Qur'an R-1)
+ */
+function runDataAuditServer(payload) {
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var snap = getCachedDatabaseSnapshot(false);
+    var settings = getRaporSettings();
+    var tahun = sanitizeInputText(payload.tahunAjaran, 20) || settings.tahunAjaran;
+    var semester = sanitizeInputText(payload.semester, 20) === 'Genap' ? 'Genap' : 'Ganjil';
+    var semLow = semester.toLowerCase();
+
+    var kMap = buildKelasMapInternal();
+    var activeKelas = [];
+    Object.keys(kMap).forEach(function (kid) {
+      if (String(kMap[kid].status || 'Aktif').toLowerCase() === 'aktif') activeKelas.push(kMap[kid]);
+    });
+
+    var anomalies = [];
+    for (var kc = 0; kc < activeKelas.length; kc++) {
+      if (!String(activeKelas[kc].namaWaliKelas || '').trim()) {
+        anomalies.push({ kategori: 'Kelas & Wali', tingkat: 'Peringatan', item: 'Kelas ' + activeKelas[kc].namaKelas, keterangan: 'Belum memiliki Wali Kelas ditetapkan.' });
+      }
+    }
+
+    var sRows = snap.siswa || [];
+    var activeStudents = [];
+    var nisSeen = {};
+    var missingNisCount = 0;
+    var duplicateNisCount = 0;
+    for (var s = 0; s < sRows.length; s++) {
+      var sr = sRows[s];
+      if (String(sr[COL_SISWA.STATUS] || 'Aktif').trim().toLowerCase() !== 'aktif') continue;
+      var sid = String(sr[COL_SISWA.ID] || '').trim();
+      var nama = formatNamaTitleCase(String(sr[COL_SISWA.NAMA] || '').trim());
+      var nis = String(sr[COL_SISWA.NIS] || '').trim();
+      var nisn = String(sr[COL_SISWA.NISN] || '').trim();
+      var kidS = String(sr[COL_SISWA.ID_KELAS] || '').trim();
+      activeStudents.push({ idSiswa: sid, namaSiswa: nama, idKelas: kidS, nis: nis, nisn: nisn });
+      if (!nis || !nisn) {
+        missingNisCount += 1;
+        if (anomalies.length < 40) {
+          anomalies.push({ kategori: 'Identitas Siswa', tingkat: 'Belum Lengkap', item: nama, keterangan: (!nis ? 'NIS kosong ' : '') + (!nisn ? 'NISN kosong' : '') });
+        }
+      }
+      if (nis) {
+        if (nisSeen[nis]) {
+          duplicateNisCount += 1;
+          anomalies.push({ kategori: 'Duplikat NIS', tingkat: 'Anomali', item: nama + ' (NIS ' + nis + ')', keterangan: 'NIS ganda dengan siswa ' + nisSeen[nis] + '.' });
+        } else {
+          nisSeen[nis] = nama;
+        }
+      }
+      if (!kMap[kidS]) {
+        duplicateNisCount += 1;
+        anomalies.push({ kategori: 'Rombel Siswa', tingkat: 'Anomali', item: nama, keterangan: 'Terdaftar pada ID kelas yang tidak aktif/tidak ada.' });
+      }
+    }
+
+    var akRows = readSheetCachedFast(ss, SHEET_NAMES.NILAI_AKAD, DB_SCHEMA.NilaiAkademik.length);
+    var pdRows = readSheetCachedFast(ss, SHEET_NAMES.DATA_PD, DB_SCHEMA.DataPengembanganDiri.length);
+    var qaRows = readSheetCachedFast(ss, SHEET_NAMES.NILAI_QA, DB_SCHEMA.NilaiQa.length);
+    var outRows = snap.nilai || [];
+
+    var akOkByStu = {};
+    var emptyDescCount = 0;
+    for (var a = 0; a < akRows.length; a++) {
+      var ar = akRows[a];
+      if (String(ar[COL_NILAI_AKAD.TAHUN] || '').trim() !== tahun || String(ar[COL_NILAI_AKAD.SEMESTER] || '').trim().toLowerCase() !== semLow) continue;
+      var aSid = String(ar[COL_NILAI_AKAD.ID_SISWA] || '').trim();
+      if (ar[COL_NILAI_AKAD.RAPOR_BULAT] !== '' && ar[COL_NILAI_AKAD.RAPOR_BULAT] !== null) {
+        akOkByStu[aSid] = true;
+        if (!String(ar[COL_NILAI_AKAD.DESK1] || '').trim() || !String(ar[COL_NILAI_AKAD.DESK2] || '').trim()) {
+          emptyDescCount += 1;
+        }
+      }
+    }
+    if (emptyDescCount > 0) {
+      anomalies.push({ kategori: 'Deskripsi Rapor', tingkat: 'Belum Lengkap', item: emptyDescCount + ' entri nilai mapel', keterangan: 'Deskripsi 1 atau Deskripsi 2 masih kosong pada periode ' + tahun + ' ' + semester + '.' });
+    }
+
+    var pdOkByStu = {};
+    for (var p = 0; p < pdRows.length; p++) {
+      var pr = pdRows[p];
+      if (String(pr[COL_PD.TAHUN] || '').trim() !== tahun || String(pr[COL_PD.SEMESTER] || '').trim().toLowerCase() !== semLow) continue;
+      pdOkByStu[String(pr[COL_PD.ID_SISWA] || '').trim()] = true;
+    }
+    var qaOkByStu = {};
+    for (var q = 0; q < qaRows.length; q++) {
+      var qr = qaRows[q];
+      if (String(qr[COL_NILAI_QA.TAHUN] || '').trim() !== tahun || String(qr[COL_NILAI_QA.SEMESTER] || '').trim().toLowerCase() !== semLow) continue;
+      qaOkByStu[String(qr[COL_NILAI_QA.ID_SISWA] || '').trim()] = true;
+    }
+    var outOkByStu = {};
+    for (var o = 0; o < outRows.length; o++) {
+      var orow = outRows[o];
+      if (String(orow[COL_NILAI.TAHUN] || '').trim() !== tahun || String(orow[COL_NILAI.SEMESTER] || '').trim().toLowerCase() !== semLow) continue;
+      outOkByStu[String(orow[COL_NILAI.ID_SISWA] || '').trim()] = true;
+    }
+
+    var siapCount = 0;
+    var belumCount = 0;
+    for (var si = 0; si < activeStudents.length; si++) {
+      var stId = activeStudents[si].idSiswa;
+      if (akOkByStu[stId] && pdOkByStu[stId] && qaOkByStu[stId] && outOkByStu[stId]) siapCount += 1;
+      else belumCount += 1;
+    }
+
+    return {
+      status: 'success',
+      summary: {
+        totalMaster: activeStudents.length,
+        totalComplete: siapCount,
+        totalIncomplete: belumCount + (missingNisCount > 0 ? 1 : 0) + (emptyDescCount > 0 ? 1 : 0),
+        totalAnomalies: duplicateNisCount + anomalies.filter(function (x) { return x.tingkat === 'Anomali'; }).length
+      },
+      anomalies: anomalies.slice(0, 60)
+    };
+  } catch (err) {
+    Logger.log('Error runDataAuditServer: ' + err.toString());
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+/**
+ * Alat Kenaikan Kelas / Kelulusan Massal per Rombel (Khusus Admin)
+ */
+function promoteStudentsClassBatchServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var sourceId = sanitizeInputText(payload.sourceKelasId, 40);
+    var targetId = sanitizeInputText(payload.targetKelasId, 40);
+    var mode = sanitizeInputText(payload.mode, 20) || 'promote';
+    if (!sourceId) return { status: 'error', message: 'Pilih kelas asal terlebih dahulu.' };
+    if (mode === 'promote' && (!targetId || targetId === sourceId)) {
+      return { status: 'error', message: 'Pilih kelas tujuan yang berbeda dari kelas asal.' };
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.SISWA);
+    if (!sheet || sheet.getLastRow() <= 1) return { status: 'error', message: 'Data siswa masih kosong.' };
+
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, DB_SCHEMA.DataSiswa.length).getDisplayValues();
+    var updates = {};
+    var movedCount = 0;
+    var note = (mode === 'graduate') ? ('Lulus massal pada ' + nowJakartaStr()) : ('Kenaikan kelas massal pada ' + nowJakartaStr());
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (String(r[COL_SISWA.ID_KELAS] || '').trim() !== sourceId) continue;
+      if (String(r[COL_SISWA.STATUS] || 'Aktif').trim().toLowerCase() !== 'aktif') continue;
+      var nextRow = r.slice();
+      if (mode === 'graduate') {
+        nextRow[COL_SISWA.STATUS] = 'Lulus';
+        nextRow[COL_SISWA.CATATAN_MUTASI] = note;
+      } else {
+        nextRow[COL_SISWA.ID_KELAS] = targetId;
+        nextRow[COL_SISWA.CATATAN_MUTASI] = note;
+      }
+      updates[String(i + 2)] = nextRow;
+      movedCount += 1;
+    }
+
+    if (movedCount === 0) {
+      return { status: 'error', message: 'Tidak ada siswa berstatus Aktif di kelas asal.' };
+    }
+
+    batchUpdateSheetRowsFast(sheet, updates, DB_SCHEMA.DataSiswa.length);
+    SpreadsheetApp.flush();
+    invalidateAppCaches();
+
+    return {
+      status: 'success',
+      movedCount: movedCount,
+      message: (mode === 'graduate'
+        ? (movedCount + ' siswa berhasil diluluskan.')
+        : (movedCount + ' siswa berhasil dipindahkan ke kelas tujuan.'))
+    };
+  } catch (err) {
+    Logger.log('Error promoteStudentsClassBatchServer: ' + err.toString());
     return { status: 'error', message: err.toString() };
   } finally {
     lock.releaseLock();

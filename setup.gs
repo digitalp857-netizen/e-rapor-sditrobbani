@@ -20,7 +20,8 @@ var SHEET_NAMES = {
   DATA_PD: 'DataPengembanganDiri',
   MASTER_QA: 'MasterIndikatorQa',
   NILAI_QA: 'NilaiQa',
-  LAPORAN_BULANAN: 'LaporanBulanan'
+  LAPORAN_BULANAN: 'LaporanBulanan',
+  SOAL_SAS: 'PengumpulanSoalSas'
 };
 
 var DB_SCHEMA = {
@@ -38,7 +39,8 @@ var DB_SCHEMA = {
   DataPengembanganDiri: ['IDPd', 'Timestamp', 'TahunAjaran', 'Semester', 'IDKelas', 'IDSiswa', 'IcbNilai', 'LiterasiNilai', 'LiterasiBukuJson', 'EkskulNilai', 'EkskulNama', 'EkskulKeterampilan', 'PramukaNilai', 'PramukaJabatan', 'PramukaKeterampilan', 'Sikap', 'Kedisiplinan', 'Kebersihan', 'Sakit', 'Izin', 'Alpha', 'TinggiBadan', 'BeratBadan', 'Pendengaran', 'Penglihatan', 'Gigi', 'KesehatanLainnya', 'CatatanGuru', 'DiisiOleh'],
   MasterIndikatorQa: ['IDIndikatorQa', 'TahunAjaran', 'Semester', 'Jenjang', 'NoAspek', 'KodeAspek', 'NamaAspek', 'KodeIndikator', 'TeksIndikator', 'Urutan', 'Status'],
   NilaiQa: ['IDNilaiQa', 'Timestamp', 'TahunAjaran', 'Semester', 'IDKelas', 'IDSiswa', 'BulanHeaderJson', 'SkorBulanJson', 'RingkasanAspekJson', 'DiisiOleh'],
-  LaporanBulanan: ['IDLaporan', 'Timestamp', 'TahunAjaran', 'Semester', 'Bulan', 'IDKelas', 'IDSiswa', 'HariEfektif', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Sikap', 'Kedisiplinan', 'Kebersihan', 'TinggiBadan', 'BeratBadan', 'BukuLiterasi', 'EkskulCatatan', 'CatatanWali', 'DiisiOleh']
+  LaporanBulanan: ['IDLaporan', 'Timestamp', 'TahunAjaran', 'Semester', 'Bulan', 'IDKelas', 'IDSiswa', 'HariEfektif', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Sikap', 'Kedisiplinan', 'Kebersihan', 'TinggiBadan', 'BeratBadan', 'BukuLiterasi', 'EkskulCatatan', 'CatatanWali', 'DiisiOleh'],
+  PengumpulanSoalSas: ['IDPengumpulan', 'Timestamp', 'TahunAjaran', 'Semester', 'IDKelas', 'NamaKelas', 'IDMapel', 'NamaMapel', 'IDGuru', 'NamaGuru', 'NamaFile', 'MimeType', 'UkuranByte', 'DriveFileId', 'DriveFileUrl', 'CatatanGuru', 'StatusVerifikasi', 'CatatanAdmin', 'UpdatedAt']
 };
 
 // Pemetaan kolom berbasis indeks 0-based (kebal terhadap perubahan teks header di Sheets)
@@ -57,6 +59,7 @@ var COL_PD         = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, ID_KELAS: 4, 
 var COL_MASTER_QA  = { ID: 0, TAHUN: 1, SEMESTER: 2, JENJANG: 3, NO_ASPEK: 4, KODE_ASPEK: 5, NAMA_ASPEK: 6, KODE_IND: 7, TEKS_IND: 8, URUTAN: 9, STATUS: 10 };
 var COL_NILAI_QA   = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, ID_KELAS: 4, ID_SISWA: 5, BULAN_JSON: 6, SKOR_JSON: 7, RINGKASAN_JSON: 8, DIISI_OLEH: 9 };
 var COL_LAPORAN_BULANAN = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, BULAN: 4, ID_KELAS: 5, ID_SISWA: 6, HARI_EFEKTIF: 7, HADIR: 8, SAKIT: 9, IZIN: 10, ALPHA: 11, SIKAP: 12, DISIPLIN: 13, KEBERSIHAN: 14, TINGGI: 15, BERAT: 16, LITERASI: 17, EKSKUL: 18, CATATAN: 19, DIISI_OLEH: 20 };
+var COL_SOAL_SAS   = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, ID_KELAS: 4, NAMA_KELAS: 5, ID_MAPEL: 6, NAMA_MAPEL: 7, ID_GURU: 8, NAMA_GURU: 9, NAMA_FILE: 10, MIME: 11, UKURAN: 12, DRIVE_ID: 13, DRIVE_URL: 14, CATATAN_GURU: 15, STATUS: 16, CATATAN_ADMIN: 17, UPDATED_AT: 18 };
 
 /**
  * Inisialisasi / Migrasi Database Non-Destruktif (Idempoten)
