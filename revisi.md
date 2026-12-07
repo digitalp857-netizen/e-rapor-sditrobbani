@@ -365,3 +365,11 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **39/39 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@24`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Halaman Login Editorial Split-Screen Profesional `@25` (`2026-12-07`)
+- **Desain Split-Screen Editorial ([index.html](index.html), [css.html](css.html), [js_core.html](js_core.html)):**
+  - **Sisi Kiri (`.login-editorial-canvas`):** Kanvas Deep Navy Robbani tanpa pola kotak *diamond* maupun gelombang pojok, menampilkan *headline* rata-kiri, jendela pratinjau produk nyata (*Ringkasan Kesiapan Rapor* dengan *progress bar*), serta dukungan foto *cover* sekolah otomatis dengan *dark scrim* yang tetap kontras.
+  - **Sisi Kanan (Putih Murni):** Kanvas form putih penuh tanpa efek kaca keruh, menampilkan logo resmi sekolah (`#loginFormLogo`) di atas form, label mikro di setiap input, hirarki tombol jelas (*Masuk* solid navy + pemisah `#loginRegisterDivider` + *Daftar* netral), dan tampilan ringkas di HP agar form langsung terlihat.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`< 80 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **40/40 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@25`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+

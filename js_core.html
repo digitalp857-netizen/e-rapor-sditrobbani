@@ -318,13 +318,22 @@ function applyBrandingSettingsUI(set) {
   if (lbTitle) lbTitle.textContent = loginTitleText;
   if (lbSchoolMob) lbSchoolMob.textContent = school.toUpperCase();
   if (lbTitleMob) lbTitleMob.textContent = loginTitleText;
+  var lfTitle = document.getElementById('loginFormAppTitle');
+  var lfSchool = document.getElementById('loginFormSchoolName');
+  if (lfTitle) {
+    if (appName.toLowerCase() === 'raporin.id') lfTitle.innerHTML = 'Raporin<span class="text-robbaniGreen">.id</span>';
+    else lfTitle.textContent = appName;
+  }
+  if (lfSchool) lfSchool.textContent = school;
   if (fCopy) fCopy.textContent = '\u00A9 2026 ' + rawFooter;
   if (sCopy) sCopy.textContent = '\u00A9 2026 ' + school;
   if (lFooterCopy) lFooterCopy.textContent = '\u00A9 2026 ' + rawFooter;
   if (typeof updateHeaderPeriodStatus === 'function') updateHeaderPeriodStatus();
 
   var regBtn = document.getElementById('btnOpenRegisterModal');
+  var regDiv = document.getElementById('loginRegisterDivider');
   if (regBtn) regBtn.classList.toggle('hidden', set.pendaftaranTerbuka === false);
+  if (regDiv) regDiv.classList.toggle('hidden', set.pendaftaranTerbuka === false);
 
   var grpBul = document.getElementById('sidebarGroupBulanan');
   if (grpBul) {
@@ -341,6 +350,19 @@ function applyBrandingSettingsUI(set) {
       hImg.classList.remove('hidden');
     } else {
       hImg.classList.add('hidden');
+    }
+  }
+  var lfImg = document.getElementById('loginFormLogo');
+  var lfFallback = document.getElementById('loginFormLogoFallback');
+  var formLogoSrc = headerLogo || sidebarLogo;
+  if (lfImg) {
+    if (formLogoSrc) {
+      lfImg.src = formLogoSrc;
+      lfImg.classList.remove('hidden');
+      if (lfFallback) lfFallback.classList.add('hidden');
+    } else {
+      lfImg.classList.add('hidden');
+      if (lfFallback) lfFallback.classList.remove('hidden');
     }
   }
 
