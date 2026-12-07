@@ -545,8 +545,8 @@ function savePengembanganDiriBatch(payload) {
     if (!tahun || !idKelas || entries.length === 0) {
       return { status: 'error', message: 'Tidak ada data siswa yang dikirim untuk disimpan.' };
     }
-    if (isPeriodLockedForUser(auth.user, tahun, semester)) {
-      return { status: 'error', message: 'Periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'pd')) {
+      return { status: 'error', message: 'Input Pengembangan Diri atau periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -668,8 +668,8 @@ function saveNilaiAkademikDirectWali(payload) {
     if (!tahun || !idKelas || !idSiswa || items.length === 0) {
       return { status: 'error', message: 'Data siswa dan daftar nilai mapel wajib lengkap.' };
     }
-    if (isPeriodLockedForUser(auth.user, tahun, semester)) {
-      return { status: 'error', message: 'Periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'pd')) {
+      return { status: 'error', message: 'Input Pengembangan Diri atau periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -917,7 +917,7 @@ function buildHasilBelajarPageHtmlServer(student, mapelList, nilaiMap, set, tahu
       '</tbody>' +
     '</table>';
 
-  return wrapUniformSheetHtmlServer(bodyTable, 'LAPORAN HASIL BELAJAR', set, logoUri, wmUri, kopBawahUri, hasPageBreak);
+  return wrapUniformSheetHtmlServer(bodyTable, ((set.judulDokumen && set.judulDokumen.hasilBelajar) || 'LAPORAN HASIL BELAJAR'), set, logoUri, wmUri, kopBawahUri, hasPageBreak);
 }
 
 function buildPengembanganDiriPageHtmlServer(student, pdConfig, pdData, set, tahunAjaran, semester, logoUri, wmUri, kopBawahUri, hasPageBreak) {
@@ -1062,7 +1062,7 @@ function buildPengembanganDiriPageHtmlServer(student, pdConfig, pdData, set, tah
       '<div style="text-align:center;margin-top:6px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlServer(set.namaSekolah || 'SDIT Robbani') + '<div style="height:40px;"></div>' + kepsekHtml + nipKepsekLine + '</div>' +
     '</div>';
 
-  return wrapUniformSheetHtmlServer(bodyHtml, 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN', set, logoUri, wmUri, kopBawahUri, hasPageBreak);
+  return wrapUniformSheetHtmlServer(bodyHtml, ((set.judulDokumen && set.judulDokumen.pd) || 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN'), set, logoUri, wmUri, kopBawahUri, hasPageBreak);
 }
 
 function buildAkademikPdfDocumentServer(pagesHtml, ukuranKertas) {
@@ -1081,6 +1081,11 @@ function buildAkademikPdfDocumentServer(pagesHtml, ukuranKertas) {
 function generateRaporAkademikPdfInternal(payload, isBulk) {
   ensureDatabaseReady();
   if (!payload) return { status: 'error', message: 'Payload kosong.' };
+  var authAk = requireAuthSession(payload.sessionToken);
+  if (!authAk.ok) return { status: 'error', message: authAk.message };
+  if (!isDownloadActionAllowedServer(authAk.user, 'pdf')) {
+    return { status: 'error', message: 'Akses unduh PDF untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
+  }
   var ws = getRaporAkademikWorkspace({
     sessionToken: payload.sessionToken,
     tahunAjaran: payload.tahunAjaran,

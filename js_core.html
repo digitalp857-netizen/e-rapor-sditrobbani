@@ -2327,18 +2327,38 @@ function applyDownloadControlSettingsClient() {
   var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false };
   if (roles.isAdmin) return;
   var ku = (APP_STATE.settings && APP_STATE.settings.kontrolUnduhan) ? APP_STATE.settings.kontrolUnduhan : { masterAktif: true, izinkanCetakGuru: true, izinkanPdfGuru: true, izinkanExcelGuru: true };
-  var allowCetak = Boolean(ku.masterAktif !== false && ku.izinkanCetakGuru !== false);
-  var allowPdf = Boolean(ku.masterAktif !== false && ku.izinkanPdfGuru !== false);
-  var allowExcel = Boolean(ku.masterAktif !== false && ku.izinkanExcelGuru !== false);
+  var active = Boolean(ku.masterAktif !== false);
+  var allowCetak = Boolean(!active || ku.izinkanCetakGuru !== false);
+  var allowPdf = Boolean(!active || ku.izinkanPdfGuru !== false);
+  var allowExcel = Boolean(!active || ku.izinkanExcelGuru !== false);
   var toggleEls = function (selector, allowed) {
     var els = document.querySelectorAll(selector);
     for (var i = 0; i < els.length; i++) {
       els[i].classList.toggle('hidden', !allowed);
     }
   };
-  toggleEls('#btnPcPrintAll, [id^="btnPcPrint_"]', allowCetak);
-  toggleEls('#btnPcPdfAll, [id^="btnPcPdf_"]', allowPdf);
-  toggleEls('#btnDashBulExportExcel, [onclick*="exportDashboard"], [onclick*="exportSas"], [onclick*="exportRekap"]', allowExcel);
+  toggleEls('#btnPcPrintAll, [id^="btnPcPrint_"], #btnLbPrintSingle, #btnLbPrintBulk, [onclick*="printLb"], [onclick*="printQa"], [onclick*="printRa"], [onclick*="printSas"], [onclick*="openPrintActionModal(\'print\')"]', allowCetak);
+  toggleEls('#btnPcPdfAll, [id^="btnPcPdf_"], #btnLbPdfSingle, #btnLbPdfBulk, #btnQaPdfSingle, #btnQaPdfBulk, #btnRaPdfSingle, #btnRaPdfBulk, [onclick*="exportSas"][onclick*="Pdf"], [onclick*="openPrintActionModal(\'pdf\')"]', allowPdf);
+  toggleEls('#btnDashBulExportExcel, [onclick*="exportDashboard"], [onclick*="exportSas"][onclick*="Excel"], [onclick*="exportLbKelasExcel"], [onclick*="exportRaLegerExcel"], [onclick*="exportRaPdExcel"], [onclick*="exportQaNilaiExcel"], [onclick*="exportRekapOutstandingExcel"]', allowExcel);
+
+  var lockBtn = function (id, locked) {
+    var b = document.getElementById(id);
+    if (!b) return;
+    b.disabled = Boolean(locked);
+    b.classList.toggle('opacity-50', Boolean(locked));
+    b.classList.toggle('cursor-not-allowed', Boolean(locked));
+    if (locked) b.title = 'Input modul ini sedang dikunci oleh Admin';
+    else b.removeAttribute('title');
+  };
+  lockBtn('btnLbSaveBatch', active && ku.kunciEditBulanan);
+  lockBtn('btnSaveSasScores', active && ku.kunciEditSas);
+  lockBtn('btnSaveNilaiAkad', active && ku.kunciEditSas);
+  lockBtn('btnSubmitUploadSoalSas', active && ku.kunciEditSas);
+  lockBtn('btnRaSavePd', active && ku.kunciEditPd);
+  lockBtn('btnQaSaveNilai', active && ku.kunciEditQa);
+  lockBtn('btnSimpanPerSiswa', active && ku.kunciEditOutstanding);
+  lockBtn('btnSimpanDanLanjut', active && ku.kunciEditOutstanding);
+  lockBtn('btnSimpanQuickFill', active && ku.kunciEditOutstanding);
 }
 
 function forceRefreshWorkspace() {

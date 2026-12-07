@@ -125,7 +125,7 @@ function populateQaFilters() {
 
   var badge = document.getElementById('qaRoleBadge');
   if (badge) {
-    badge.textContent = roles.isAdmin ? 'Admin (Pantau & Master QA)' : 'Wali Kelas';
+    badge.textContent = roles.isAdmin ? 'Admin (Edit Skor & Master QA)' : 'Wali Kelas';
   }
 }
 
@@ -914,15 +914,16 @@ function buildQaSvgChartClient(titleLines, summaryList, isPercent) {
   return svg;
 }
 
-function wrapQaClientSheetHtml(innerHtml, set, tahunAjaran, extraStyle) {
+function wrapQaClientSheetHtml(innerHtml, set, tahunAjaran, extraStyle, customTitleOpt) {
   var isA4 = String(set.ukuranKertas || '').toUpperCase() === 'A4';
   var sheetClass = isA4 ? 'raport-f4-sheet raport-a4-sheet' : 'raport-f4-sheet';
   var kopAtas = '';
   if (set.tampilkanLogoKop && set.logoSekolahUrl) {
     kopAtas = '<div style="text-align:left;margin-bottom:1px;"><img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:46px;width:auto;max-width:220px;object-fit:contain;display:block;" alt="Logo" referrerpolicy="no-referrer"></div>';
   }
+  var judulDoc = escapeHtmlClient(String(customTitleOpt || 'PENILAIAN QUALITY ASSURANCE').toUpperCase());
   var titleBlock = '<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:10.5pt;font-weight:bold;line-height:1.18;margin:0 0 6px 0;">' +
-    'PENILAIAN QUALITY ASSURANCE<br>' +
+    judulDoc + '<br>' +
     escapeHtmlClient(String(set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + '<br>' +
     'TAHUN AJARAN ' + escapeHtmlClient(tahunAjaran) +
   '</div>';
@@ -971,7 +972,7 @@ function buildQa1ClientSheetHtml(stu, indicators, skMap, set, tahunAjaran, extra
     }
   });
   body += '</table>';
-  return wrapQaClientSheetHtml(body, set, tahunAjaran, extraStyle);
+  return wrapQaClientSheetHtml(body, set, tahunAjaran, extraStyle, (set.judulDokumen && set.judulDokumen.qa1) || 'PENILAIAN QUALITY ASSURANCE');
 }
 
 function buildQa2ClientSheetHtml(stu, aspekMeta, indicators, skMap, set, tahunAjaran, extraStyle) {
@@ -1010,7 +1011,7 @@ function buildQa2ClientSheetHtml(stu, aspekMeta, indicators, skMap, set, tahunAj
       '</table>' +
       '<div style="text-align:center;margin-top:10px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<div style="height:48px;"></div>' + kepsekHtml + '</div>' +
     '</div>';
-  return wrapQaClientSheetHtml(body, set, tahunAjaran, extraStyle);
+  return wrapQaClientSheetHtml(body, set, tahunAjaran, extraStyle, (set.judulDokumen && set.judulDokumen.qa2) || 'PENILAIAN QUALITY ASSURANCE');
 }
 
 function buildQaPagesForStudentList(studentList, docType, isPrint) {

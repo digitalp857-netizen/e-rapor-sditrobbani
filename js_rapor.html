@@ -1002,7 +1002,7 @@ function formatSigneeNameHtml(name, refMaxLen) {
 }
 
 function buildPreviewSheetHtml(stu, programs, set) {
-  var judul = 'OUTSTANDING STUDENT PROFILE';
+  var judul = escapeHtmlClient((set.judulDokumen && set.judulDokumen.outstanding) || 'OUTSTANDING STUDENT PROFILE');
   var namaSiswa = escapeHtmlClient(formatNamaTitleCase(stu.namaSiswa || '-'));
   var nis = escapeHtmlClient(stu.nis || '-');
   var nisn = escapeHtmlClient(stu.nisn || '-');

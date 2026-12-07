@@ -233,8 +233,8 @@ function saveLaporanBulananBatch(payload) {
     if (!tahun || !bulan || !idKelas) {
       return { status: 'error', message: 'Periode, bulan, dan kelas wajib diisi.' };
     }
-    if (isPeriodLockedForUser(auth.user, tahun, semester)) {
-      return { status: 'error', message: 'Periode ' + tahun + ' (' + semester + ') dikunci oleh Admin.' };
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'bulanan')) {
+      return { status: 'error', message: 'Input Laporan Bulanan atau periode ' + tahun + ' (' + semester + ') sedang dikunci oleh Admin.' };
     }
 
     var entries = Array.isArray(payload.entries) ? payload.entries : [];
@@ -704,7 +704,7 @@ function buildLaporanBulananPageHtmlServer(st, rec, qaInfo, akadInfo, set, tahun
   qaInfo = qaInfo || {};
   akadInfo = akadInfo || {};
   var titimangsa = escapeHtmlServer(set.tempatTitimangsa || 'Banjarbaru');
-  var tglRapor = escapeHtmlServer(set.tanggalRapor || '');
+  var tglRapor = escapeHtmlServer(set.tanggalLaporanBulanan || set.tanggalRapor || '');
   var rawWali = String(st.namaWaliKelas || '-').trim();
   var rawKepsek = String(set.namaKepalaSekolah || '-').trim();
   var maxLen = Math.max(rawWali.length, rawKepsek.length);
@@ -844,6 +844,11 @@ function getLaporanBulananPrintHtmlServer(payload) {
   try {
     ensureDatabaseReady();
     payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+    if (!isDownloadActionAllowedServer(auth.user, 'cetak')) {
+      return { status: 'error', message: 'Akses cetak laporan untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
+    }
     var singleId = (payload.mode === 'all') ? '' : sanitizeInputText(payload.idSiswa, 40);
     var res = buildLaporanBulananDocServer(payload, singleId);
     if (res.status !== 'success') return res;
@@ -857,6 +862,11 @@ function generateLaporanBulananPdfServer(payload) {
   try {
     ensureDatabaseReady();
     payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+    if (!isDownloadActionAllowedServer(auth.user, 'pdf')) {
+      return { status: 'error', message: 'Akses unduh PDF untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
+    }
     var singleId = (payload.mode === 'all') ? '' : sanitizeInputText(payload.idSiswa, 40);
     var res = buildLaporanBulananDocServer(payload, singleId);
     if (res.status !== 'success') return res;

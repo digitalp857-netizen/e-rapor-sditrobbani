@@ -284,3 +284,19 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **33/33 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@16`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Audit Hardening `@17`: Enforcement Kunci/Unduhan, 5 Judul Dokumen, Tanggal Bulanan & Tombol Seragam (`2026-12-07`)
+- **Penegakan Nyata Kontrol Unduhan & Kunci Edit Modul (`Kode.gs`, `laporan_bulanan.gs`, `sas.gs`, `rapor_akademik.gs`, `qa.gs`, `rapor.gs`, `dashboard_terpadu.gs`, `js_core.html`):**
+  - Memperluas `isPeriodLockedForUser(user, tahun, semester, moduleKey)` untuk membaca flag `kontrolUnduhan.kunciEditBulanan/Sas/Pd/Qa/Outstanding` ketika `masterAktif` menyala, serta menerapkannya di seluruh endpoint simpan termasuk `uploadSoalSasFileServer` (lengkap dengan guard `!sheet`).
+  - Menambahkan `isDownloadActionAllowedServer(user, actionType)` dan menerapkannya pada seluruh 12 endpoint cetak/PDF di backend agar non-Admin tidak bisa memanggil PDF/cetak saat dinonaktifkan Admin.
+  - Memperluas `applyDownloadControlSettingsClient()` di `js_core.html` untuk menyembunyikan tombol cetak/PDF/Excel di seluruh modul sekaligus mengunci tombol simpan modul saat `kunciEdit*` aktif untuk guru.
+  - Menaikkan versi *cache* server ke `ROS_SH_V5_v` dan `ROS_SNAP_V3_v` sesuai Standar #3 `/audit`.
+- **Kabel Penuh 5 Judul Dokumen Rapor & Tanggal Laporan Bulanan Terpisah (`rapor_akademik.gs`, `qa.gs`, `rapor.gs`, `laporan_bulanan.gs`, `js_rapor_akademik.html`, `js_qa.html`, `js_rapor.html`, `js_laporan_bulanan.html`):**
+  - Menghubungkan `set.judulDokumen` (`hasilBelajar`, `pd`, `qa1`, `qa2`, `outstanding`) pada generator PDF server maupun pratinjau klien.
+  - Menghubungkan `set.tanggalLaporanBulanan` (dengan *fallback* `set.tanggalRapor`) pada cetak PDF & pratinjau serta ekspor Excel `Laporan Bulanan`.
+- **Seragam Warna Tombol Cetak (Biru) / PDF (Merah), Badge Admin QA & Responsif 4 Zona (`view_cetak.html`, `view_laporan_bulanan.html`, `view_qa.html`, `view_rapor_akademik.html`, `js_qa.html`, `view_sas.html`, `js_sas.html`):**
+  - Menyeragamkan seluruh tombol Cetak menjadi biru (`bg-robbaniBlue`/`bg-sky-600`) dan Unduh PDF menjadi merah (`bg-rose-600`/`bg-rose-700`) di keempat view modul.
+  - Memperbaiki teks badge `#qaRoleBadge` menjadi `Admin (Edit Skor & Master QA)` serta menambahkan `min-w-0` dan `whitespace-nowrap` pada form & tabel Drop-Box Soal SAS.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`64 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **34/34 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@17`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+

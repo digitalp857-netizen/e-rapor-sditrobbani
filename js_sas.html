@@ -2425,17 +2425,17 @@ function loadSoalSasList() {
       var aksesCell = '';
       if (isAdm) {
         aksesCell = '<div class="inline-flex flex-wrap items-center justify-center gap-1">' +
-          '<button type="button" onclick="downloadSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">Unduh</button>' +
-          (it.driveFileUrl ? '<a href="' + escapeHtmlClient(it.driveFileUrl) + '" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-[10px] font-extrabold">Drive</a>' : '') +
+          '<button type="button" onclick="downloadSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">Unduh</button>' +
+          (it.driveFileUrl ? '<a href="' + escapeHtmlClient(it.driveFileUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-[10px] font-extrabold">Drive</a>' : '') +
           '<select onchange="updateStatusSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\', this.value)" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] font-bold bg-white cursor-pointer">' +
             '<option value="Terkumpul"' + (it.statusVerifikasi === 'Terkumpul' ? ' selected' : '') + '>Terkumpul</option>' +
             '<option value="Terverifikasi"' + (it.statusVerifikasi === 'Terverifikasi' ? ' selected' : '') + '>Terverifikasi</option>' +
             '<option value="Perlu Revisi"' + (it.statusVerifikasi === 'Perlu Revisi' ? ' selected' : '') + '>Perlu Revisi</option>' +
           '</select>' +
-          '<button type="button" onclick="deleteSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">&times;</button>' +
+          '<button type="button" onclick="deleteSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">&times;</button>' +
         '</div>';
       } else {
-        aksesCell = '<span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Terkunci (Khusus Admin)</span>';
+        aksesCell = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Terkunci (Khusus Admin)</span>';
       }
       return '<tr class="hover:bg-slate-50">' +
         '<td class="col-no-cell text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
@@ -2443,7 +2443,7 @@ function loadSoalSasList() {
         '<td class="text-xs font-semibold text-slate-700">' + escapeHtmlClient(it.namaGuru) + '</td>' +
         '<td><div class="font-semibold text-slate-800">' + escapeHtmlClient(it.namaFile) + '</div><div class="text-[10px] text-slate-400">' + formatByteSizeClient(it.ukuranByte) + '</div></td>' +
         '<td class="text-center text-[11px] text-slate-600 whitespace-nowrap">' + escapeHtmlClient(it.timestamp) + '</td>' +
-        '<td class="text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + stCls + '">' + escapeHtmlClient(it.statusVerifikasi) + '</span>' + (it.catatanAdmin ? '<div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtmlClient(it.catatanAdmin) + '</div>' : '') + '</td>' +
+        '<td class="text-center"><span class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + stCls + '">' + escapeHtmlClient(it.statusVerifikasi) + '</span>' + (it.catatanAdmin ? '<div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtmlClient(it.catatanAdmin) + '</div>' : '') + '</td>' +
         '<td class="text-center">' + aksesCell + '</td>' +
       '</tr>';
     }).join('');

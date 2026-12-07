@@ -150,7 +150,7 @@ function readSheetCachedFast(ss, sheetName, colCount, forceRefresh) {
     return _MEM_SHEET_CACHE[ver][sheetName];
   }
   var cache = CacheService.getScriptCache();
-  var metaKey = 'ROS_SH_V4_v' + ver + '_' + sheetName + '_M';
+  var metaKey = 'ROS_SH_V5_v' + ver + '_' + sheetName + '_M';
   if (!forceRefresh) {
     try {
       var metaRaw = cache.get(metaKey);
@@ -164,7 +164,7 @@ function readSheetCachedFast(ss, sheetName, colCount, forceRefresh) {
         if (meta && meta.chunks > 0) {
           var keys = [];
           for (var c = 0; c < meta.chunks; c++) {
-            keys.push('ROS_SH_V4_v' + ver + '_' + sheetName + '_C' + c);
+            keys.push('ROS_SH_V5_v' + ver + '_' + sheetName + '_C' + c);
           }
           var fetched = cache.getAll(keys);
           var joined = '';
@@ -199,7 +199,7 @@ function readSheetCachedFast(ss, sheetName, colCount, forceRefresh) {
         var toPut = {};
         toPut[metaKey] = JSON.stringify({ chunks: numChunks });
         for (var i = 0; i < numChunks; i++) {
-          toPut['ROS_SH_V4_v' + ver + '_' + sheetName + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
+          toPut['ROS_SH_V5_v' + ver + '_' + sheetName + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
         }
         cache.putAll(toPut, 21600);
       }
@@ -234,17 +234,46 @@ function batchUpdateSheetRowsFast(sheet, rowMapByRowNum, colCount, startColOpt) 
 }
 
 /**
- * Cek apakah periode (TahunAjaran|Semester) sedang dikunci Admin bagi user non-Admin
+ * Cek apakah periode (TahunAjaran|Semester) atau modul sedang dikunci Admin bagi user non-Admin
  */
-function isPeriodLockedForUser(user, tahunAjaran, semester) {
+function isPeriodLockedForUser(user, tahunAjaran, semester, moduleKey) {
   if (user && user.isAdmin) return false;
   try {
     var settings = (typeof getRaporSettings === 'function') ? getRaporSettings() : {};
     var locked = Array.isArray(settings.lockedPeriods) ? settings.lockedPeriods : [];
     var key = String(tahunAjaran || '').trim() + '|' + (String(semester || '').trim().toLowerCase() === 'genap' ? 'Genap' : 'Ganjil');
-    return locked.indexOf(key) !== -1;
+    if (locked.indexOf(key) !== -1) return true;
+    var ku = (settings && settings.kontrolUnduhan) ? settings.kontrolUnduhan : null;
+    if (moduleKey && ku && ku.masterAktif !== false) {
+      var m = String(moduleKey || '').toLowerCase();
+      if (m === 'bulanan' && ku.kunciEditBulanan) return true;
+      if (m === 'sas' && ku.kunciEditSas) return true;
+      if (m === 'pd' && ku.kunciEditPd) return true;
+      if (m === 'qa' && ku.kunciEditQa) return true;
+      if (m === 'outstanding' && ku.kunciEditOutstanding) return true;
+    }
+    return false;
   } catch (e) {
     return false;
+  }
+}
+
+/**
+ * Cek apakah aksi cetak / PDF / Excel diizinkan oleh Admin pada Kontrol Unduhan
+ */
+function isDownloadActionAllowedServer(user, actionType) {
+  if (user && user.isAdmin) return true;
+  try {
+    var settings = (typeof getRaporSettings === 'function') ? getRaporSettings() : {};
+    var ku = (settings && settings.kontrolUnduhan) ? settings.kontrolUnduhan : null;
+    if (!ku || ku.masterAktif === false) return true;
+    var act = String(actionType || '').toLowerCase();
+    if (act === 'cetak' || act === 'print') return ku.izinkanCetakGuru !== false;
+    if (act === 'pdf') return ku.izinkanPdfGuru !== false;
+    if (act === 'excel') return ku.izinkanExcelGuru !== false;
+    return true;
+  } catch (e) {
+    return true;
   }
 }
 
@@ -259,7 +288,7 @@ function getCachedDatabaseSnapshot(forceRefresh) {
   }
 
   var cache = CacheService.getScriptCache();
-  var metaKey = 'ROS_SNAP_V2_v' + ver + '_META';
+  var metaKey = 'ROS_SNAP_V3_v' + ver + '_META';
   if (!forceRefresh) {
     try {
       var metaRaw = cache.get(metaKey);
@@ -268,7 +297,7 @@ function getCachedDatabaseSnapshot(forceRefresh) {
         if (meta && meta.chunks > 0) {
           var keys = [];
           for (var c = 0; c < meta.chunks; c++) {
-            keys.push('ROS_SNAP_V2_v' + ver + '_C' + c);
+            keys.push('ROS_SNAP_V3_v' + ver + '_C' + c);
           }
           var fetched = cache.getAll(keys);
           var joined = '';
@@ -312,7 +341,7 @@ function getCachedDatabaseSnapshot(forceRefresh) {
       var toPut = {};
       toPut[metaKey] = JSON.stringify({ chunks: numChunks });
       for (var i = 0; i < numChunks; i++) {
-        toPut['ROS_SNAP_V2_v' + ver + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
+        toPut['ROS_SNAP_V3_v' + ver + '_C' + i] = jsonStr.substring(i * chunkSize, (i + 1) * chunkSize);
       }
       cache.putAll(toPut, 21600);
     }

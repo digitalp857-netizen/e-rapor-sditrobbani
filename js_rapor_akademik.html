@@ -1080,7 +1080,7 @@ function buildRaHasilBelajarSheetHtml(stu, mapelList, nMap, set, tahun, sem, ext
       '<tbody>' + renderGroup('A.', 'Muatan Nasional', nas) + renderGroup('B.', 'Muatan Lokal', lok) + '</tbody>' +
     '</table>';
 
-  return wrapRaSheetClientHtml(inner, 'LAPORAN HASIL BELAJAR', set, extraStyle);
+  return wrapRaSheetClientHtml(inner, ((set.judulDokumen && set.judulDokumen.hasilBelajar) || 'LAPORAN HASIL BELAJAR'), set, extraStyle);
 }
 
 function buildRaPengembanganDiriSheetHtml(stu, pdConfig, pd, set, tahun, sem, extraStyle) {
@@ -1177,7 +1177,7 @@ function buildRaPengembanganDiriSheetHtml(stu, pdConfig, pd, set, tahun, sem, ex
       '<div style="text-align:center;margin-top:6px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<div style="height:40px;"></div>' + kepsekHtml + '</div>' +
     '</div>';
 
-  return wrapRaSheetClientHtml(inner, 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN', set, extraStyle);
+  return wrapRaSheetClientHtml(inner, ((set.judulDokumen && set.judulDokumen.pd) || 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN'), set, extraStyle);
 }
 
 function buildRaPagesForStudentList(studentList, docType, isPrint) {

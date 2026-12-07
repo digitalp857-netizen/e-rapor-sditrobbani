@@ -609,8 +609,8 @@ function saveSasConfig(payload) {
     if (!access.allowed || (!access.canEdit && !access.canEditWeights)) {
       return { status: 'error', message: access.message || 'Akses ubah konfigurasi ditolak.' };
     }
-    if (isPeriodLockedForUser(auth.user, tahun, semester)) {
-      return { status: 'error', message: 'Periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'sas')) {
+      return { status: 'error', message: 'Input SAS/Nilai atau periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
     }
 
     var tanggalUjian = sanitizeInputText(payload.tanggalUjian, 60);
@@ -703,8 +703,8 @@ function saveSasItemWeights(payload) {
     if (!access.allowed || !access.canEditWeights) {
       return { status: 'error', message: access.message || 'Akses atur bobot soal ditolak.' };
     }
-    if (isPeriodLockedForUser(auth.user, tahun, semester)) {
-      return { status: 'error', message: 'Periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'sas')) {
+      return { status: 'error', message: 'Input SAS/Nilai atau periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -858,8 +858,8 @@ function saveSasScoresBatch(payload) {
     if (!access.allowed || !access.canEdit) {
       return { status: 'error', message: access.message || 'Hanya Guru Mapel atau Wali Kelas yang dapat menyimpan skor SAS.' };
     }
-    if (isPeriodLockedForUser(auth.user, tahun, semester)) {
-      return { status: 'error', message: 'Periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'sas')) {
+      return { status: 'error', message: 'Input SAS/Nilai atau periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
     }
 
     // Validasi kelas siswa dari snapshot
@@ -1026,8 +1026,8 @@ function saveNilaiAkademikBatch(payload) {
     if (!access.allowed || !access.canEdit) {
       return { status: 'error', message: access.message || 'Hanya Guru Mapel atau Wali Kelas yang dapat menyimpan daftar nilai.' };
     }
-    if (isPeriodLockedForUser(auth.user, tahun, semester)) {
-      return { status: 'error', message: 'Periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'sas')) {
+      return { status: 'error', message: 'Input SAS/Nilai atau periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
     }
 
     var snap = getCachedDatabaseSnapshot(false);
@@ -1159,6 +1159,11 @@ function buildSasKopHeaderHtmlServer(set, logoUri, docTitle, docSub) {
  */
 function generateSasAnalisisPDFServer(payload) {
   try {
+    var authSas = requireAuthSession(payload && payload.sessionToken);
+    if (!authSas.ok) return { status: 'error', message: authSas.message };
+    if (!isDownloadActionAllowedServer(authSas.user, 'pdf')) {
+      return { status: 'error', message: 'Akses unduh PDF untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
+    }
     var ws = getSasWorkspace(payload);
     if (!ws || ws.status !== 'success') {
       return { status: 'error', message: (ws && ws.message) ? ws.message : 'Gagal memuat data Analisis SAS.' };
@@ -1331,6 +1336,11 @@ function generateSasAnalisisPDFServer(payload) {
  */
 function generateDaftarNilaiPDFServer(payload) {
   try {
+    var authDn = requireAuthSession(payload && payload.sessionToken);
+    if (!authDn.ok) return { status: 'error', message: authDn.message };
+    if (!isDownloadActionAllowedServer(authDn.user, 'pdf')) {
+      return { status: 'error', message: 'Akses unduh PDF untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
+    }
     var ws = getSasWorkspace(payload);
     if (!ws || ws.status !== 'success') {
       return { status: 'error', message: (ws && ws.message) ? ws.message : 'Gagal memuat Daftar Nilai.' };
@@ -1543,6 +1553,9 @@ function uploadSoalSasFileServer(payload) {
     if (!access.allowed || (!auth.user.isAdmin && !access.canEdit)) {
       return { status: 'error', message: access.message || 'Anda tidak memiliki hak mengumpulkan soal SAS untuk kelas/mapel ini.' };
     }
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'sas')) {
+      return { status: 'error', message: 'Input SAS atau periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
+    }
 
     var fileName = sanitizeInputText(payload.fileName, 180);
     var mimeType = sanitizeInputText(payload.mimeType, 120) || 'application/octet-stream';
@@ -1576,6 +1589,11 @@ function uploadSoalSasFileServer(payload) {
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+    if (!sheet) {
+      setupDatabase();
+      sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+      if (!sheet) return { status: 'error', message: 'Sheet PengumpulanSoalSas belum siap.' };
+    }
     var allocId = createBatchIdAllocator(sheet, COL_SOAL_SAS.ID, 'SASF');
     var newId = allocId();
     var ts = nowJakartaStr();
@@ -1700,6 +1718,11 @@ function downloadSoalSasFileAdminServer(payload) {
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+    if (!sheet) {
+      setupDatabase();
+      sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+      if (!sheet) return { status: 'error', message: 'Sheet PengumpulanSoalSas belum siap.' };
+    }
     var rows = readSheetValuesFast(ss, SHEET_NAMES.SOAL_SAS, DB_SCHEMA.PengumpulanSoalSas.length);
     for (var i = 0; i < rows.length; i++) {
       if (String(rows[i][COL_SOAL_SAS.ID] || '').trim() === idPeng) {
@@ -1736,6 +1759,11 @@ function updateStatusSoalSasAdminServer(payload) {
     var catAdm = sanitizeInputText(payload.catatanAdmin, 300);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+    if (!sheet) {
+      setupDatabase();
+      sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+      if (!sheet) return { status: 'error', message: 'Sheet PengumpulanSoalSas belum siap.' };
+    }
     if (!sheet || sheet.getLastRow() <= 1) return { status: 'error', message: 'Data belum tersedia.' };
 
     var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, DB_SCHEMA.PengumpulanSoalSas.length).getDisplayValues();
@@ -1768,6 +1796,11 @@ function deleteSoalSasAdminServer(payload) {
     var idPeng = sanitizeInputText(payload.idPengumpulan, 40);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+    if (!sheet) {
+      setupDatabase();
+      sheet = ss.getSheetByName(SHEET_NAMES.SOAL_SAS);
+      if (!sheet) return { status: 'error', message: 'Sheet PengumpulanSoalSas belum siap.' };
+    }
     if (!sheet || sheet.getLastRow() <= 1) return { status: 'error', message: 'Data belum tersedia.' };
 
     var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, DB_SCHEMA.PengumpulanSoalSas.length).getDisplayValues();

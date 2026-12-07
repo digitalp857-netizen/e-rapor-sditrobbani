@@ -484,7 +484,7 @@ function renderLbPreviewSheet() {
         '<table style="width:100%;border-collapse:collapse;font-size:9pt;text-align:center;margin-top:16px;"><tr>' +
           '<td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:54px;"></div>(..................................................)</td>' +
           '<td style="width:12%;"></td>' +
-          '<td style="width:48%;vertical-align:top;">' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlClient(set.tanggalRapor || '') + '<br>Wali Kelas<div style="height:44px;"></div><strong><u>' + escapeHtmlClient(st.namaWaliKelas || '-') + '</u></strong></td>' +
+          '<td style="width:48%;vertical-align:top;">' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlClient(set.tanggalLaporanBulanan || set.tanggalRapor || '') + '<br>Wali Kelas<div style="height:44px;"></div><strong><u>' + escapeHtmlClient(st.namaWaliKelas || '-') + '</u></strong></td>' +
         '</tr></table>' +
         '<div style="text-align:center;margin-top:12px;font-size:9pt;">Mengetahui,<br>Kepala Sekolah<div style="height:48px;"></div><strong><u>' + escapeHtmlClient(set.namaKepalaSekolah || '-') + '</u></strong></div>' +
       '</div>' +
@@ -604,7 +604,7 @@ function exportLbKelasExcel() {
     signatureBlock: {
       kepsek: set.namaKepalaSekolah || '',
       nipKepsek: set.nipKepalaSekolah || '',
-      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''),
+      tempatTanggal: (set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalLaporanBulanan || set.tanggalRapor || ''),
       jabatanKanan: 'Wali Kelas ' + ws.kelasInfo.namaKelas,
       namaKanan: ws.kelasInfo.namaWaliKelas || ''
     }

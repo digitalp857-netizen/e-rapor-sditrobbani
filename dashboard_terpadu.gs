@@ -1267,6 +1267,9 @@ function generatePaketRaporSiswaPDFServer(payload) {
     if (auth.user.isGuruMapel) {
       return { status: 'error', message: 'Cetak Paket Rapor khusus untuk Admin dan Wali Kelas.' };
     }
+    if (!isDownloadActionAllowedServer(auth.user, 'pdf')) {
+      return { status: 'error', message: 'Akses unduh PDF untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
+    }
 
     var idKelas = sanitizeInputText(payload.idKelas, 40);
     var idSiswa = sanitizeInputText(payload.idSiswa, 40);
@@ -1300,6 +1303,9 @@ function getPaketRaporPrintHtmlServer(payload) {
     if (!auth.ok) return { status: 'error', message: auth.message };
     if (auth.user.isGuruMapel) {
       return { status: 'error', message: 'Cetak Paket Rapor khusus untuk Admin dan Wali Kelas.' };
+    }
+    if (!isDownloadActionAllowedServer(auth.user, 'cetak')) {
+      return { status: 'error', message: 'Akses cetak laporan untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
     }
 
     var idKelas = sanitizeInputText(payload.idKelas, 40);
@@ -1337,6 +1343,9 @@ function generatePaketRaporKelasPDFServer(payload) {
     if (!auth.ok) return { status: 'error', message: auth.message };
     if (auth.user.isGuruMapel) {
       return { status: 'error', message: 'Unduh Paket Rapor Kelas khusus untuk Admin dan Wali Kelas.' };
+    }
+    if (!isDownloadActionAllowedServer(auth.user, 'pdf')) {
+      return { status: 'error', message: 'Akses unduh PDF untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
     }
 
     var idKelas = sanitizeInputText(payload.idKelas, 40);

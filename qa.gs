@@ -599,8 +599,8 @@ function saveNilaiQaBatch(payload) {
     if (!tahun || !idKelas || entries.length === 0) {
       return { status: 'error', message: 'Data siswa tidak boleh kosong.' };
     }
-    if (isPeriodLockedForUser(auth.user, tahun, semester)) {
-      return { status: 'error', message: 'Periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
+    if (isPeriodLockedForUser(auth.user, tahun, semester, 'qa')) {
+      return { status: 'error', message: 'Input QA atau periode ' + tahun + ' Semester ' + semester + ' sedang dikunci oleh Admin.' };
     }
 
     var settingsNow = getRaporSettings();
@@ -773,15 +773,16 @@ function buildQaSvgChartServer(titleLines, summaryList, isPercent) {
   return svg;
 }
 
-function wrapQaSheetHtmlServer(innerHtml, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak) {
+function wrapQaSheetHtmlServer(innerHtml, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak, customTitleOpt) {
   var kopAtas = '';
   if (set.tampilkanLogoKop && logoUri) {
     kopAtas = '<div style="text-align:left;margin-bottom:1px;">' +
       '<img src="' + logoUri + '" style="height:46px;width:auto;max-width:220px;object-fit:contain;display:block;" alt="Logo">' +
     '</div>';
   }
+  var judulDoc = escapeHtmlServer(String(customTitleOpt || 'PENILAIAN QUALITY ASSURANCE').toUpperCase());
   var titleBlock = '<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:10.5pt;font-weight:bold;line-height:1.18;margin:0 0 6px 0;">' +
-    'PENILAIAN QUALITY ASSURANCE<br>' +
+    judulDoc + '<br>' +
     escapeHtmlServer(String(set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + '<br>' +
     'TAHUN AJARAN ' + escapeHtmlServer(tahunAjaran) +
   '</div>';
@@ -857,7 +858,7 @@ function buildQa1PageHtmlServer(student, indicators, skorMap, set, tahunAjaran, 
   }
   tablesHtml += '</table>';
 
-  return wrapQaSheetHtmlServer(tablesHtml, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak);
+  return wrapQaSheetHtmlServer(tablesHtml, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak, (set.judulDokumen && set.judulDokumen.qa1) || 'PENILAIAN QUALITY ASSURANCE');
 }
 
 function buildQa2PageHtmlServer(student, indicators, skorMap, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak) {
@@ -911,7 +912,7 @@ function buildQa2PageHtmlServer(student, indicators, skorMap, set, tahunAjaran, 
       '<div style="text-align:center;margin-top:10px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlServer(set.namaSekolah || 'SDIT Robbani') + '<div style="height:48px;"></div>' + kepsekHtml + nipKepsekLine + '</div>' +
     '</div>';
 
-  return wrapQaSheetHtmlServer(body, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak);
+  return wrapQaSheetHtmlServer(body, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak, (set.judulDokumen && set.judulDokumen.qa2) || 'PENILAIAN QUALITY ASSURANCE');
 }
 
 function buildQaPdfDocumentServer(pagesHtml, ukuranKertas) {
@@ -929,6 +930,11 @@ function buildQaPdfDocumentServer(pagesHtml, ukuranKertas) {
 function generateRaporQaPdfInternal(payload, isBulk) {
   ensureDatabaseReady();
   if (!payload) return { status: 'error', message: 'Payload kosong.' };
+  var authQa = requireAuthSession(payload.sessionToken);
+  if (!authQa.ok) return { status: 'error', message: authQa.message };
+  if (!isDownloadActionAllowedServer(authQa.user, 'pdf')) {
+    return { status: 'error', message: 'Akses unduh PDF untuk guru sedang dinonaktifkan oleh Admin pada Kontrol Unduhan.' };
+  }
   var ws = getQaWorkspace({
     sessionToken: payload.sessionToken,
     tahunAjaran: payload.tahunAjaran,
