@@ -745,6 +745,106 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+
+    /* Paket 1: Animasi Mikro Elegan & Profesional (GPU CSS, Non-Print) */
+    @keyframes rosViewEnter {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes rosIconSpring {
+      0% { transform: scale(0.86); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1.04); }
+    }
+    @keyframes rosFadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes rosModalPop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes rosDropdownPop {
+      0% { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes rosToastSlideIn {
+      0% { opacity: 0; transform: translateX(18px); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes rosFloatUp {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes rosBellSway {
+      0%, 84%, 100% { transform: rotate(0deg); }
+      88% { transform: rotate(12deg); }
+      92% { transform: rotate(-10deg); }
+      96% { transform: rotate(6deg); }
+    }
+
+    section[id^="view"]:not(.hidden) {
+      animation: rosViewEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .nav-item-active .nav-icon-circle {
+      animation: rosIconSpring 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .nav-item-btn:hover:not(.nav-item-active) .nav-icon-circle {
+      transform: scale(1.06);
+    }
+
+    button.card-surface:hover,
+    #dashQuickAccessBar button:hover,
+    .hero-exec-banner .rounded-xl:hover {
+      transform: translateY(-2px);
+    }
+
+    button:not(:disabled):not(.nav-item-btn):active {
+      transform: scale(0.975);
+    }
+
+    [id^="modal"]:not(.hidden) {
+      animation: rosFadeIn 0.16s ease-out;
+    }
+
+    [id^="modal"]:not(.hidden) > div {
+      animation: rosModalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #headerProfileDropdown:not(.hidden),
+    #masterSiswaExcelDropdownMenu:not(.hidden) {
+      animation: rosDropdownPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #uniKpiAkademikBar,
+    #uniKpiPdBar,
+    #uniKpiQaBar,
+    #uniKpiOutBar {
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ros-toast-item {
+      animation: rosToastSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #floatingSaveBar:not(.hidden) {
+      animation: rosFloatUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #btnHeaderPendingBell:not(.hidden) svg {
+      transform-origin: top center;
+      animation: rosBellSway 4s ease-in-out infinite;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   .no-scrollbar {
     scrollbar-width: none;

@@ -532,7 +532,7 @@ function showToast(message, type) {
   else if (type === 'warning') colorCls = 'bg-amber-600 text-white border-amber-500';
 
   var el = document.createElement('div');
-  el.className = 'pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-bold leading-snug ' + colorCls;
+  el.className = 'ros-toast-item pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-bold leading-snug ' + colorCls;
   el.textContent = String(message || '');
   container.appendChild(el);
 

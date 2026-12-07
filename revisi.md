@@ -343,3 +343,10 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **37/37 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@21`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Paket 1: Animasi Mikro Elegan & Profesional (GPU CSS) `@22` (`2026-12-07`)
+- **Sistem Gerak Halus Non-Cetak (`css.html`, `js_core.html`):**
+  - Menambahkan transisi masuk halaman (*fade + slide* 220ms `rosViewEnter` tanpa mengunci `transform` agar `sticky` tetap normal), efek memantul halus pada ikon bulat sidebar aktif (`rosIconSpring`), *hover lift* pada kartu interaktif & tombol cepat, efek tekan kenyal tombol, *zoom-fade* lembut pada Modal (`rosModalPop`) & Dropdown (`rosDropdownPop`), animasi mulus *progress bar* 4 rapor (`0.65s`), *slide-in* notifikasi *toast* (`.ros-toast-item` / `rosToastSlideIn`), kemunculan *Floating Save Bar* (`rosFloatUp`), serta goyangan lembut ikon lonceng Admin (`rosBellSway`) lengkap dengan dukungan `prefers-reduced-motion: reduce`.
+- **`css.html`:** Ukuran tetap ramping (`< 75 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **38/38 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@22`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
