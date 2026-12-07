@@ -153,11 +153,11 @@ function switchInputMode(mode) {
   var btnPer = document.getElementById('btnModePerSiswa');
   var btnQ = document.getElementById('btnModeQuickFill');
   if (isPer) {
-    btnPer.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-robbaniBlue shadow-2xs cursor-pointer';
+    btnPer.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-robbaniBlue shadow-xs cursor-pointer';
     btnQ.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
     renderPerSiswaForm();
   } else {
-    btnQ.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-robbaniBlue shadow-2xs cursor-pointer';
+    btnQ.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-robbaniBlue shadow-xs cursor-pointer';
     btnPer.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
     renderQuickFillTable();
   }

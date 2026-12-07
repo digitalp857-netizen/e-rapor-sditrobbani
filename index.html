@@ -223,8 +223,6 @@
       class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs md:hidden no-print"></div>
 
     <!-- Sidebar Kiri (Slide-Out Penuh di HP, Sticky Collapsible di Tablet/Laptop) -->
-    <aside id="appSidebar" class="no-scrollbar fixed inset-y-2 left-2 z-50 w-64 flex flex-col rounded-2xl -translate-x-[120%] md:translate-x-0 md:sticky md:inset-auto md:top-3 md:h-[calc(100vh-1.5rem)] md:m-3 text-white shadow-xl shrink-0 no-print">
-      <div class="sidebar-brand-box p-4 border-b border-white/15 flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 overflow-hidden p-1">
           <img id="sidebarAppLogo" src="" alt="Logo Sidebar" class="w-full h-full object-contain hidden" referrerpolicy="no-referrer"
             onerror="this.classList.add('hidden'); document.getElementById('sidebarDefaultIcon').classList.remove('hidden');">
@@ -269,7 +267,7 @@
 
       <!-- Menu Navigasi Utama -->
       <nav id="desktopNavMenu" class="no-scrollbar p-3 space-y-1 flex-1 overflow-y-auto text-xs font-semibold">
-        <button type="button" id="btnSidebarCollapsedAuth" onclick="handleAuthToggle()" title="Masuk / Keluar Akun"
+      <nav id="desktopNavMenu" class="no-scrollbar min-h-0 py-2.5 pl-2.5 pr-0 pb-6 space-y-0.5 flex-1 overflow-y-auto overflow-x-hidden text-xs font-semibold">
           class="sidebar-collapsed-only-auth hidden w-full flex items-center justify-center px-3.5 py-2.5 rounded-xl text-lime-200 hover:bg-white/10 hover:text-white cursor-pointer">
           <span class="nav-icon-circle">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -281,7 +279,7 @@
         </button>
 
         <button type="button" id="navDesktopDashBulanan" data-nav="dashboard_bulanan" onclick="switchMainTab('dashboard_bulanan')" title="Dashboard Bulanan"
-          class="nav-item-btn nav-item-active w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 cursor-pointer">
+        <button type="button" id="navDesktopDashBulanan" data-nav="dashboard_bulanan" data-accent="green" onclick="switchMainTab('dashboard_bulanan')" title="Dashboard Bulanan"
           <span class="nav-icon-circle">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -295,7 +293,7 @@
         </button>
 
         <button type="button" id="navDesktopDashRapor" data-nav="dashboard" onclick="switchMainTab('dashboard')" title="Dashboard Rapor"
-          class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+        <button type="button" id="navDesktopDashRapor" data-nav="dashboard" data-accent="blue" onclick="switchMainTab('dashboard')" title="Dashboard Rapor"
           <span class="nav-icon-circle">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="9" rx="1"></rect>
@@ -310,7 +308,7 @@
         <div id="sidebarGroupBulanan" class="pt-2.5 mt-2 border-t border-white/15 space-y-1">
           <div class="sidebar-admin-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Laporan Bulanan</div>
           <button type="button" id="navDesktopLaporanBulanan" data-nav="laporan_bulanan" onclick="switchMainTab('laporan_bulanan')" title="Laporan Bulanan Wali Kelas"
-            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <button type="button" id="navDesktopLaporanBulanan" data-nav="laporan_bulanan" data-accent="green" onclick="switchMainTab('laporan_bulanan')" title="Laporan Bulanan Wali Kelas"
             <span class="nav-icon-circle">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -327,7 +325,7 @@
           <div class="sidebar-admin-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Rapor &amp; Penilaian</div>
 
           <button type="button" id="navDesktopSas" data-nav="sas_analisis" onclick="switchMainTab('sas_analisis')" title="Analisis SAS &amp; Nilai"
-            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <button type="button" id="navDesktopSas" data-nav="sas_analisis" data-accent="blue" onclick="switchMainTab('sas_analisis')" title="Analisis SAS &amp; Nilai"
             <span class="nav-icon-circle">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -339,7 +337,7 @@
           </button>
 
           <button type="button" id="navDesktopRaporAkademik" data-nav="rapor_akademik" onclick="switchMainTab('rapor_akademik')" title="Rapor Hasil Belajar &amp; Perkembangan Diri"
-            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <button type="button" id="navDesktopRaporAkademik" data-nav="rapor_akademik" data-accent="emerald" onclick="switchMainTab('rapor_akademik')" title="Rapor Hasil Belajar &amp; Perkembangan Diri"
             <span class="nav-icon-circle">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
@@ -350,7 +348,7 @@
           </button>
 
           <button type="button" id="navDesktopRaporQa" data-nav="rapor_qa" onclick="switchMainTab('rapor_qa')" title="Rapor QA 1 &amp; QA 2"
-            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <button type="button" id="navDesktopRaporQa" data-nav="rapor_qa" data-accent="indigo" onclick="switchMainTab('rapor_qa')" title="Rapor QA 1 &amp; QA 2"
             <span class="nav-icon-circle">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 11l3 3L22 4"></path>
@@ -361,7 +359,7 @@
           </button>
 
           <button type="button" id="navDesktopOutstanding" data-nav="rapor_outstanding" onclick="switchMainTab('rapor_outstanding')" title="Rapor Outstanding (Input, Rekap, Cetak)"
-            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <button type="button" id="navDesktopOutstanding" data-nav="rapor_outstanding" data-accent="amber" onclick="switchMainTab('rapor_outstanding')" title="Rapor Outstanding (Input, Rekap, Cetak)"
             <span class="nav-icon-circle">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 20h9"></path>
@@ -372,7 +370,7 @@
           </button>
 
           <button type="button" id="navDesktopPusatCetak" data-nav="pusat_cetak" onclick="switchMainTab('pusat_cetak')" title="Pusat Cetak Paket Rapor"
-            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <button type="button" id="navDesktopPusatCetak" data-nav="pusat_cetak" data-accent="violet" onclick="switchMainTab('pusat_cetak')" title="Pusat Cetak Paket Rapor"
             <span class="nav-icon-circle">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -387,7 +385,7 @@
         <div id="sidebarGroupKelasSaya" class="hidden pt-2.5 mt-2 border-t border-white/15 space-y-1">
           <div class="sidebar-admin-title px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Kelas Saya</div>
           <button type="button" id="navDesktopSiswaWali" data-nav="siswa_wali" onclick="switchMainTab('siswa_wali')" title="Siswa Kelas Saya"
-            class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <button type="button" id="navDesktopSiswaWali" data-nav="siswa_wali" data-accent="emerald" onclick="switchMainTab('siswa_wali')" title="Siswa Kelas Saya"
             <span class="nav-icon-circle">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -403,7 +401,7 @@
         <div id="sidebarAdminDivider" class="pt-3 mt-3 border-t border-white/15 hidden">
           <div class="sidebar-admin-title px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-lime-200/90">Administrasi</div>
           <button type="button" data-nav="pengaturan" onclick="switchMainTab('pengaturan')" title="Pengaturan &amp; Master"
-            class="nav-item-btn w-full flex items-center justify-between pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
+          <button type="button" data-nav="pengaturan" data-accent="sky" onclick="switchMainTab('pengaturan')" title="Pengaturan &amp; Master"
             <span class="flex items-center gap-2.5 min-w-0">
               <span class="nav-icon-circle">
                 <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -414,7 +412,7 @@
               <span class="nav-label-txt truncate">Pengaturan &amp; Master</span>
             </span>
             <span class="flex items-center gap-1 shrink-0">
-              <span id="sidebarPendingBadge" class="hidden bg-amber-400 text-slate-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+            <span class="nav-badges-wrap flex items-center gap-1 shrink-0">
               <span class="sidebar-admin-badge bg-robbaniGreen text-slate-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">Admin</span>
             </span>
           </button>
@@ -423,7 +421,7 @@
 
       <!-- Dekorasi Gelombang Hijau-Biru & Identitas Pengembang -->
       <div class="mt-auto shrink-0 relative overflow-hidden">
-        <div class="sidebar-footer-text px-3 pb-1 text-center text-[9.5px] text-sky-100/90 leading-tight relative z-10">
+      <div class="mt-auto shrink-0 relative overflow-hidden border-t border-white/10 bg-[#004f8a]/95 pt-1.5">
           <div id="sidebarCopyText" class="font-semibold">&copy; 2026 Rapor Outstanding</div>
           <div class="text-lime-200 font-bold mt-0.5">Muhammad Azmal Mushaffa, S.Pd., M.M.</div>
           <div id="sidebarPreviewBadge" class="hidden mt-1 inline-block px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 font-bold">Mode Pratinjau Lokal</div>
@@ -481,17 +479,10 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2 min-w-0">
               <h1 id="headerAppTitle" class="text-sm sm:text-base font-extrabold text-robbaniNavy tracking-tight shrink-0">Raporin<span class="text-robbaniGreen">.id</span></h1>
-              <span id="headerActiveModulePill" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">
-                <span id="headerActiveModuleDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span id="headerActiveModuleLabel">Dashboard Bulanan</span>
-              </span>
-            </div>
-            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-semibold mt-0.5 min-w-0">
               <span id="headerSchoolText" class="hidden md:inline truncate uppercase tracking-wide">SDIT Robbani</span>
               <span id="headerMobileModuleText" class="md:hidden text-robbaniBlue font-bold truncate">Dashboard Bulanan</span>
-              <span class="md:hidden text-slate-300 shrink-0">&bull;</span>
               <span id="headerPeriodBadge" class="md:hidden text-slate-600 font-bold whitespace-nowrap shrink-0">2025/2026 &bull; Ganjil</span>
-            </div>
+              <span id="headerPeriodBadge" class="md:hidden text-robbaniBlue font-bold whitespace-nowrap shrink-0">2025/2026 &bull; Ganjil</span>
           </div>
         </div>
 
@@ -543,7 +534,7 @@
             </button>
 
             <div id="headerProfileDropdown" class="hidden absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 z-50 text-xs">
-              <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100 mb-1.5 space-y-0.5">
+            <div id="headerProfileDropdown" class="hidden popover-safe max-w-[calc(100vw-1.5rem)] absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 z-50 text-xs">
                 <div id="headerDropdownName" class="font-extrabold text-slate-900 truncate">Belum Login</div>
                 <div id="headerDropdownRole" class="text-[11px] font-semibold text-robbaniBlue truncate">Silakan masuk akun</div>
                 <div id="headerDropdownDate" class="text-[10px] text-slate-500 pt-0.5">-</div>

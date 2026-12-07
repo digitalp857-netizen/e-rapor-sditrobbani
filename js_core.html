@@ -621,33 +621,6 @@ function updateHeaderPeriodStatus() {
   }
 }
 
-function updateHeaderActiveModulePill(tabName) {
-  var metaMap = {
-    dashboard_bulanan: { label: 'Dashboard Bulanan', pillCls: 'bg-emerald-50 border-emerald-200 text-emerald-800', dotCls: 'bg-emerald-500' },
-    dashboard: { label: 'Dashboard Rapor', pillCls: 'bg-sky-50 border-sky-200 text-robbaniBlueDark', dotCls: 'bg-robbaniBlue' },
-    laporan_bulanan: { label: 'Laporan Bulanan', pillCls: 'bg-emerald-50 border-emerald-200 text-emerald-800', dotCls: 'bg-emerald-500' },
-    sas_analisis: { label: 'Analisis SAS', pillCls: 'bg-sky-50 border-sky-200 text-robbaniBlueDark', dotCls: 'bg-robbaniBlue' },
-    rapor_akademik: { label: 'Hasil Belajar & PD', pillCls: 'bg-emerald-50 border-emerald-200 text-emerald-800', dotCls: 'bg-emerald-500' },
-    rapor_qa: { label: 'Rapor QA', pillCls: 'bg-indigo-50 border-indigo-200 text-indigo-800', dotCls: 'bg-indigo-500' },
-    rapor_outstanding: { label: 'Rapor Outstanding', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
-    input: { label: 'Rapor Outstanding', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
-    rekap: { label: 'Rapor Outstanding', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
-    cetak: { label: 'Rapor Outstanding', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
-    pusat_cetak: { label: 'Pusat Cetak', pillCls: 'bg-violet-50 border-violet-200 text-violet-800', dotCls: 'bg-violet-500' },
-    siswa_wali: { label: 'Siswa Kelas Saya', pillCls: 'bg-emerald-50 border-emerald-200 text-emerald-800', dotCls: 'bg-emerald-500' },
-    pengaturan: { label: 'Pengaturan', pillCls: 'bg-sky-50 border-sky-200 text-robbaniNavy', dotCls: 'bg-robbaniBlue' }
-  };
-  var meta = metaMap[tabName] || { label: 'Dashboard', pillCls: 'bg-sky-50 border-sky-200 text-robbaniNavy', dotCls: 'bg-robbaniBlue' };
-  var pill = document.getElementById('headerActiveModulePill');
-  var dot = document.getElementById('headerActiveModuleDot');
-  var lbl = document.getElementById('headerActiveModuleLabel');
-  var mobLbl = document.getElementById('headerMobileModuleText');
-  if (pill) pill.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold whitespace-nowrap shrink-0 ' + meta.pillCls;
-  if (dot) dot.className = 'w-1.5 h-1.5 rounded-full shrink-0 ' + meta.dotCls;
-  if (lbl) lbl.textContent = meta.label;
-  if (mobLbl) mobLbl.textContent = meta.label;
-}
-
 function toggleHeaderProfileDropdown(ev) {
   if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
   var dd = document.getElementById('headerProfileDropdown');
@@ -2457,7 +2430,6 @@ function switchMainTab(tabName) {
     mb.classList.toggle('font-extrabold', mAct);
   }
 
-  if (typeof updateHeaderActiveModulePill === 'function') updateHeaderActiveModulePill(tabName);
   if (typeof closeHeaderProfileDropdown === 'function') closeHeaderProfileDropdown();
   if (window.innerWidth < 768) {
     closeMobileSidebar();

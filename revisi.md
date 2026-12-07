@@ -350,3 +350,18 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **38/38 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@22`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Audit Berlapis 7 Lapisan, Perbaikan Sidebar/Header & Responsif 4 Zona `@23` (`2026-12-07`)
+- **Sidebar & Header ([index.html](index.html), [css.html](css.html), [js_core.html](js_core.html)):**
+  - Menghapus pil/notif menu aktif dari header (`#headerActiveModulePill` & `#headerMobileModuleText`) agar header bersih dan fokus.
+  - Memulihkan seluruh atribut `data-accent` pada tombol sidebar serta menambahkan warna fallback solid pada `.nav-item-active .nav-icon-circle` agar ikon aktif selalu kontras jelas di mode terbuka maupun *collapsed*.
+  - Menghapus padding kanan `#desktopNavMenu` (`pr-0` + `padding-right: 0 !important`) agar tab aktif membelah penuh ke tepi kanan sidebar.
+  - Menambahkan `min-h-0 pb-6` pada daftar menu, merapatkan kartu sesi & gelombang bawah (`44px`), serta memberi batas latar solid pada footer sidebar agar menu terbawah tidak tertutupi teks copyright.
+  - Menambahkan `nav-badges-wrap` pada pembungkus lencana Admin agar tersembunyi rapi saat sidebar diciutkan, serta `popover-safe max-w-[calc(100vw-1.5rem)]` pada dropdown profil header.
+- **Audit Struktur DOM, Sticky Offset & Kebersihan CSS ([view_pengaturan.html](view_pengaturan.html), [view_dashboard.html](view_dashboard.html), [view_dashboard_bulanan.html](view_dashboard_bulanan.html), [view_input.html](view_input.html), [js_rapor.html](js_rapor.html), [css.html](css.html)):**
+  - Menutup 1 tag `</div>` yang belum tertutup pada [view_pengaturan.html](view_pengaturan.html).
+  - Menyelaraskan bilah *sticky* di atas `top-[58px] md:top-[76px] z-20` (dan rail kiri Pengaturan `lg:top-[174px]`) agar tidak terselip di bawah header desktop; menyesuaikan lebar grid filter Dashboard Rapor (`w-full xl:w-auto xl:flex-1 xl:min-w-[260px]`).
+  - Menghapus blok CSS duplikat `Audit Responsif 4 Zona Layar` dan mengganti `shadow-2xs` menjadi `shadow-xs`.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`< 80 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **39/39 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@23`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
