@@ -394,3 +394,11 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **42/42 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@27`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Panel Kanan Login Opsi B Terbuka Elegan + Pil Periode `@29` (`2026-12-08`)
+- **Panel Kanan Kembali Terbuka & Lega ([index.html](index.html), [css.html](css.html)):**
+  - Menghapus pembungkus kartu kotak, garis aksen 3px, *dot-grid*, strip kiri `Portal Terpadu Pendidik`, serta pemisah vertikal logo agar sisi kanan kembali lega seperti `@26`.
+  - Menggunakan kanvas putih bersih `.login-form-canvas` (`#ffffff`) dengan 2 pendar gradien sangat lembut di sudut, mempertahankan **pil periode aktif** (`#loginRightPeriodPill`) di pojok kanan atas, **ikon kalender seragam** di `Tahun Ajaran`, tombol **Masuk** solid navy yang tegas, **logo besar tanpa bingkai**, kredit **Etalase Banua**, serta **showcase kiri beranimasi 4 slide** dari `@27`.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`74.4 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **43/43 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@29`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+
