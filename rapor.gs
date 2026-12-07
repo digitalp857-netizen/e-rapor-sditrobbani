@@ -405,11 +405,11 @@ function buildSingleRaporPageHtml(studentData, programs, set, logoDataUri, water
 
   var kopHtml = '';
   if (set.tampilkanLogoKop && logoDataUri) {
-    kopHtml += '<div style="text-align:left;margin-bottom:2px;">' +
-      '<img src="' + logoDataUri + '" style="height:66px;width:auto;max-width:280px;object-fit:contain;display:block;" alt="Logo">' +
+    kopHtml += '<div style="text-align:left;margin-bottom:8px;">' +
+      '<img src="' + logoDataUri + '" style="height:60px;width:auto;max-width:260px;object-fit:contain;display:block;" alt="Logo">' +
     '</div>';
   }
-  kopHtml += '<div style="text-align:center;font-size:18pt;font-weight:bold;font-style:italic;white-space:nowrap;margin:2px 0 24px 0;letter-spacing:0.2px;line-height:1.15;">' +
+  kopHtml += '<div style="text-align:center;font-size:18pt;font-weight:bold;font-style:italic;white-space:nowrap;margin:4px 0 22px 0;letter-spacing:0.2px;line-height:1.15;">' +
     judul +
   '</div>';
 
@@ -465,7 +465,7 @@ function buildSingleRaporPageHtml(studentData, programs, set, logoDataUri, water
 
   return '<div class="out-pdf-sheet" style="' + brkStyle + '">' +
     watermarkHtml +
-    '<div style="position:relative;z-index:2;padding:6mm 14mm 26mm 14mm;box-sizing:border-box;">' +
+    '<div style="position:relative;z-index:2;padding:11mm 14mm 24mm 14mm;box-sizing:border-box;">' +
     kopHtml +
 
     // Blok Identitas Siswa & Sekolah (2 Kolom)

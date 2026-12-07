@@ -1022,11 +1022,11 @@ function buildPreviewSheetHtml(stu, programs, set) {
 
   var kopHtml = '';
   if (set.tampilkanLogoKop && set.logoSekolahUrl) {
-    kopHtml += '<div style="text-align:left;margin-bottom:2px;">' +
-      '<img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:66px;width:auto;max-width:280px;object-fit:contain;display:block;" alt="Logo" referrerpolicy="no-referrer">' +
+    kopHtml += '<div style="text-align:left;margin-bottom:8px;">' +
+      '<img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:60px;width:auto;max-width:260px;object-fit:contain;display:block;" alt="Logo" referrerpolicy="no-referrer">' +
     '</div>';
   }
-  kopHtml += '<div style="text-align:center;font-size:18pt;font-weight:bold;font-style:italic;white-space:nowrap;margin:2px 0 24px 0;letter-spacing:0.2px;line-height:1.15;">' + judul + '</div>';
+  kopHtml += '<div style="text-align:center;font-size:18pt;font-weight:bold;font-style:italic;white-space:nowrap;margin:4px 0 22px 0;letter-spacing:0.2px;line-height:1.15;">' + judul + '</div>';
 
   var kopBawahHtml = '';
   if (set.tampilkanLogoKopBawah && set.logoKopBawahUrl) {

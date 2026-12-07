@@ -919,10 +919,10 @@ function wrapQaClientSheetHtml(innerHtml, set, tahunAjaran, extraStyle, customTi
   var sheetClass = isA4 ? 'raport-f4-sheet raport-a4-sheet' : 'raport-f4-sheet';
   var kopAtas = '';
   if (set.tampilkanLogoKop && set.logoSekolahUrl) {
-    kopAtas = '<div style="text-align:left;margin-bottom:1px;"><img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:46px;width:auto;max-width:220px;object-fit:contain;display:block;" alt="Logo" referrerpolicy="no-referrer"></div>';
+    kopAtas = '<div style="text-align:left;margin-bottom:5px;"><img src="' + escapeHtmlClient(set.logoSekolahUrl) + '" style="height:44px;width:auto;max-width:220px;object-fit:contain;display:block;" alt="Logo" referrerpolicy="no-referrer"></div>';
   }
   var judulDoc = escapeHtmlClient(String(customTitleOpt || 'PENILAIAN QUALITY ASSURANCE').toUpperCase());
-  var titleBlock = '<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:10.5pt;font-weight:bold;line-height:1.18;margin:0 0 6px 0;">' +
+  var titleBlock = '<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:10.5pt;font-weight:bold;line-height:1.18;margin:2px 0 6px 0;">' +
     judulDoc + '<br>' +
     escapeHtmlClient(String(set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + '<br>' +
     'TAHUN AJARAN ' + escapeHtmlClient(tahunAjaran) +
@@ -938,7 +938,7 @@ function wrapQaClientSheetHtml(innerHtml, set, tahunAjaran, extraStyle, customTi
   return '<div class="paper-preview-frame" style="' + (extraStyle || '') + '">' +
     '<div class="' + sheetClass + '">' +
       wmHtml +
-      '<div class="raport-f4-inner" style="padding:4mm 11mm 23mm 11mm;">' + kopAtas + titleBlock + innerHtml + '</div>' +
+      '<div class="raport-f4-inner" style="padding:8mm 11mm 21mm 11mm;">' + kopAtas + titleBlock + innerHtml + '</div>' +
       footerHtml +
     '</div>' +
   '</div>';

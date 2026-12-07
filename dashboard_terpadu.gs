@@ -1214,7 +1214,8 @@ function buildPaketRaporDocumentServer(payload, studentIdList, forBrowserPrint) 
 
   var bodyHtml = '';
   for (var sIdx = 0; sIdx < segments.length; sIdx++) {
-    bodyHtml += segments[sIdx](sIdx < segments.length - 1);
+    var hasBrk = (sIdx < segments.length - 1) || Boolean(payload && payload.hasMoreAfter);
+    bodyHtml += segments[sIdx](hasBrk);
   }
 
   var isA4 = String(set.ukuranKertas || '').toUpperCase() === 'A4';
@@ -1235,6 +1236,7 @@ function buildPaketRaporDocumentServer(payload, studentIdList, forBrowserPrint) 
   return {
     status: 'success',
     fullDoc: fullDoc,
+    bodyHtml: bodyHtml,
     ukuranKertas: set.ukuranKertas || 'F4',
     stuName: firstStuName,
     kelasName: kInfo.namaKelas || 'Kelas',
@@ -1313,14 +1315,35 @@ function getPaketRaporPrintHtmlServer(payload) {
     if (auth.user.isWaliKelas && auth.user.idKelas) idKelas = auth.user.idKelas;
     if (!idKelas) return { status: 'error', message: 'Parameter kelas tidak lengkap.' };
 
-    var idList = (payload.mode === 'all' || !idSiswa)
-      ? getClassActiveStudentIdsForPrint(idKelas)
-      : [idSiswa];
+    var idList = [];
+    var allActiveIds = getClassActiveStudentIdsForPrint(idKelas);
+    if (Array.isArray(payload.studentIds) && payload.studentIds.length > 0) {
+      var activeLookup = {};
+      for (var ai = 0; ai < allActiveIds.length; ai++) activeLookup[allActiveIds[ai]] = true;
+      for (var ri = 0; ri < payload.studentIds.length; ri++) {
+        var rSid = sanitizeInputText(payload.studentIds[ri], 40);
+        if (rSid && activeLookup[rSid]) idList.push(rSid);
+      }
+    } else if (payload.mode === 'all' || !idSiswa) {
+      idList = allActiveIds;
+    } else {
+      idList = [idSiswa];
+    }
     if (idList.length === 0) return { status: 'error', message: 'Tidak ada siswa aktif di kelas ini.' };
 
     payload.idKelas = idKelas;
     var docRes = buildPaketRaporDocumentServer(payload, idList, true);
     if (docRes.status !== 'success') return docRes;
+
+    if (payload.chunkOnly) {
+      return {
+        status: 'success',
+        bodyHtml: docRes.bodyHtml,
+        ukuranKertas: docRes.ukuranKertas,
+        kelasName: docRes.kelasName,
+        pageCount: docRes.pageCount
+      };
+    }
 
     return {
       status: 'success',
@@ -1352,7 +1375,18 @@ function generatePaketRaporKelasPDFServer(payload) {
     if (auth.user.isWaliKelas && auth.user.idKelas) idKelas = auth.user.idKelas;
     if (!idKelas) return { status: 'error', message: 'Parameter kelas tidak lengkap.' };
 
-    var idList = getClassActiveStudentIdsForPrint(idKelas);
+    var allActive = getClassActiveStudentIdsForPrint(idKelas);
+    var idList = [];
+    if (Array.isArray(payload.studentIds) && payload.studentIds.length > 0) {
+      var activeLookup = {};
+      for (var ai = 0; ai < allActive.length; ai++) activeLookup[allActive[ai]] = true;
+      for (var ri = 0; ri < payload.studentIds.length; ri++) {
+        var rSid = sanitizeInputText(payload.studentIds[ri], 40);
+        if (rSid && activeLookup[rSid]) idList.push(rSid);
+      }
+    } else {
+      idList = allActive;
+    }
     if (idList.length === 0) return { status: 'error', message: 'Tidak ada siswa aktif di kelas ini.' };
 
     payload.idKelas = idKelas;

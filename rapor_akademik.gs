@@ -836,11 +836,11 @@ function buildIdentityHeaderBlockServer(student, set, tahunAjaran, semester) {
 function wrapUniformSheetHtmlServer(innerHtml, titleHtml, set, logoUri, wmUri, kopBawahUri, hasPageBreak) {
   var kopHtml = '';
   if (set.tampilkanLogoKop && logoUri) {
-    kopHtml += '<div style="text-align:left;margin-bottom:2px;">' +
-      '<img src="' + logoUri + '" style="height:56px;width:auto;max-width:250px;object-fit:contain;display:block;" alt="Logo">' +
+    kopHtml += '<div style="text-align:left;margin-bottom:8px;">' +
+      '<img src="' + logoUri + '" style="height:54px;width:auto;max-width:250px;object-fit:contain;display:block;" alt="Logo">' +
     '</div>';
   }
-  kopHtml += '<div style="text-align:center;font-size:12.5pt;font-weight:bold;margin:2px 0 8px 0;line-height:1.2;">' + titleHtml + '</div>';
+  kopHtml += '<div style="text-align:center;font-size:12.5pt;font-weight:bold;margin:4px 0 10px 0;line-height:1.2;">' + titleHtml + '</div>';
 
   var wmHtml = '';
   if (set.tampilkanWatermark && wmUri) {
@@ -859,7 +859,7 @@ function wrapUniformSheetHtmlServer(innerHtml, titleHtml, set, logoUri, wmUri, k
   var brkStyle = hasPageBreak ? 'page-break-after:always;break-after:page;' : '';
   return '<div class="ak-pdf-sheet" style="' + brkStyle + '">' +
     wmHtml +
-    '<div style="position:relative;z-index:2;padding:5mm 12mm 24mm 12mm;box-sizing:border-box;">' +
+    '<div style="position:relative;z-index:2;padding:11mm 12mm 22mm 12mm;box-sizing:border-box;">' +
       kopHtml +
       innerHtml +
     '</div>' +
@@ -874,11 +874,18 @@ function buildHasilBelajarPageHtmlServer(student, mapelList, nilaiMap, set, tahu
     if (String(mapelList[i].kelompok || '').toLowerCase().indexOf('lokal') !== -1) lokList.push(mapelList[i]);
     else nasList.push(mapelList[i]);
   }
+  var totalMapel = nasList.length + lokList.length;
+  var isA4 = String((set && set.ukuranKertas) || '').toUpperCase() === 'A4';
+  var tblFs = isA4 ? '9pt' : '9.8pt';
+  var descFs = isA4 ? '8.4pt' : '9pt';
+  var rowPad = isA4 ? '3.2px 5px' : (totalMapel <= 10 ? '5.5px 6px' : '4.5px 6px');
+  var grpPad = isA4 ? '3px 6px' : '4px 6px';
+  var thPad = isA4 ? '4.5px 4px' : '6px 4px';
 
   function renderGroupRows(groupCode, groupTitle, list) {
     var html = '<tr>' +
-      '<td style="border:1pt solid #000;padding:2px 4px;text-align:center;font-weight:bold;">' + groupCode + '</td>' +
-      '<td colspan="3" style="border:1pt solid #000;padding:2px 6px;font-weight:bold;">' + groupTitle + '</td>' +
+      '<td style="border:1pt solid #000;padding:' + grpPad + ';text-align:center;font-weight:bold;">' + groupCode + '</td>' +
+      '<td colspan="3" style="border:1pt solid #000;padding:' + grpPad + ';font-weight:bold;">' + groupTitle + '</td>' +
     '</tr>';
     for (var k = 0; k < list.length; k++) {
       var m = list[k];
@@ -889,26 +896,26 @@ function buildHasilBelajarPageHtmlServer(student, mapelList, nilaiMap, set, tahu
       var d2 = escapeHtmlServer(nv.deskripsi2 || '');
 
       html += '<tr>' +
-        '<td rowspan="2" style="border:1pt solid #000;padding:2px 4px;text-align:center;vertical-align:middle;">' + (k + 1) + '</td>' +
-        '<td rowspan="2" style="border:1pt solid #000;padding:2px 6px;vertical-align:middle;">' + escapeHtmlServer(m.namaMapel) + '</td>' +
-        '<td rowspan="2" style="border:1pt solid #000;padding:2px 4px;text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlServer(skorStr) + '</td>' +
-        '<td style="border:1pt solid #000;border-bottom:0.75pt solid #000;padding:2px 6px;vertical-align:middle;line-height:1.15;font-size:8.2pt;">' + (d1 || '&nbsp;') + '</td>' +
+        '<td rowspan="2" style="border:1pt solid #000;padding:' + rowPad + ';text-align:center;vertical-align:middle;">' + (k + 1) + '</td>' +
+        '<td rowspan="2" style="border:1pt solid #000;padding:' + rowPad + ';vertical-align:middle;">' + escapeHtmlServer(m.namaMapel) + '</td>' +
+        '<td rowspan="2" style="border:1pt solid #000;padding:' + rowPad + ';text-align:center;vertical-align:middle;font-weight:bold;">' + escapeHtmlServer(skorStr) + '</td>' +
+        '<td style="border:1pt solid #000;border-bottom:0.75pt solid #000;padding:' + rowPad + ';vertical-align:middle;line-height:1.25;font-size:' + descFs + ';">' + (d1 || '&nbsp;') + '</td>' +
       '</tr>' +
       '<tr>' +
-        '<td style="border:1pt solid #000;border-top:0.75pt solid #000;padding:2px 6px;vertical-align:middle;line-height:1.15;font-size:8.2pt;">' + (d2 || '&nbsp;') + '</td>' +
+        '<td style="border:1pt solid #000;border-top:0.75pt solid #000;padding:' + rowPad + ';vertical-align:middle;line-height:1.25;font-size:' + descFs + ';">' + (d2 || '&nbsp;') + '</td>' +
       '</tr>';
     }
     return html;
   }
 
   var bodyTable = buildIdentityHeaderBlockServer(student, set, tahunAjaran, semester) +
-    '<table style="width:100%;border-collapse:collapse;font-size:9pt;line-height:1.18;font-family:\'Arial Narrow\',\'Archivo Narrow\',Arial,sans-serif;">' +
+    '<table style="width:100%;border-collapse:collapse;font-size:' + tblFs + ';line-height:1.26;font-family:\'Arial Narrow\',\'Archivo Narrow\',Arial,sans-serif;">' +
       '<thead>' +
         '<tr style="background-color:#f8fafc;">' +
-          '<th style="width:6%;border:1pt solid #000;padding:4px 3px;text-align:center;">No.</th>' +
-          '<th style="width:27%;border:1pt solid #000;padding:4px 6px;text-align:center;">Mata Pelajaran</th>' +
-          '<th style="width:10%;border:1pt solid #000;padding:4px 3px;text-align:center;">Nilai Akhir</th>' +
-          '<th style="width:57%;border:1pt solid #000;padding:4px 6px;text-align:center;">Capaian Kompetensi</th>' +
+          '<th style="width:6%;border:1pt solid #000;padding:' + thPad + ';text-align:center;">No.</th>' +
+          '<th style="width:24%;border:1pt solid #000;padding:' + thPad + ';text-align:center;">Mata Pelajaran</th>' +
+          '<th style="width:10%;border:1pt solid #000;padding:' + thPad + ';text-align:center;">Nilai Akhir</th>' +
+          '<th style="width:60%;border:1pt solid #000;padding:' + thPad + ';text-align:center;">Capaian Kompetensi</th>' +
         '</tr>' +
       '</thead>' +
       '<tbody>' +

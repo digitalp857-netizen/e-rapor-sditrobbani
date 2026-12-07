@@ -300,3 +300,19 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **34/34 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@17`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### UI/UX, Performa & Tata Letak Cetak `@18`: 14 Revisi Pengaturan + Cetak/PDF 1 Kelas Penuh Merged Anti-Kapasitas (`2026-12-07`)
+- **Pembenahan Pengaturan & Master Data 11 Poin (`view_pengaturan.html`, `js_master.html`):**
+  - Membekukan banner biru Pengaturan di atas (`sticky top-[56px] sm:top-[60px]`), membekukan panel sub-menu kiri (`lg:sticky lg:top-[156px]`, mengganti induk ke `overflow-x-clip`), menghapus 2 tombol kanan pada banner (*Audit Data Sekolah*, *Kontrol Unduhan & Kunci*), serta menghapus kotak panggilan teks *Pusat Kontrol Admin R-1 Style*.
+  - Mengubah input **Default Pengembangan Diri** (`7 Materi ICB Default` & `Daftar Ekskul Default`) dari textarea bertumpuk menjadi daftar baris input terstruktur (`#pdDefaultIcbRows` & `#pdDefaultEkskulRows`, nama & keterampilan terpisah).
+  - Menambahkan `whitespace-nowrap` pada header `KKM`, badge `Muatan Nasional/Lokal`, badge peran (`Wali Kelas`, `Guru Mapel`), kolom `Tahun Ajaran`, serta menyatukan baris tombol `Data Siswa` dengan menu dropdown `Excel Siswa` (`Unduh Excel` + `Impor dari Excel`) dan merapikan baris header `Akun Pengguna`.
+  - Menghapus duplikasi fungsi `populateBatchPromoteDropdowns()` pada `js_master.html`.
+- **Cetak Semua & Unduh Semua PDF 1 Kelas Penuh Cepat Anti-Gagal Kapasitas (`dashboard_terpadu.gs`, `js_pusat_cetak.html`):**
+  - Menambahkan mode chunked `studentIds` + `chunkOnly` (`bodyHtml`) pada `getPaketRaporPrintHtmlServer` dan `generatePaketRaporKelasPDFServer` di `dashboard_terpadu.gs`.
+  - Mengubah `printPaketRaporKelas()` menjadi bertahap per 5 siswa lalu digabung otomatis menjadi **1 dialog cetak browser** (dengan cache lokal & indikator progres), dan `runDownloadPaketRaporKelasPdf()` menjadi bertahap per 4 siswa lalu digabung otomatis oleh `pdf-lib` menjadi **1 file PDF utuh 1 kelas**.
+- **Tata Letak Rapor Full 1 Halaman & Margin Atas Lega (`rapor_akademik.gs`, `js_rapor_akademik.html`, `css.html`, `rapor.gs`, `qa.gs`, `js_qa.html`, `js_rapor.html`, `js_laporan_bulanan.html`):**
+  - Menurunkan posisi logo, judul, dan isi halaman cetak dengan menaikkan padding atas lembar (`11mm` untuk Hasil Belajar/PD/Bulanan/Outstanding, `8mm` untuk QA) dan jarak logo kop atas ke judul (`8px` / `5px`).
+  - Memperbesar proporsi **Laporan Hasil Belajar** (`9.8pt` tabel / `9pt` deskripsi, `line-height: 1.25–1.26`, padding adaptif `4.5px–5.5px` di F4) agar memenuhi 1 halaman penuh secara seimbang.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`65 KB < 300 KB`).
+- **Verifikasi penuh `verify.js`:** **35/35 pemeriksaan lolos**.
+- **Auto-release Google Apps Script** ke versi **`@18`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
+

@@ -776,12 +776,12 @@ function buildQaSvgChartServer(titleLines, summaryList, isPercent) {
 function wrapQaSheetHtmlServer(innerHtml, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak, customTitleOpt) {
   var kopAtas = '';
   if (set.tampilkanLogoKop && logoUri) {
-    kopAtas = '<div style="text-align:left;margin-bottom:1px;">' +
-      '<img src="' + logoUri + '" style="height:46px;width:auto;max-width:220px;object-fit:contain;display:block;" alt="Logo">' +
+    kopAtas = '<div style="text-align:left;margin-bottom:5px;">' +
+      '<img src="' + logoUri + '" style="height:44px;width:auto;max-width:220px;object-fit:contain;display:block;" alt="Logo">' +
     '</div>';
   }
   var judulDoc = escapeHtmlServer(String(customTitleOpt || 'PENILAIAN QUALITY ASSURANCE').toUpperCase());
-  var titleBlock = '<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:10.5pt;font-weight:bold;line-height:1.18;margin:0 0 6px 0;">' +
+  var titleBlock = '<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:10.5pt;font-weight:bold;line-height:1.18;margin:2px 0 6px 0;">' +
     judulDoc + '<br>' +
     escapeHtmlServer(String(set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + '<br>' +
     'TAHUN AJARAN ' + escapeHtmlServer(tahunAjaran) +
@@ -804,7 +804,7 @@ function wrapQaSheetHtmlServer(innerHtml, set, tahunAjaran, logoUri, wmUri, kopB
   var brk = hasPageBreak ? 'page-break-after:always;break-after:page;' : '';
   return '<div class="qa-pdf-sheet" style="' + brk + '">' +
     wmHtml +
-    '<div style="position:relative;z-index:2;padding:4mm 11mm 23mm 11mm;box-sizing:border-box;">' +
+    '<div style="position:relative;z-index:2;padding:8mm 11mm 21mm 11mm;box-sizing:border-box;">' +
       kopAtas +
       titleBlock +
       innerHtml +

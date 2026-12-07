@@ -3,39 +3,29 @@
 <!-- ======================================================================== -->
 <section id="viewPengaturan" class="hidden space-y-4 no-print">
 
-  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
-    <!-- R-1 Style Executive Blue Gradient Banner -->
-    <div class="bg-gradient-to-r from-[#072b61] via-[#0e4a9e] to-[#1a73e8] px-5 py-5 sm:px-7 sm:py-6 text-white">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="space-y-1.5">
-          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[10px] font-extrabold uppercase tracking-wider">
+  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-x-clip">
+    <!-- Sticky Executive Blue Gradient Banner (Poin 7 & 10) -->
+    <div class="sticky top-[56px] sm:top-[60px] z-30 rounded-t-3xl bg-gradient-to-r from-[#072b61] via-[#0e4a9e] to-[#1a73e8] px-5 py-3.5 sm:px-6 sm:py-4 text-white shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[10px] font-extrabold uppercase tracking-wider">
             <span>Administrator</span>
             <span class="w-1 h-1 rounded-full bg-sky-300"></span>
             <span id="setBannerStatusText">11 Modul Pengaturan Terpadu</span>
           </div>
-          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Pengaturan, Audit &amp; Manajemen Mandiri</h2>
-          <p class="text-xs text-sky-100/90 max-w-2xl leading-relaxed">
-            Pusat kendali terpadu identitas sekolah, 6 logo branding, tanggal bulanan &amp; rapor, aturan penilaian, editor QA nyaman mata, folder Drive soal SAS, kontrol unduhan, audit data otomatis, serta master data.
+          <h2 class="text-base sm:text-lg font-extrabold tracking-tight">Pengaturan, Audit &amp; Manajemen Mandiri</h2>
+          <p class="text-[11px] text-sky-100/90 max-w-3xl leading-snug">
+            Pusat kendali terpadu identitas sekolah, 6 logo branding, tanggal bulanan &amp; rapor, aturan penilaian, editor QA, folder Drive soal SAS, kontrol unduhan, audit data, serta master data.
           </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" onclick="switchSettingsSubTab('audit_data')"
-            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-extrabold backdrop-blur-sm cursor-pointer transition">
-            Audit Data Sekolah
-          </button>
-          <button type="button" onclick="switchSettingsSubTab('download_control')"
-            class="px-3.5 py-2 rounded-xl bg-white text-robbaniNavy hover:bg-sky-50 text-xs font-extrabold shadow-sm cursor-pointer transition">
-            Kontrol Unduhan &amp; Kunci
-          </button>
         </div>
       </div>
     </div>
 
-    <!-- R-1 Two-Column Layout: Sticky Left Nav Rail + Right Content Workspace -->
+    <!-- Two-Column Layout: Sticky Left Nav Rail (Poin 9) + Right Content Workspace -->
     <div class="flex flex-col lg:flex-row min-h-[640px]">
       <!-- Left Vertical Rail -->
-      <aside class="w-full lg:w-64 xl:w-72 shrink-0 bg-slate-50/90 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 sm:p-4">
-        <div class="lg:sticky lg:top-20 space-y-2">
+      <aside class="w-full lg:w-64 xl:w-72 shrink-0 bg-slate-50/95 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 sm:p-4 lg:sticky lg:top-[156px] lg:self-start lg:max-h-[calc(100vh-172px)] lg:overflow-y-auto no-scrollbar">
+        <div class="space-y-2">
           <div class="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Modul Pengaturan</div>
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
             <button type="button" data-settab="rapor" onclick="switchSettingsSubTab('rapor')"
@@ -166,12 +156,6 @@
 
       <!-- Right Content Workspace -->
       <div class="flex-1 min-w-0 p-4 sm:p-6 bg-slate-50/30 space-y-4">
-        <div class="rounded-2xl bg-sky-50/90 border border-sky-200/80 px-4 py-3 flex items-start gap-3 text-xs text-robbaniNavy">
-          <svg class="w-4 h-4 text-robbaniBlue shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          <div class="leading-relaxed">
-            <strong>Pusat Kontrol Admin R-1 Style:</strong> Semua perubahan pengaturan tersimpan langsung ke Google Sheets dan otomatis aktif pada browser guru &amp; kepala sekolah.
-          </div>
-        </div>
 
   <!-- 4.1 PENGATURAN RAPOR & SEKOLAH -->
   <div id="setPanelRapor" class="card-surface p-5">
@@ -547,16 +531,31 @@
 
       <div>
         <label for="setPdDefaultPramuka" class="block font-bold text-slate-600 mb-1">Keterampilan Pramuka Default</label>
-        <input type="text" id="setPdDefaultPramuka" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <input type="text" id="setPdDefaultPramuka" class="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div>
-          <label for="setPdDefaultIcb" class="block font-bold text-slate-600 mb-1">7 Materi ICB Default (1 baris per poin)</label>
-          <textarea id="setPdDefaultIcb" rows="6" class="w-full border border-slate-200 rounded-xl p-2.5 text-[11px]"></textarea>
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-800">Daftar Materi ICB Default (Bernomor &amp; Rapi)</div>
+              <div class="text-[10px] text-slate-500">Isi tiap poin ICB pada baris masing-masing agar tidak bertumpuk.</div>
+            </div>
+            <button type="button" onclick="addPdDefaultIcbRow()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">+ Tambah Poin ICB</button>
+          </div>
+          <div id="pdDefaultIcbRows" class="space-y-2"></div>
+          <textarea id="setPdDefaultIcb" class="hidden"></textarea>
         </div>
-        <div>
-          <label for="setPdDefaultEkskul" class="block font-bold text-slate-600 mb-1">Daftar Ekskul Default (format per baris: <code>Nama Ekskul | Keterampilan</code>)</label>
-          <textarea id="setPdDefaultEkskul" rows="6" class="w-full border border-slate-200 rounded-xl p-2.5 font-mono text-[11px]"></textarea>
+
+        <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-800">Daftar Ekstrakurikuler Default (Nama &amp; Keterampilan)</div>
+              <div class="text-[10px] text-slate-500">Pisahkan kolom Nama Ekskul dan Keterampilan yang dicapai secara langsung tanpa kode manual.</div>
+            </div>
+            <button type="button" onclick="addPdDefaultEkskulRow()" class="px-3 py-1.5 rounded-lg bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">+ Tambah Ekskul</button>
+          </div>
+          <div id="pdDefaultEkskulRows" class="space-y-2"></div>
+          <textarea id="setPdDefaultEkskul" class="hidden"></textarea>
         </div>
       </div>
 
@@ -1002,13 +1001,13 @@
         <table class="fluid-table text-left">
           <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
             <tr>
-              <th class="col-no-cell text-center">Urut</th>
-              <th>Kelompok</th>
-              <th>Nama Mata Pelajaran</th>
-              <th class="text-center">Jenjang</th>
-              <th class="text-center">KKM</th>
-              <th class="text-center">Status</th>
-              <th class="text-center">Aksi</th>
+              <th class="col-no-cell text-center whitespace-nowrap">Urut</th>
+              <th class="whitespace-nowrap">Kelompok</th>
+              <th class="whitespace-nowrap min-w-[200px]">Nama Mata Pelajaran</th>
+              <th class="text-center whitespace-nowrap">Jenjang</th>
+              <th class="text-center whitespace-nowrap px-3">KKM</th>
+              <th class="text-center whitespace-nowrap">Status</th>
+              <th class="text-center whitespace-nowrap">Aksi</th>
             </tr>
           </thead>
           <tbody id="tbodyMasterMapel" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -1035,21 +1034,30 @@
         <button type="button" onclick="masterSiswaPage=1; loadMasterSiswa();"
           class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer">Cari</button>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
         <button type="button" onclick="openNaikKelasModal()"
-          class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-bold cursor-pointer">
+          class="inline-flex items-center justify-center whitespace-nowrap px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-bold cursor-pointer">
           Naik Kelas Massal
         </button>
-        <button type="button" onclick="exportMasterSiswaExcel()"
-          class="px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-robbaniNavy hover:bg-sky-100 text-xs font-bold cursor-pointer">
-          Unduh Excel
-        </button>
-        <button type="button" onclick="openImportSiswaModal()"
-          class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold cursor-pointer">
-          Impor dari Excel
-        </button>
+        <div class="relative inline-block">
+          <button type="button" onclick="toggleToolbarDropdown('masterSiswaExcelDropdownMenu')"
+            class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold cursor-pointer">
+            <span>Excel Siswa</span>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div id="masterSiswaExcelDropdownMenu" class="hidden absolute right-0 top-full mt-1.5 w-52 max-w-[calc(100vw-2rem)] popover-safe bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-40 space-y-1 text-xs">
+            <button type="button" onclick="exportMasterSiswaExcel(); closeAllToolbarDropdowns();"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-sky-50 text-robbaniNavy font-bold cursor-pointer">
+              Unduh Excel (.xlsx)
+            </button>
+            <button type="button" onclick="openImportSiswaModal(); closeAllToolbarDropdowns();"
+              class="w-full text-left px-3 py-2 rounded-lg hover:bg-emerald-50 text-emerald-800 font-bold cursor-pointer">
+              Impor dari Excel (.xlsx)
+            </button>
+          </div>
+        </div>
         <button type="button" onclick="openSiswaFormModal('')"
-          class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+          class="inline-flex items-center justify-center whitespace-nowrap px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
           + Tambah Siswa
         </button>
       </div>
@@ -1088,20 +1096,20 @@
     </div>
 
     <div id="setMdSubPengguna" class="hidden space-y-4">
-    <div class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="card-surface p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
       <div>
         <h3 class="text-sm font-extrabold text-slate-900">Akun Pengguna (Admin, Wali Kelas &amp; Guru Mapel)</h3>
         <p class="text-[11px] text-slate-500">Kelola persetujuan pendaftar baru, hak akses peran, tahun ajaran, kelas/mapel ampu, dan kata sandi pengguna.</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
         <select id="masterUserFilterTahun" onchange="renderMasterUsersTable()"
-          class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white cursor-pointer">
+          class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white whitespace-nowrap cursor-pointer">
           <option value="">Semua Tahun Ajaran</option>
         </select>
-        <button type="button" onclick="openArchiveUsersModal()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold shrink-0 cursor-pointer">
+        <button type="button" onclick="openArchiveUsersModal()" class="inline-flex items-center justify-center whitespace-nowrap px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold shrink-0 cursor-pointer">
           Nonaktifkan Akun Tahun Lama
         </button>
-        <button type="button" onclick="openPenggunaFormModal('')" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shrink-0 cursor-pointer">
+        <button type="button" onclick="openPenggunaFormModal('')" class="inline-flex items-center justify-center whitespace-nowrap px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shrink-0 cursor-pointer">
           + Tambah Pengguna
         </button>
       </div>
@@ -1137,12 +1145,12 @@
         <table class="fluid-table text-left">
           <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200">
             <tr>
-              <th>Nama Pengguna</th>
-              <th>Peran</th>
-              <th>Tahun Ajaran</th>
-              <th>Kelas / Mapel Ampu</th>
-              <th class="text-center">Status</th>
-              <th class="text-center">Aksi</th>
+              <th class="whitespace-nowrap min-w-[175px]">Nama Pengguna</th>
+              <th class="whitespace-nowrap">Peran</th>
+              <th class="whitespace-nowrap">Tahun Ajaran</th>
+              <th class="whitespace-nowrap min-w-[200px]">Kelas / Mapel Ampu</th>
+              <th class="text-center whitespace-nowrap">Status</th>
+              <th class="text-center whitespace-nowrap">Aksi</th>
             </tr>
           </thead>
           <tbody id="tbodyMasterPengguna" class="divide-y divide-slate-100 bg-white"></tbody>

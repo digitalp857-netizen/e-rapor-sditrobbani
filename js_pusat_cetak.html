@@ -212,44 +212,227 @@ function printPaketRaporSiswa(idSiswa) {
   });
 }
 
+function ensurePdfLibLoadedClient() {
+  if (typeof window !== 'undefined' && window.PDFLib && typeof window.PDFLib.PDFDocument === 'function') {
+    return Promise.resolve(window.PDFLib);
+  }
+  return new Promise(function (resolve, reject) {
+    var existing = document.getElementById('pdfLibCdnScript');
+    if (existing) {
+      existing.addEventListener('load', function () {
+        if (window.PDFLib) resolve(window.PDFLib);
+        else reject(new Error('PDFLib gagal diinisialisasi.'));
+      });
+      existing.addEventListener('error', function () { reject(new Error('Gagal memuat pdf-lib.')); });
+      return;
+    }
+    var sc = document.createElement('script');
+    sc.id = 'pdfLibCdnScript';
+    sc.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+    sc.async = true;
+    sc.onload = function () {
+      if (window.PDFLib) resolve(window.PDFLib);
+      else reject(new Error('PDFLib tidak tersedia.'));
+    };
+    sc.onerror = function () { reject(new Error('Gagal memuat pdf-lib dari CDN.')); };
+    document.head.appendChild(sc);
+  });
+}
+
+function buildCombinedPaketPrintHtml(combinedBody, ukuranKertas) {
+  var isA4 = String(ukuranKertas || '').toUpperCase() === 'A4';
+  var pageSize = isA4 ? '210mm 297mm portrait' : '215mm 330mm portrait';
+  var sheetH = isA4 ? '294.5mm' : '327.5mm';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">' +
+    '<style>' +
+      '@page { size: ' + pageSize + '; margin: 0; }' +
+      'html, body { color: #000; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '.ak-pdf-sheet { position: relative; width: 100%; height: ' + sheetH + '; max-height: ' + sheetH + '; overflow: hidden; box-sizing: border-box; font-family: "Arial Narrow", "Archivo Narrow", Arial, sans-serif; }' +
+      '.qa-pdf-sheet { position: relative; width: 100%; height: ' + sheetH + '; max-height: ' + sheetH + '; overflow: hidden; box-sizing: border-box; font-family: "Times New Roman", serif; }' +
+      '.out-pdf-sheet { position: relative; width: 100%; height: ' + sheetH + '; max-height: ' + sheetH + '; overflow: hidden; box-sizing: border-box; font-family: "Arial Narrow", "Archivo Narrow", Arial, sans-serif; font-size: 12pt; line-height: 1.35; }' +
+      '.sign-section { width: 100%; margin-top: 16px; page-break-inside: avoid; }' +
+    '</style></head><body>' + combinedBody + '</body></html>';
+}
+
+function base64ToUint8ArrayClient(b64) {
+  var bin = atob(b64);
+  var out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function downloadUint8PdfClient(bytes, filename) {
+  var blob = new Blob([bytes], { type: 'application/pdf' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename || 'Paket_Rapor_Kelas.pdf';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+}
+
 function printPaketRaporKelas() {
   if (!APP_STATE.sessionToken || !PC_STATE.idKelas) return;
   var docs = getSelectedPusatCetakDocs();
   if (!docs) return;
 
-  callServer('getPaketRaporPrintHtmlServer', {
-    sessionToken: APP_STATE.sessionToken,
-    tahunAjaran: PC_STATE.tahunAjaran,
-    semester: PC_STATE.semester,
-    idKelas: PC_STATE.idKelas,
-    mode: 'all',
-    docs: docs
-  }, { buttonId: 'btnPcPrintAll', loadingText: 'Menyiapkan...' }).then(function (res) {
-    if (res && res.status === 'success' && res.html) {
-      if (typeof printHtmlInHiddenIframe === 'function') printHtmlInHiddenIframe(res.html);
+  var students = (PC_STATE.data && Array.isArray(PC_STATE.data.students)) ? PC_STATE.data.students : [];
+  if (students.length === 0) {
+    showToast('Tidak ada siswa aktif di kelas ini.', 'warning');
+    return;
+  }
+
+  var allKey = [PC_STATE.tahunAjaran, PC_STATE.semester, PC_STATE.idKelas, 'ALL', JSON.stringify(docs)].join('|');
+  if (PC_STATE.printCache && PC_STATE.printCache[allKey]) {
+    if (typeof printHtmlInHiddenIframe === 'function') printHtmlInHiddenIframe(PC_STATE.printCache[allKey]);
+    return;
+  }
+
+  var btn = document.getElementById('btnPcPrintAll');
+  var origHtml = btn ? btn.innerHTML : 'Cetak Semua';
+  if (btn) { btn.disabled = true; btn.classList.add('opacity-70'); }
+
+  var CHUNK_SIZE = 5;
+  var allIds = students.map(function (s) { return s.idSiswa; });
+  var chunks = [];
+  for (var i = 0; i < allIds.length; i += CHUNK_SIZE) chunks.push(allIds.slice(i, i + CHUNK_SIZE));
+
+  var combinedBody = '';
+  var ukuran = (APP_STATE.settings && APP_STATE.settings.ukuranKertas) || 'F4';
+  var doneCount = 0;
+
+  (function nextChunk(idx) {
+    if (idx >= chunks.length) {
+      if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); btn.innerHTML = origHtml; }
+      var fullHtml = buildCombinedPaketPrintHtml(combinedBody, ukuran);
+      if (!PC_STATE.printCache) PC_STATE.printCache = {};
+      PC_STATE.printCache[allKey] = fullHtml;
+      if (typeof printHtmlInHiddenIframe === 'function') printHtmlInHiddenIframe(fullHtml);
       else showToast('Komponen cetak inline belum siap. Gunakan Unduh Semua PDF.', 'warning');
-    } else {
-      showToast((res && res.message) ? res.message : 'Gagal menyiapkan cetak seluruh kelas.', 'error');
+      return;
     }
-  });
+    var curIds = chunks[idx];
+    doneCount = Math.min(allIds.length, doneCount + curIds.length);
+    if (btn) btn.textContent = 'Menyiapkan ' + doneCount + '/' + allIds.length + '...';
+
+    callServer('getPaketRaporPrintHtmlServer', {
+      sessionToken: APP_STATE.sessionToken,
+      tahunAjaran: PC_STATE.tahunAjaran,
+      semester: PC_STATE.semester,
+      idKelas: PC_STATE.idKelas,
+      studentIds: curIds,
+      chunkOnly: true,
+      hasMoreAfter: (idx < chunks.length - 1),
+      docs: docs
+    }).then(function (res) {
+      if (!res || res.status !== 'success' || !res.bodyHtml) {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); btn.innerHTML = origHtml; }
+        showToast((res && res.message) ? res.message : 'Gagal menyiapkan cetak seluruh kelas.', 'error');
+        return;
+      }
+      if (res.ukuranKertas) ukuran = res.ukuranKertas;
+      combinedBody += res.bodyHtml;
+      nextChunk(idx + 1);
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); btn.innerHTML = origHtml; }
+    });
+  })(0);
 }
 
 function runDownloadPaketRaporKelasPdf(docs) {
-  callServer('generatePaketRaporKelasPDFServer', {
-    sessionToken: APP_STATE.sessionToken,
-    tahunAjaran: PC_STATE.tahunAjaran,
-    semester: PC_STATE.semester,
-    idKelas: PC_STATE.idKelas,
-    docs: docs
-  }, { buttonId: 'btnPcPdfAll', loadingText: 'Menggabungkan PDF...' }).then(function (res) {
-    if (res && res.status === 'success' && res.base64) {
-      if (typeof downloadBase64PdfClient === 'function') downloadBase64PdfClient(res.base64, res.filename);
-      else if (typeof downloadBase64Pdf === 'function') downloadBase64Pdf(res.base64, res.filename);
-      showToast('Paket PDF Rapor seluruh kelas berhasil diunduh.', 'success');
-    } else {
-      showToast((res && res.message) ? res.message : 'Gagal membuat Paket PDF Rapor kelas.', 'error');
+  var students = (PC_STATE.data && Array.isArray(PC_STATE.data.students)) ? PC_STATE.data.students : [];
+  if (students.length <= 4) {
+    callServer('generatePaketRaporKelasPDFServer', {
+      sessionToken: APP_STATE.sessionToken,
+      tahunAjaran: PC_STATE.tahunAjaran,
+      semester: PC_STATE.semester,
+      idKelas: PC_STATE.idKelas,
+      docs: docs
+    }, { buttonId: 'btnPcPdfAll', loadingText: 'Menggabungkan PDF...' }).then(function (res) {
+      if (res && res.status === 'success' && res.base64) {
+        if (typeof downloadBase64PdfClient === 'function') downloadBase64PdfClient(res.base64, res.filename);
+        else if (typeof downloadBase64Pdf === 'function') downloadBase64Pdf(res.base64, res.filename);
+        showToast('Paket PDF Rapor seluruh kelas berhasil diunduh.', 'success');
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal membuat Paket PDF Rapor kelas.', 'error');
+      }
+    });
+    return;
+  }
+
+  var btn = document.getElementById('btnPcPdfAll');
+  var origHtml = btn ? btn.innerHTML : 'Unduh Semua PDF';
+  if (btn) { btn.disabled = true; btn.classList.add('opacity-70'); }
+
+  var CHUNK_SIZE = 4;
+  var allIds = students.map(function (s) { return s.idSiswa; });
+  var chunks = [];
+  for (var i = 0; i < allIds.length; i += CHUNK_SIZE) chunks.push(allIds.slice(i, i + CHUNK_SIZE));
+
+  var pdfParts = [];
+  var kelasName = (PC_STATE.data && PC_STATE.data.kelasInfo && PC_STATE.data.kelasInfo.namaKelas) ? PC_STATE.data.kelasInfo.namaKelas : 'Kelas';
+  var safeKelas = String(kelasName).replace(/[^a-zA-Z0-9]/g, '_');
+  var finalName = 'Paket_Rapor_Kelas_' + safeKelas + '_' + String(PC_STATE.tahunAjaran || '').replace(/\//g, '-') + '_' + (PC_STATE.semester || '') + '.pdf';
+  var doneCount = 0;
+
+  (function nextPdfChunk(idx) {
+    if (idx >= chunks.length) {
+      if (btn) btn.textContent = 'Menggabungkan 1 PDF...';
+      ensurePdfLibLoadedClient().then(function (PDFLib) {
+        return PDFLib.PDFDocument.create().then(function (mergedDoc) {
+          var chain = Promise.resolve();
+          pdfParts.forEach(function (part) {
+            chain = chain.then(function () {
+              return PDFLib.PDFDocument.load(base64ToUint8ArrayClient(part.base64)).then(function (srcDoc) {
+                return mergedDoc.copyPages(srcDoc, srcDoc.getPageIndices()).then(function (copied) {
+                  copied.forEach(function (p) { mergedDoc.addPage(p); });
+                });
+              });
+            });
+          });
+          return chain.then(function () { return mergedDoc.save(); });
+        });
+      }).then(function (mergedBytes) {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); btn.innerHTML = origHtml; }
+        downloadUint8PdfClient(mergedBytes, finalName);
+        showToast('1 PDF Paket Rapor utuh untuk ' + allIds.length + ' siswa berhasil diunduh.', 'success');
+      }).catch(function () {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); btn.innerHTML = origHtml; }
+        pdfParts.forEach(function (part, pIdx) {
+          var partName = finalName.replace('.pdf', '_Bagian_' + (pIdx + 1) + '.pdf');
+          if (typeof downloadBase64PdfClient === 'function') downloadBase64PdfClient(part.base64, partName);
+        });
+        showToast('PDF diunduh per bagian karena penggabung offline tidak tersedia.', 'warning');
+      });
+      return;
     }
-  });
+
+    var curIds = chunks[idx];
+    doneCount = Math.min(allIds.length, doneCount + curIds.length);
+    if (btn) btn.textContent = 'Membuat PDF ' + doneCount + '/' + allIds.length + '...';
+
+    callServer('generatePaketRaporKelasPDFServer', {
+      sessionToken: APP_STATE.sessionToken,
+      tahunAjaran: PC_STATE.tahunAjaran,
+      semester: PC_STATE.semester,
+      idKelas: PC_STATE.idKelas,
+      studentIds: curIds,
+      docs: docs
+    }).then(function (res) {
+      if (!res || res.status !== 'success' || !res.base64) {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); btn.innerHTML = origHtml; }
+        showToast((res && res.message) ? res.message : 'Gagal membuat bagian PDF ke-' + (idx + 1) + '.', 'error');
+        return;
+      }
+      pdfParts.push({ base64: res.base64, filename: res.filename });
+      nextPdfChunk(idx + 1);
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.classList.remove('opacity-70'); btn.innerHTML = origHtml; }
+    });
+  })(0);
 }
 
 function downloadPaketRaporKelasPdf() {
@@ -259,8 +442,8 @@ function downloadPaketRaporKelasPdf() {
   var totalStu = (PC_STATE.data && Array.isArray(PC_STATE.data.students)) ? PC_STATE.data.students.length : 0;
   if (totalStu > 10 && typeof showConfirmModal === 'function') {
     showConfirmModal(
-      'Unduh Paket PDF Seluruh Kelas',
-      'Proses ini akan menggabungkan paket rapor untuk ' + totalStu + ' siswa dan mungkin membutuhkan beberapa detik. Lanjutkan?',
+      'Unduh 1 Paket PDF Seluruh Kelas',
+      'Proses otomatis membuat dan menggabungkan rapor untuk ' + totalStu + ' siswa menjadi 1 file PDF utuh tanpa gagal kapasitas. Lanjutkan?',
       function () { runDownloadPaketRaporKelasPdf(docs); },
       'Ya, Unduh Semua'
     );
