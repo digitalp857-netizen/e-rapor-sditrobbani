@@ -402,3 +402,11 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js`:** **43/43 pemeriksaan lolos**.
 - **Auto-release Google Apps Script** ke versi **`@29`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
 
+### Pembaruan Paket Ikon `Raporin.id`, Cover Link `og-cover.jpg` & Cache Vercel (`2026-12-08`)
+- **Pembaruan 4 Ikon Web & PWA (`public/`):**
+  - Mengganti [public/favicon-32x32.png](public/favicon-32x32.png) (`32×32`), [public/icon-192.png](public/icon-192.png) (`192×192`), [public/icon-512.png](public/icon-512.png) (`512×512`, sudut transparan bersih), dan [public/apple-touch-icon.png](public/apple-touch-icon.png) (`180×180`, latar solid standar iOS) menggunakan logo baru **Raporin.id — SDIT ROBBANI**.
+- **Desain Ulang Cover Preview Link (`public/og-cover.jpg`, `1200×630`):**
+  - Mengganti [public/og-cover.jpg](public/og-cover.jpg) lama dengan komposisi editorial *Deep Navy* (`1200×630`, ~`125 KB`) yang diadaptasi dari referensi *showcase* login baru: logo baru `Raporin.id`, *headline* **"Satu ruang kerja untuk penilaian, laporan bulanan & rapor siswa."**, pil domain `e-rapor-sditrobbani.vercel.app`, serta miniatur jendela **Dashboard Eksekutif** (*Ketuntasan KKM 96%*, tren 5 bulan, dan *Paket PDF 1 Kelas*).
+- **Cache Busting & Sinkronisasi Vercel (`public/`):**
+  - Menaikkan versi aset di [public/index.html](public/index.html) (`?v=3` untuk ikon/manifest dan `og-cover.jpg?v=4`), [public/manifest.json](public/manifest.json) (`?v=3`), dan [public/sw.js](public/sw.js) (`CACHE_NAME = 'erapor-robbani-static-v3'`), lalu dirilis ke `origin/main` untuk pembaruan otomatis Vercel (tanpa mengubah skrip GAS `@29`).
+

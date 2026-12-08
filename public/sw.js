@@ -1,9 +1,9 @@
-const CACHE_NAME = 'erapor-robbani-static-v2';
+const CACHE_NAME = 'erapor-robbani-static-v3';
 const STATIC_ASSETS = [
-  '/favicon-32x32.png?v=2',
-  '/icon-192.png?v=2',
-  '/icon-512.png?v=2',
-  '/apple-touch-icon.png?v=2'
+  '/favicon-32x32.png?v=3',
+  '/icon-192.png?v=3',
+  '/icon-512.png?v=3',
+  '/apple-touch-icon.png?v=3'
 ];
 
 self.addEventListener('install', (event) => {
