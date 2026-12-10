@@ -118,6 +118,12 @@ function escapeHtmlClient(str) {
     .replace(/'/g, '&#39;');
 }
 
+function getNamaSekolahRaporClient(set) {
+  var s = set || (window.APP_STATE && APP_STATE.settings) || {};
+  var r = String(s.namaSekolahRapor || '').trim();
+  return r || String(s.namaSekolah || '').trim() || 'SDIT Robbani';
+}
+
 function normalizeSearchTextClient(str) {
   return String(str === null || str === undefined ? '' : str)
     .toLowerCase()
@@ -1084,7 +1090,7 @@ function buildAndDownloadNativeXlsx(ExcelJSLib, filename, sheetName, headers, ro
   var colCount = Math.max(1, hdrList.length);
   var safeSheet = String(sheetName || 'Data').replace(/[\\\/\?\*\[\]:]/g, '').slice(0, 31) || 'Data';
   var set = APP_STATE.settings || {};
-  var schoolTitle = String(opts.schoolName || set.namaSekolah || 'SDIT Robbani').toUpperCase();
+  var schoolTitle = String(opts.schoolName || getNamaSekolahRaporClient(set)).toUpperCase();
   var textColsMap = resolveExcelTextColsMap(hdrList, opts);
 
   var wb = new ExcelJSLib.Workbook();
@@ -1228,7 +1234,7 @@ function buildAndDownloadNativeXlsx(ExcelJSLib, filename, sheetName, headers, ro
     var sigTop = ws.addRow([]);
     sigTop.height = 84;
     var cLeft = sigTop.getCell(1);
-    cLeft.value = 'Mengetahui,\nKepala ' + (set.namaSekolah || 'SDIT Robbani') + '\n\n\n\n' +
+    cLeft.value = 'Mengetahui,\nKepala ' + getNamaSekolahRaporClient(set) + '\n\n\n\n' +
       (sb.kepsek || set.namaKepalaSekolah || '') + (sb.nipKepsek ? ('\nNIP. ' + sb.nipKepsek) : '');
     cLeft.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
     cLeft.alignment = { horizontal: 'center', vertical: 'top', wrapText: true };
@@ -1296,7 +1302,7 @@ function downloadExcelHtmlFallback(filename, sheetName, headers, rows, opts) {
   var colCount = Math.max(1, hdrList.length);
   var safeSheet = String(sheetName || 'Data').replace(/[\\\/\?\*\[\]]/g, '').slice(0, 31) || 'Data';
   var set = APP_STATE.settings || {};
-  var schoolTitle = String(opts.schoolName || set.namaSekolah || 'SDIT Robbani').toUpperCase();
+  var schoolTitle = String(opts.schoolName || getNamaSekolahRaporClient(set)).toUpperCase();
 
   // Deteksi otomatis kolom NIS / NISN / Kode jika textCols belum diset eksplisit
   var textColsMap = resolveExcelTextColsMap(hdrList, opts);
@@ -1381,7 +1387,7 @@ function downloadExcelHtmlFallback(filename, sheetName, headers, rows, opts) {
     var leftCol = Math.max(1, Math.floor(colCount / 2));
     var rightCol = Math.max(1, colCount - leftCol);
     sigHtml = '<tr><td colspan="' + colCount + '" style="height:12px;border:none;"></td></tr>' +
-      '<tr><td colspan="' + leftCol + '" style="text-align:center;border:none;vertical-align:top;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlClient(sb.kepsek || set.namaKepalaSekolah || '') + '</u></b>' + (sb.nipKepsek ? ('<br>NIP. ' + escapeHtmlClient(sb.nipKepsek)) : '') + '</td>' +
+      '<tr><td colspan="' + leftCol + '" style="text-align:center;border:none;vertical-align:top;">Mengetahui,<br>Kepala ' + escapeHtmlClient(getNamaSekolahRaporClient(set)) + '<br><br><br><br><b><u>' + escapeHtmlClient(sb.kepsek || set.namaKepalaSekolah || '') + '</u></b>' + (sb.nipKepsek ? ('<br>NIP. ' + escapeHtmlClient(sb.nipKepsek)) : '') + '</td>' +
       '<td colspan="' + rightCol + '" style="text-align:center;border:none;vertical-align:top;">' + escapeHtmlClient(sb.tempatTanggal || ((set.tempatTitimangsa || 'Banjarbaru') + ', ' + (set.tanggalRapor || ''))) + '<br>' + escapeHtmlClient(sb.jabatanKanan || 'Guru / Wali Kelas') + '<br><br><br><br><b><u>' + escapeHtmlClient(sb.namaKanan || '') + '</u></b></td></tr>';
   }
 

@@ -1006,7 +1006,7 @@ function buildPreviewSheetHtml(stu, programs, set) {
   var namaSiswa = escapeHtmlClient(formatNamaTitleCase(stu.namaSiswa || '-'));
   var nis = escapeHtmlClient(stu.nis || '-');
   var nisn = escapeHtmlClient(stu.nisn || '-');
-  var sekolah = escapeHtmlClient(set.namaSekolah || 'SDIT Robbani');
+  var sekolah = escapeHtmlClient((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'));
   var alamat = escapeHtmlClient(set.alamatSekolah || '');
   var kelasFormal = escapeHtmlClient(stu.kelasFormal || '-');
   var fase = escapeHtmlClient(stu.fase || 'A');
@@ -1276,7 +1276,7 @@ function exportRekapOutstandingExcel() {
   downloadExcelWorkbookClient('Rekap_Outstanding_Kelas_' + klsName, 'RekapOutstanding', headers, rows, {
     title: 'REKAPITULASI CAPAIAN OUTSTANDING STUDENT PROFILE',
     subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Semester ' + (ws.semester || '-'),
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     metaRows: [
       ['Kelas / Fase', 'Kelas ' + klsName + (ws.kelasInfo && ws.kelasInfo.fase ? ' (Fase ' + ws.kelasInfo.fase + ')' : ''), 'Wali Kelas', (ws.kelasInfo && ws.kelasInfo.namaWaliKelas) || '-']
     ],

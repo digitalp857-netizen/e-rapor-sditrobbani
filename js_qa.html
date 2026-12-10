@@ -17,18 +17,101 @@ var QA_STATE = {
   studentIdx: 0,
   cetakStudentIdx: 0,
   bulanHeaders: ['Juli', 'Agt', 'Sept', 'Okt', 'Nov'],
+  bulanPekanEfektif: [4, 4, 4, 4, 4],
   draftScoresBySiswa: {},
   draftMasterItems: []
 };
 
-function qaComputeIndStats(arr) {
+function qaNormalizeJenjangClient(val) {
+  var s = String(val || '').trim().toUpperCase();
+  var m = s.match(/([1-6])/);
+  if (m) return m[1];
+  s = s.replace(/^FASE\s*/, '');
+  if (s === 'A') return '1';
+  if (s === 'B') return '3';
+  if (s === 'C') return '5';
+  return '1';
+}
+
+function qaParseBulanMonthNumClient(label, fallbackIdx, semester) {
+  var s = String(label || '').trim().toLowerCase();
+  if (/jan/.test(s)) return 1;
+  if (/feb/.test(s)) return 2;
+  if (/mar/.test(s)) return 3;
+  if (/apr/.test(s)) return 4;
+  if (/mei|may/.test(s)) return 5;
+  if (/jun/.test(s)) return 6;
+  if (/jul/.test(s)) return 7;
+  if (/ag|aug/.test(s)) return 8;
+  if (/sep/.test(s)) return 9;
+  if (/okt|oct/.test(s)) return 10;
+  if (/nov/.test(s)) return 11;
+  if (/des|dec/.test(s)) return 12;
+  var idx = Number(fallbackIdx) || 0;
+  return String(semester || '').toLowerCase() === 'genap' ? (1 + idx) : (7 + idx);
+}
+
+function qaCountEffectiveWeeksClient(year, month1To12) {
+  var y = parseInt(year, 10) || 2025;
+  var m = parseInt(month1To12, 10) || 7;
+  var daysInMonth = new Date(y, m, 0).getDate();
+  var weekDayCount = {};
+  for (var d = 1; d <= daysInMonth; d++) {
+    var dt = new Date(y, m - 1, d);
+    var dow = dt.getDay();
+    if (dow === 0 || dow === 6) continue;
+    var mondayDate = d - (dow - 1);
+    var key = String(mondayDate);
+    weekDayCount[key] = (weekDayCount[key] || 0) + 1;
+  }
+  var eff = 0;
+  Object.keys(weekDayCount).forEach(function (k) {
+    if (weekDayCount[k] >= 3) eff++;
+  });
+  return Math.max(4, Math.min(5, eff));
+}
+
+function qaGetBulanEffectiveWeeksClient() {
+  var ws = QA_STATE.workspace || {};
+  var tahun = ws.tahunAjaran || QA_STATE.tahunAjaran || '2025/2026';
+  var sem = ws.semester || QA_STATE.semester || 'Ganjil';
+  var hdrs = Array.isArray(QA_STATE.bulanHeaders) && QA_STATE.bulanHeaders.length === 5 ? QA_STATE.bulanHeaders : ['Juli', 'Agt', 'Sept', 'Okt', 'Nov'];
+  var m = String(tahun).match(/(\d{4})\s*\/\s*(\d{4})/);
+  var yStart = m ? parseInt(m[1], 10) : 2025;
+  var yEnd = m ? parseInt(m[2], 10) : (yStart + 1);
+  var out = [];
+  for (var i = 0; i < 5; i++) {
+    var mo = qaParseBulanMonthNumClient(hdrs[i], i, sem);
+    var yr = (mo >= 7) ? yStart : yEnd;
+    out.push(qaCountEffectiveWeeksClient(yr, mo));
+  }
+  return out;
+}
+
+function qaGetIndMonthMaxClient(indObj, monthIdx, pekanArr) {
+  var teks = String((indObj && indObj.teksIndikator) || '').toLowerCase();
+  if (/infaq/.test(teks)) {
+    var arr = Array.isArray(pekanArr) ? pekanArr : (QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient());
+    var pk = (arr && arr[monthIdx]) ? Number(arr[monthIdx]) : 4;
+    if (isNaN(pk) || pk < 4) pk = 4;
+    return { maxSkor: pk * 2, mode: 'infaq', pekan: pk };
+  }
+  if (/tahajud/.test(teks)) {
+    return { maxSkor: 8, mode: 'tahajud', pekan: 4 };
+  }
+  return { maxSkor: 2, mode: 'standard', pekan: 0 };
+}
+
+function qaComputeIndStats(arr, indObj, pekanArr) {
   var list = Array.isArray(arr) ? arr : [];
   var sum = 0;
   var cnt = 0;
   for (var i = 0; i < list.length; i++) {
     var v = list[i];
     if (v !== '' && v !== null && v !== undefined && !isNaN(Number(v))) {
-      sum += Math.max(0, Math.min(2, Number(v)));
+      var maxS = indObj ? qaGetIndMonthMaxClient(indObj, i, pekanArr).maxSkor : 2;
+      var clamped = Math.max(0, Math.min(maxS, Number(v)));
+      sum += (maxS > 0 ? ((clamped / maxS) * 2) : 0);
       cnt++;
     }
   }
@@ -40,7 +123,7 @@ function qaComputeIndStats(arr) {
   return { na: na, persen: pct, ketuntasan: ket, predikat: pred };
 }
 
-function qaComputeAspekSummary(aspekMeta, indicators, skorMap) {
+function qaComputeAspekSummary(aspekMeta, indicators, skorMap, pekanArr) {
   var byAspek = {};
   var i;
   for (i = 0; i < aspekMeta.length; i++) {
@@ -48,7 +131,7 @@ function qaComputeAspekSummary(aspekMeta, indicators, skorMap) {
   }
   for (i = 0; i < indicators.length; i++) {
     var ind = indicators[i];
-    var st = qaComputeIndStats(skorMap[ind.kodeIndikator]);
+    var st = qaComputeIndStats(skorMap[ind.kodeIndikator], ind, pekanArr);
     if (st.na !== '' && byAspek[ind.kodeAspek]) {
       byAspek[ind.kodeAspek].sumNa += st.na;
       byAspek[ind.kodeAspek].cnt++;
@@ -257,10 +340,13 @@ function applyQaWorkspacePayload(res) {
   QA_STATE.bulanHeaders = Array.isArray(res.bulanHeaders) && res.bulanHeaders.length === 5
     ? res.bulanHeaders.slice()
     : ['Juli', 'Agt', 'Sept', 'Okt', 'Nov'];
+  QA_STATE.bulanPekanEfektif = Array.isArray(res.bulanPekanEfektif) && res.bulanPekanEfektif.length === 5
+    ? res.bulanPekanEfektif.slice()
+    : qaGetBulanEffectiveWeeksClient();
   if (!QA_STATE.masterJenjang) {
-    QA_STATE.masterJenjang = qaNormalizeFaseClient(res.masterFase || res.masterJenjang || (res.kelasInfo ? (res.kelasInfo.fase || res.kelasInfo.jenjang) : 'A'));
+    QA_STATE.masterJenjang = qaNormalizeJenjangClient(res.masterJenjang || res.masterFase || (res.kelasInfo ? (res.kelasInfo.jenjang || res.kelasInfo.fase) : '1'));
   } else {
-    QA_STATE.masterJenjang = qaNormalizeFaseClient(QA_STATE.masterJenjang);
+    QA_STATE.masterJenjang = qaNormalizeJenjangClient(QA_STATE.masterJenjang);
   }
 
   var draftScores = {};
@@ -386,7 +472,24 @@ function navigateQaStudent(delta) {
   updateQaKpiCards();
 }
 
-function qaScorePillHtml(idSiswa, kodeInd, mIdx, val, canEdit) {
+function qaScorePillHtml(idSiswa, kodeInd, mIdx, val, canEdit, indObj, pekanArr) {
+  var cfgMax = indObj ? qaGetIndMonthMaxClient(indObj, mIdx, pekanArr) : { maxSkor: 2, mode: 'standard', pekan: 0 };
+  var maxS = cfgMax.maxSkor || 2;
+  if (maxS > 2) {
+    var hasVal = (val !== '' && val !== null && val !== undefined && !isNaN(Number(val)));
+    var numV = hasVal ? Math.max(0, Math.min(maxS, Number(val))) : '';
+    var selCls = 'px-2 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer ';
+    if (!hasVal) selCls += 'bg-slate-50 border-slate-200 text-slate-600';
+    else if (numV / maxS >= 0.85) selCls += 'bg-emerald-600 border-emerald-600 text-white';
+    else if (numV / maxS >= 0.5) selCls += 'bg-amber-500 border-amber-500 text-white';
+    else selCls += 'bg-rose-600 border-rose-600 text-white';
+    var disSel = canEdit ? '' : ' disabled';
+    var opts = '<option value="">-</option>';
+    for (var s = 0; s <= maxS; s++) {
+      opts += '<option value="' + s + '"' + (hasVal && Number(val) === s ? ' selected' : '') + '>' + s + ' / ' + maxS + '</option>';
+    }
+    return '<select data-qa-sel-cell="1" data-stu="' + escapeHtmlClient(idSiswa) + '" data-ind="' + escapeHtmlClient(kodeInd) + '" data-m="' + mIdx + '" data-max="' + maxS + '" class="' + selCls + '"' + disSel + '>' + opts + '</select>';
+  }
   var btns = [0, 1, 2];
   var h = '<div class="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-slate-50">';
   for (var i = 0; i < btns.length; i++) {
@@ -420,6 +523,7 @@ function renderQaSingleAspects() {
   var skMap = QA_STATE.draftScoresBySiswa[st.idSiswa] || {};
   var canEdit = !!ws.canEditScores;
   var months = QA_STATE.bulanHeaders;
+  var pekanArr = QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient();
 
   var grouped = {};
   (ws.indicators || []).forEach(function (ind) {
@@ -431,21 +535,28 @@ function renderQaSingleAspects() {
   Object.keys(grouped).map(Number).sort(function (a, b) { return a - b; }).forEach(function (noAsp) {
     var grp = grouped[noAsp];
     var mTh = '';
-    for (var m = 0; m < 5; m++) mTh += '<th class="p-1.5 border border-slate-200 text-center w-24">' + escapeHtmlClient(months[m]) + '</th>';
+    for (var m = 0; m < 5; m++) mTh += '<th class="p-1.5 border border-slate-200 text-center w-24">' + escapeHtmlClient(months[m]) + '<div class="text-[9px] font-semibold text-slate-400">(' + (pekanArr[m] || 4) + ' pk)</div></th>';
 
     var rowsH = '';
     for (var i = 0; i < grp.items.length; i++) {
       var ind = grp.items[i];
       var arr = Array.isArray(skMap[ind.kodeIndikator]) ? skMap[ind.kodeIndikator] : ['', '', '', '', ''];
-      var stats = qaComputeIndStats(arr);
+      var stats = qaComputeIndStats(arr, ind, pekanArr);
       var mTds = '';
       for (var bm = 0; bm < 5; bm++) {
-        mTds += '<td class="p-1 border border-slate-200 text-center">' + qaScorePillHtml(st.idSiswa, ind.kodeIndikator, bm, arr[bm], canEdit) + '</td>';
+        mTds += '<td class="p-1 border border-slate-200 text-center">' + qaScorePillHtml(st.idSiswa, ind.kodeIndikator, bm, arr[bm], canEdit, ind, pekanArr) + '</td>';
+      }
+      var maxCheck = qaGetIndMonthMaxClient(ind, 0, pekanArr);
+      var scaleBadge = '';
+      if (maxCheck.mode === 'infaq') {
+        scaleBadge = '<div class="mt-0.5 inline-block px-1.5 py-0.5 rounded bg-sky-50 text-robbaniBlueDark text-[9px] font-bold">Infaq 2&times;/pekan (maks otomatis ' + pekanArr.map(function (p) { return p * 2; }).join('/') + ')</div>';
+      } else if (maxCheck.mode === 'tahajud') {
+        scaleBadge = '<div class="mt-0.5 inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[9px] font-bold">Input khusus skala 0&ndash;8</div>';
       }
       var ketCls = stats.ketuntasan === 'Tuntas' ? 'bg-emerald-100 text-emerald-800' : (stats.ketuntasan === 'Belum Tuntas' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-500');
       rowsH += '<tr data-qa-ind-row="' + escapeHtmlClient(ind.kodeIndikator) + '">' +
         '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-600">' + escapeHtmlClient(ind.kodeIndikator) + '</td>' +
-        '<td class="p-1.5 border border-slate-200 text-slate-800 min-w-[230px]">' + escapeHtmlClient(ind.teksIndikator) + '</td>' +
+        '<td class="p-1.5 border border-slate-200 text-slate-800 min-w-[230px]"><div>' + escapeHtmlClient(ind.teksIndikator) + '</div>' + scaleBadge + '</td>' +
         mTds +
         '<td class="qa-ind-na p-1.5 border border-slate-200 text-center font-extrabold text-robbaniBlueDark">' + (stats.na === '' ? '-' : stats.na.toFixed(2).replace('.', ',')) + '</td>' +
         '<td class="qa-ind-pct p-1.5 border border-slate-200 text-center font-bold text-slate-700">' + (stats.persen === '' ? '-' : stats.persen + '%') + '</td>' +
@@ -481,12 +592,14 @@ function renderQaMassalTable() {
   if (!ws) return;
   var selInd = document.getElementById('qaMassalSelIndikator');
   var kodeInd = selInd ? selInd.value : '';
+  var indObj = (ws.indicators || []).find(function (x) { return x.kodeIndikator === kodeInd; }) || null;
   var students = ws.students || [];
   var months = QA_STATE.bulanHeaders;
+  var pekanArr = QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient();
   var canEdit = !!ws.canEditScores;
 
   var mTh = '';
-  for (var m = 0; m < 5; m++) mTh += '<th class="p-2 border border-slate-200 text-center w-24">' + escapeHtmlClient(months[m]) + '</th>';
+  for (var m = 0; m < 5; m++) mTh += '<th class="p-2 border border-slate-200 text-center w-24">' + escapeHtmlClient(months[m]) + '<div class="text-[9px] font-semibold text-slate-400">(' + (pekanArr[m] || 4) + ' pk)</div></th>';
   document.getElementById('qaMassalThead').innerHTML = '<tr>' +
     '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 w-9 min-w-[36px] text-center">No</th>' +
     '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 text-left min-w-[180px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Siswa</th>' + mTh +
@@ -499,10 +612,10 @@ function renderQaMassalTable() {
     var st = students[i];
     var skMap = QA_STATE.draftScoresBySiswa[st.idSiswa] || {};
     var arr = Array.isArray(skMap[kodeInd]) ? skMap[kodeInd] : ['', '', '', '', ''];
-    var stats = qaComputeIndStats(arr);
+    var stats = qaComputeIndStats(arr, indObj, pekanArr);
     var mTds = '';
     for (var bm = 0; bm < 5; bm++) {
-      mTds += '<td class="p-1.5 border border-slate-200 text-center">' + qaScorePillHtml(st.idSiswa, kodeInd, bm, arr[bm], canEdit) + '</td>';
+      mTds += '<td class="p-1.5 border border-slate-200 text-center">' + qaScorePillHtml(st.idSiswa, kodeInd, bm, arr[bm], canEdit, indObj, pekanArr) + '</td>';
     }
     var ketCls = stats.ketuntasan === 'Tuntas' ? 'bg-emerald-100 text-emerald-800' : (stats.ketuntasan === 'Belum Tuntas' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-500');
     tbH += '<tr>' +
@@ -523,11 +636,12 @@ function updateQaKpiCards() {
   var st = ws.students[QA_STATE.studentIdx] || ws.students[0];
   var skMap = QA_STATE.draftScoresBySiswa[st.idSiswa] || {};
   var inds = ws.indicators || [];
+  var pekanArr = QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient();
   var sumNa = 0;
   var filled = 0;
   var tuntas = 0;
   for (var i = 0; i < inds.length; i++) {
-    var stRes = qaComputeIndStats(skMap[inds[i].kodeIndikator]);
+    var stRes = qaComputeIndStats(skMap[inds[i].kodeIndikator], inds[i], pekanArr);
     if (stRes.na !== '') {
       filled++;
       sumNa += stRes.na;
@@ -547,13 +661,16 @@ function fillQaStudentAllTwo() {
   var ws = QA_STATE.workspace;
   if (!ws || !ws.canEditScores || !ws.students || ws.students.length === 0) return;
   var st = ws.students[QA_STATE.studentIdx] || ws.students[0];
+  var pekanArr = QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient();
   if (!QA_STATE.draftScoresBySiswa[st.idSiswa]) QA_STATE.draftScoresBySiswa[st.idSiswa] = {};
   (ws.indicators || []).forEach(function (ind) {
-    QA_STATE.draftScoresBySiswa[st.idSiswa][ind.kodeIndikator] = [2, 2, 2, 2, 2];
+    QA_STATE.draftScoresBySiswa[st.idSiswa][ind.kodeIndikator] = [0, 1, 2, 3, 4].map(function (mIdx) {
+      return qaGetIndMonthMaxClient(ind, mIdx, pekanArr).maxSkor;
+    });
   });
   renderQaSingleAspects();
   updateQaKpiCards();
-  showToast('Nilai 2 diterapkan ke semua indikator ' + st.namaSiswa + '. Klik Simpan untuk menyimpan.', 'success');
+  showToast('Nilai maksimal diterapkan ke semua indikator ' + st.namaSiswa + '. Klik Simpan untuk menyimpan.', 'success');
 }
 
 function fillQaMassalIndikatorTwo() {
@@ -561,12 +678,17 @@ function fillQaMassalIndikatorTwo() {
   if (!ws || !ws.canEditScores) return;
   var kodeInd = document.getElementById('qaMassalSelIndikator').value;
   if (!kodeInd) return;
+  var indObj = (ws.indicators || []).find(function (x) { return x.kodeIndikator === kodeInd; }) || null;
+  var pekanArr = QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient();
+  var maxVals = [0, 1, 2, 3, 4].map(function (mIdx) {
+    return indObj ? qaGetIndMonthMaxClient(indObj, mIdx, pekanArr).maxSkor : 2;
+  });
   (ws.students || []).forEach(function (st) {
     if (!QA_STATE.draftScoresBySiswa[st.idSiswa]) QA_STATE.draftScoresBySiswa[st.idSiswa] = {};
-    QA_STATE.draftScoresBySiswa[st.idSiswa][kodeInd] = [2, 2, 2, 2, 2];
+    QA_STATE.draftScoresBySiswa[st.idSiswa][kodeInd] = maxVals.slice();
   });
   renderQaMassalTable();
-  showToast('Nilai 2 diterapkan untuk indikator ' + kodeInd + ' seluruh siswa.', 'success');
+  showToast('Nilai maksimal diterapkan untuk indikator ' + kodeInd + ' seluruh siswa.', 'success');
 }
 
 function openQaBulanModal() {
@@ -582,9 +704,10 @@ function submitQaBulanModal() {
     next.push(document.getElementById('qaBulanIn' + i).value.trim() || ('B' + i));
   }
   QA_STATE.bulanHeaders = next;
+  QA_STATE.bulanPekanEfektif = qaGetBulanEffectiveWeeksClient();
   closeModal('modalQaBulan');
   renderQaInputSection();
-  showToast('Label 5 bulan diperbarui.', 'success');
+  showToast('Label 5 bulan & pekan efektif diperbarui.', 'success');
 }
 
 function openQaFillMonthModal() {
@@ -602,13 +725,15 @@ function applyQaFillMonthModal() {
   if (!ws || !ws.canEditScores || !ws.students || ws.students.length === 0) return;
   var mIdx = parseInt(document.getElementById('qaFillMonthIdx').value, 10);
   var val = parseInt(document.getElementById('qaFillMonthVal').value, 10);
+  var pekanArr = QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient();
   var st = ws.students[QA_STATE.studentIdx] || ws.students[0];
   if (!QA_STATE.draftScoresBySiswa[st.idSiswa]) QA_STATE.draftScoresBySiswa[st.idSiswa] = {};
   (ws.indicators || []).forEach(function (ind) {
     var arr = Array.isArray(QA_STATE.draftScoresBySiswa[st.idSiswa][ind.kodeIndikator])
       ? QA_STATE.draftScoresBySiswa[st.idSiswa][ind.kodeIndikator].slice()
       : ['', '', '', '', ''];
-    arr[mIdx] = val;
+    var maxS = qaGetIndMonthMaxClient(ind, mIdx, pekanArr).maxSkor;
+    arr[mIdx] = (val === 2) ? maxS : (val === 1 ? Math.round(maxS / 2) : 0);
     QA_STATE.draftScoresBySiswa[st.idSiswa][ind.kodeIndikator] = arr;
   });
   closeModal('modalQaFillMonth');
@@ -659,12 +784,12 @@ function renderQaMasterSection() {
   var ws = QA_STATE.workspace;
   if (!ws) return;
   var selJen = document.getElementById('qaMasterJenjang');
-  if (selJen && QA_STATE.masterJenjang) selJen.value = qaNormalizeFaseClient(QA_STATE.masterJenjang);
+  if (selJen && QA_STATE.masterJenjang) selJen.value = qaNormalizeJenjangClient(QA_STATE.masterJenjang);
 
   var badge = document.getElementById('qaMasterStatusBadge');
   if (badge) {
     badge.textContent = ws.isCustomMaster
-      ? 'Tersimpan Custom Fase ' + qaNormalizeFaseClient(QA_STATE.masterJenjang) + ' (' + QA_STATE.draftMasterItems.length + ' Indikator)'
+      ? 'Tersimpan Custom Kelas ' + qaNormalizeJenjangClient(QA_STATE.masterJenjang) + ' (' + QA_STATE.draftMasterItems.length + ' Indikator)'
       : 'Bawaan Sistem (' + QA_STATE.draftMasterItems.length + ' Indikator)';
   }
 
@@ -709,22 +834,23 @@ function moveQaMasterRow(idx, dir) {
 function resetQaMasterToDefaultAction() {
   var ws = QA_STATE.workspace;
   if (!ws || !ws.canEditMaster) return;
-  var fase = qaNormalizeFaseClient(document.getElementById('qaMasterJenjang').value);
+  var jenjang = qaNormalizeJenjangClient(document.getElementById('qaMasterJenjang').value);
   showConfirmModal(
-    'Reset Indikator QA Fase ' + fase + '?',
-    'Kustomisasi indikator QA pada TP ' + ws.tahunAjaran + ' (' + ws.semester + ') Fase ' + fase + ' akan dihapus dan dikembalikan ke 44 indikator bawaan.',
+    'Reset Indikator QA Kelas ' + jenjang + '?',
+    'Kustomisasi indikator QA pada TP ' + ws.tahunAjaran + ' (' + ws.semester + ') Kelas ' + jenjang + ' akan dihapus dan dikembalikan ke indikator bawaan.',
     function () {
       callServer('resetMasterQaToDefault', {
         sessionToken: APP_STATE.sessionToken,
         tahunAjaran: ws.tahunAjaran,
         semester: ws.semester,
-        fase: fase
+        jenjang: jenjang,
+        fase: jenjang
       }, { buttonId: 'btnQaResetMaster', loadingText: 'Mereset...' }).then(function (res) {
         if (res && res.status === 'success') {
           if (typeof syncCacheVersionFromResult === 'function') syncCacheVersionFromResult(res);
           invalidateClientCache('qa');
           loadQaWorkspace(true);
-          showToast(res.message || 'Dikembalikan ke 44 indikator bawaan.', 'success');
+          showToast(res.message || 'Dikembalikan ke indikator bawaan.', 'success');
         } else {
           showToast((res && res.message) ? res.message : 'Gagal mereset master QA.', 'error');
         }
@@ -790,7 +916,9 @@ function openQaCopyMasterModal() {
   var h = '';
   for (var i = 0; i < srcs.length; i++) {
     var s = srcs[i];
-    h += '<option value="' + escapeHtmlClient(s.tahunAjaran + '|' + s.semester + '|' + (s.fase || s.jenjang)) + '">Fase ' + escapeHtmlClient(qaNormalizeFaseClient(s.fase || s.jenjang)) + ' - ' + escapeHtmlClient(s.tahunAjaran) + ' (' + escapeHtmlClient(s.semester) + ')</option>';
+    var sJen = s.jenjang || s.fase || '';
+    var sLbl = s.label || ('Kelas ' + qaNormalizeJenjangClient(sJen));
+    h += '<option value="' + escapeHtmlClient(s.tahunAjaran + '|' + s.semester + '|' + sJen) + '">' + escapeHtmlClient(sLbl) + ' - ' + escapeHtmlClient(s.tahunAjaran) + ' (' + escapeHtmlClient(s.semester) + ')</option>';
   }
   sel.innerHTML = h;
   openModal('modalQaCopyMaster');
@@ -924,7 +1052,7 @@ function wrapQaClientSheetHtml(innerHtml, set, tahunAjaran, extraStyle, customTi
   var judulDoc = escapeHtmlClient(String(customTitleOpt || 'PENILAIAN QUALITY ASSURANCE').toUpperCase());
   var titleBlock = '<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:10.5pt;font-weight:bold;line-height:1.18;margin:2px 0 6px 0;">' +
     judulDoc + '<br>' +
-    escapeHtmlClient(String(set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + '<br>' +
+    escapeHtmlClient(String((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT ROBBANI')).toUpperCase()) + '<br>' +
     'TAHUN AJARAN ' + escapeHtmlClient(tahunAjaran) +
   '</div>';
 
@@ -961,7 +1089,7 @@ function buildQa1ClientSheetHtml(stu, indicators, skMap, set, tahunAjaran, extra
       '<th style="width:16%;border:0.75pt solid #000;padding:2px 4px;text-align:center;">HASIL BELAJAR</th></tr>';
     for (var k = 0; k < grp.items.length; k++) {
       var item = grp.items[k];
-      var stRes = qaComputeIndStats(skMap[item.kodeIndikator]);
+      var stRes = qaComputeIndStats(skMap[item.kodeIndikator], item, QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient());
       body += '<tr>';
       if (k === 0) {
         body += '<td rowspan="' + grp.items.length + '" style="border:0.75pt solid #000;padding:2px 4px;text-align:center;vertical-align:middle;font-weight:bold;">' + noAsp + '. ' + escapeHtmlClient(grp.namaAspek) + '</td>';
@@ -976,7 +1104,7 @@ function buildQa1ClientSheetHtml(stu, indicators, skMap, set, tahunAjaran, extra
 }
 
 function buildQa2ClientSheetHtml(stu, aspekMeta, indicators, skMap, set, tahunAjaran, extraStyle) {
-  var summary = qaComputeAspekSummary(aspekMeta, indicators, skMap);
+  var summary = qaComputeAspekSummary(aspekMeta, indicators, skMap, QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient());
   var svgLeft = buildQaSvgChartClient(['GRAFIK INDEKS', 'QUALITY ASSURANCE'], summary, false);
   var svgRight = buildQaSvgChartClient(['GRAFIK INDEKS', 'QUALITY ASSURANCE DALAM PERSEN'], summary, true);
 
@@ -1009,7 +1137,7 @@ function buildQa2ClientSheetHtml(stu, aspekMeta, indicators, skMap, set, tahunAj
       '<table style="width:100%;border-collapse:collapse;margin-top:12px;text-align:center;font-size:9.5pt;">' +
         '<tr><td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:48px;"></div>(..........................................)</td><td style="width:12%;"></td><td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:48px;"></div>' + waliHtml + '</td></tr>' +
       '</table>' +
-      '<div style="text-align:center;margin-top:10px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<div style="height:48px;"></div>' + kepsekHtml + '</div>' +
+      '<div style="text-align:center;margin-top:10px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')) + '<div style="height:48px;"></div>' + kepsekHtml + '</div>' +
     '</div>';
   return wrapQaClientSheetHtml(body, set, tahunAjaran, extraStyle, (set.judulDokumen && set.judulDokumen.qa2) || 'PENILAIAN QUALITY ASSURANCE');
 }
@@ -1163,10 +1291,13 @@ document.addEventListener('click', function (ev) {
     if (!ws || !ws.canEditScores || !ws.students || ws.students.length === 0) return;
     var noAsp = parseInt(fillAsp.getAttribute('data-qa-fill-aspek'), 10);
     var st = ws.students[QA_STATE.studentIdx] || ws.students[0];
+    var pekanArrAsp = QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient();
     if (!QA_STATE.draftScoresBySiswa[st.idSiswa]) QA_STATE.draftScoresBySiswa[st.idSiswa] = {};
     (ws.indicators || []).forEach(function (ind) {
       if (Number(ind.noAspek) === noAsp) {
-        QA_STATE.draftScoresBySiswa[st.idSiswa][ind.kodeIndikator] = [2, 2, 2, 2, 2];
+        QA_STATE.draftScoresBySiswa[st.idSiswa][ind.kodeIndikator] = [0, 1, 2, 3, 4].map(function (mIdx) {
+          return qaGetIndMonthMaxClient(ind, mIdx, pekanArrAsp).maxSkor;
+        });
       }
     });
     renderQaSingleAspects();
@@ -1201,17 +1332,40 @@ document.addEventListener('click', function (ev) {
   }
 });
 
+document.addEventListener('change', function (ev) {
+  var selCell = ev.target && ev.target.closest && ev.target.closest('[data-qa-sel-cell]');
+  if (!selCell) return;
+  if (!QA_STATE.workspace || !QA_STATE.workspace.canEditScores) return;
+  var sid = selCell.getAttribute('data-stu');
+  var kInd = selCell.getAttribute('data-ind');
+  var mIdx = parseInt(selCell.getAttribute('data-m'), 10);
+  var maxS = parseInt(selCell.getAttribute('data-max'), 10) || 8;
+  var rawVal = selCell.value;
+  var nextVal = (rawVal === '' || isNaN(Number(rawVal))) ? '' : Math.max(0, Math.min(maxS, Number(rawVal)));
+  if (!QA_STATE.draftScoresBySiswa[sid]) QA_STATE.draftScoresBySiswa[sid] = {};
+  var arr = Array.isArray(QA_STATE.draftScoresBySiswa[sid][kInd])
+    ? QA_STATE.draftScoresBySiswa[sid][kInd].slice()
+    : ['', '', '', '', ''];
+  arr[mIdx] = nextVal;
+  QA_STATE.draftScoresBySiswa[sid][kInd] = arr;
+  if (QA_STATE.inputMode === 'single') renderQaSingleAspects();
+  else renderQaMassalTable();
+  updateQaKpiCards();
+  if (typeof setModuleDirty === 'function') setModuleDirty('qa', true, saveQaNilaiCurrentMode, 'Perubahan nilai QA belum disimpan');
+});
+
 function exportQaNilaiExcel() {
   var ws = QA_STATE.workspace;
   if (!ws || typeof downloadExcelWorkbookClient !== 'function') return;
   var set = ws.settings || APP_STATE.settings || {};
   var inds = ws.indicators || [];
+  var pekanArrEx = QA_STATE.bulanPekanEfektif || qaGetBulanEffectiveWeeksClient();
   var headers = ['No', 'Nama Siswa', 'NIS', 'Rata Indeks QA', 'Persen (%)', 'Indikator Tuntas', 'Indikator Terisi', 'Total Indikator'];
   var rows = (ws.students || []).map(function (st, idx) {
     var skMap = QA_STATE.draftScoresBySiswa[st.idSiswa] || {};
     var sum = 0, filled = 0, tuntas = 0;
     inds.forEach(function (ind) {
-      var res = qaComputeIndStats(skMap[ind.kodeIndikator] || []);
+      var res = qaComputeIndStats(skMap[ind.kodeIndikator] || [], ind, pekanArrEx);
       if (res.na !== '') {
         filled++;
         sum += res.na;
@@ -1225,7 +1379,7 @@ function exportQaNilaiExcel() {
   downloadExcelWorkbookClient('Rekap_QA_Kelas_' + ws.kelasInfo.namaKelas, 'RekapQA', headers, rows, {
     title: 'REKAPITULASI CAPAIAN QUALITY ASSURANCE (QA)',
     subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Semester ' + (ws.semester || '-'),
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     metaRows: [
       ['Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')', 'Wali Kelas', ws.kelasInfo.namaWaliKelas || '-'],
       ['Total Indikator', inds.length + ' butir', 'Periode Bulan', (QA_STATE.bulanHeaders || []).join(', ')]

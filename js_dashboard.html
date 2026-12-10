@@ -473,6 +473,64 @@ function renderDashboardEducationalAnalytics(res) {
   }
 }
 
+var _dashLedgerSelectedMapelIds = null;
+var _dashLedgerLastKelas = '';
+
+function getDashLedgerCheckedMapels(mList) {
+  var list = Array.isArray(mList) ? mList : [];
+  var selIds = Array.isArray(_dashLedgerSelectedMapelIds)
+    ? _dashLedgerSelectedMapelIds
+    : list.map(function (m) { return String(m.idMapel); });
+  var set = {};
+  for (var i = 0; i < selIds.length; i++) set[selIds[i]] = true;
+  return {
+    selectedSet: set,
+    selectedList: list.filter(function (m) { return !!set[String(m.idMapel)]; })
+  };
+}
+
+function renderDashLedgerMapelCheckboxes(mList) {
+  var wrap = document.getElementById('dashLedgerMapelCheckboxes');
+  if (!wrap) return;
+  var selInfo = getDashLedgerCheckedMapels(mList);
+  wrap.innerHTML = (mList || []).map(function (m) {
+    var checked = !!selInfo.selectedSet[String(m.idMapel)];
+    var isLok = String(m.kelompok || '').toLowerCase().indexOf('lokal') !== -1;
+    var badgeCls = checked
+      ? (isLok ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-sky-50 border-robbaniBlue text-robbaniNavy')
+      : 'bg-white border-slate-200 text-slate-500';
+    return '<label class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-bold cursor-pointer select-none ' + badgeCls + '">' +
+      '<input type="checkbox" class="w-3 h-3 rounded text-robbaniBlue cursor-pointer" data-dash-ledger-cb="' + escapeHtmlClient(m.idMapel) + '"' + (checked ? ' checked' : '') + ' onchange="onDashLedgerMapelCheckboxChange()">' +
+      '<span>' + escapeHtmlClient(m.namaMapel) + '</span>' +
+    '</label>';
+  }).join('');
+}
+
+function onDashLedgerMapelCheckboxChange() {
+  var cbs = document.querySelectorAll('#dashLedgerMapelCheckboxes input[data-dash-ledger-cb]');
+  var next = [];
+  for (var i = 0; i < cbs.length; i++) {
+    if (cbs[i].checked) next.push(String(cbs[i].getAttribute('data-dash-ledger-cb')));
+  }
+  _dashLedgerSelectedMapelIds = next;
+  renderAdminClassLedger(_dashUnifiedCache);
+}
+
+function setDashLedgerMapelSelection(mode) {
+  var mList = (_dashUnifiedCache && _dashUnifiedCache.classLedger && Array.isArray(_dashUnifiedCache.classLedger.mapels))
+    ? _dashUnifiedCache.classLedger.mapels : [];
+  if (mode === 'all') {
+    _dashLedgerSelectedMapelIds = mList.map(function (m) { return String(m.idMapel); });
+  } else if (mode === 'nasional') {
+    _dashLedgerSelectedMapelIds = mList.filter(function (m) { return String(m.kelompok || '').toLowerCase().indexOf('lokal') === -1; }).map(function (m) { return String(m.idMapel); });
+  } else if (mode === 'lokal') {
+    _dashLedgerSelectedMapelIds = mList.filter(function (m) { return String(m.kelompok || '').toLowerCase().indexOf('lokal') !== -1; }).map(function (m) { return String(m.idMapel); });
+  } else {
+    _dashLedgerSelectedMapelIds = [];
+  }
+  renderAdminClassLedger(_dashUnifiedCache);
+}
+
 function renderAdminClassLedger(res) {
   var card = document.getElementById('dashAdminClassLedgerCard');
   if (!card) return;
@@ -482,6 +540,7 @@ function renderAdminClassLedger(res) {
 
   var hintEl = document.getElementById('dashLedgerEmptyHint');
   var wrapEl = document.getElementById('dashLedgerScrollWrap');
+  var filterEl = document.getElementById('dashLedgerFilterWrap');
   var titleEl = document.getElementById('dashLedgerTitle');
   var subEl = document.getElementById('dashLedgerSubtitle');
   var thead = document.getElementById('theadDashClassLedger');
@@ -493,44 +552,155 @@ function renderAdminClassLedger(res) {
     if (subEl) subEl.textContent = 'Pilih satu kelas pada filter Kelas di atas untuk melihat nilai seluruh siswa kelas tersebut.';
     if (hintEl) hintEl.classList.remove('hidden');
     if (wrapEl) wrapEl.classList.add('hidden');
+    if (filterEl) filterEl.classList.add('hidden');
     return;
   }
 
+  var mList = ledger.mapels || [];
+  if (_dashLedgerLastKelas !== ledger.namaKelas || !Array.isArray(_dashLedgerSelectedMapelIds)) {
+    _dashLedgerLastKelas = ledger.namaKelas || '';
+    _dashLedgerSelectedMapelIds = mList.map(function (m) { return String(m.idMapel); });
+  }
+
   if (titleEl) titleEl.textContent = 'Leger Nilai Semua Siswa — Kelas ' + ledger.namaKelas;
-  if (subEl) subEl.textContent = 'Wali Kelas: ' + (ledger.namaWaliKelas || '-') + ' | ' + ledger.students.length + ' siswa aktif | ' + ledger.mapels.length + ' mata pelajaran.';
+  if (subEl) subEl.textContent = 'Wali Kelas: ' + (ledger.namaWaliKelas || '-') + ' | ' + ledger.students.length + ' siswa aktif | ' + mList.length + ' mata pelajaran.';
   if (hintEl) hintEl.classList.add('hidden');
   if (wrapEl) wrapEl.classList.remove('hidden');
+  if (filterEl) filterEl.classList.remove('hidden');
 
-  var mList = ledger.mapels || [];
+  renderDashLedgerMapelCheckboxes(mList);
+
+  var selInfo = getDashLedgerCheckedMapels(mList);
+  var selectedSet = selInfo.selectedSet;
+  var hideUnchecked = Boolean((document.getElementById('dashLedgerHideUnchecked') || {}).checked);
+  var visibleIndices = [];
+  for (var mi = 0; mi < mList.length; mi++) {
+    if (!hideUnchecked || selInfo.selectedList.length === 0 || selectedSet[String(mList[mi].idMapel)]) {
+      visibleIndices.push(mi);
+    }
+  }
+
+  var computed = ledger.students.map(function (stu, idx) {
+    var scores = stu.scores || [];
+    var sumS = 0, cntS = 0, tuntasS = 0, hasRem = false;
+    for (var k = 0; k < mList.length; k++) {
+      if (!selectedSet[String(mList[k].idMapel)]) continue;
+      var val = scores[k];
+      if (val !== null && val !== undefined && val !== '' && !isNaN(Number(val))) {
+        var nVal = Number(val);
+        sumS += nVal;
+        cntS += 1;
+        var kkm = (mList[k] && mList[k].kkm) ? mList[k].kkm : 80;
+        if (nVal >= kkm) tuntasS += 1;
+        else hasRem = true;
+      }
+    }
+    return {
+      origIdx: idx,
+      student: stu,
+      sumNilai: cntS > 0 ? Math.round(sumS) : null,
+      avgNilai: cntS > 0 ? Math.round((sumS / cntS) * 100) / 100 : null,
+      tuntasCount: tuntasS,
+      totalSelected: selInfo.selectedList.length,
+      hasBelowKkm: hasRem,
+      rank: null
+    };
+  });
+
+  var ranked = computed.filter(function (x) { return x.avgNilai !== null; }).slice().sort(function (a, b) {
+    if (b.avgNilai !== a.avgNilai) return b.avgNilai - a.avgNilai;
+    return (b.sumNilai || 0) - (a.sumNilai || 0);
+  });
+  for (var rk = 0; rk < ranked.length; rk++) {
+    if (rk > 0 && ranked[rk].avgNilai === ranked[rk - 1].avgNilai && ranked[rk].sumNilai === ranked[rk - 1].sumNilai) {
+      ranked[rk].rank = ranked[rk - 1].rank;
+    } else {
+      ranked[rk].rank = rk + 1;
+    }
+  }
+
+  var sortMode = (document.getElementById('dashLedgerSortMode') || {}).value || 'absen';
+  var limitMode = (document.getElementById('dashLedgerRankLimit') || {}).value || 'all';
+  var rows = computed.slice();
+
+  if (limitMode === 'remedial') {
+    rows = rows.filter(function (x) { return x.hasBelowKkm; });
+  } else if (limitMode === 'top3' || limitMode === 'top5' || limitMode === 'top10') {
+    var topN = limitMode === 'top3' ? 3 : (limitMode === 'top5' ? 5 : 10);
+    rows = rows.filter(function (x) { return x.rank !== null; }).sort(function (a, b) {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      return a.origIdx - b.origIdx;
+    }).slice(0, topN);
+  }
+
+  if (sortMode === 'rank_desc') {
+    rows.sort(function (a, b) {
+      var ra = a.rank !== null ? a.rank : 9999;
+      var rb = b.rank !== null ? b.rank : 9999;
+      if (ra !== rb) return ra - rb;
+      return a.origIdx - b.origIdx;
+    });
+  } else if (sortMode === 'rank_asc') {
+    rows.sort(function (a, b) {
+      var ra = a.rank !== null ? a.rank : -1;
+      var rb = b.rank !== null ? b.rank : -1;
+      if (ra !== rb) return rb - ra;
+      return a.origIdx - b.origIdx;
+    });
+  } else if (limitMode !== 'top3' && limitMode !== 'top5' && limitMode !== 'top10') {
+    rows.sort(function (a, b) { return a.origIdx - b.origIdx; });
+  }
+
   if (thead) {
     thead.innerHTML = '<tr>' +
       '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 w-9 min-w-[36px] text-center whitespace-nowrap">No</th>' +
       '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 min-w-[165px] text-left shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Siswa</th>' +
-      mList.map(function (m) {
-        return '<th class="px-1.5 py-2 border border-slate-200 text-center text-[9px] leading-tight font-extrabold min-w-[70px] max-w-[96px] whitespace-normal break-words" title="' + escapeHtmlClient(m.namaMapel) + ' (KKM ' + (m.kkm || 80) + ')">' + escapeHtmlClient(m.namaMapel) + '</th>';
+      visibleIndices.map(function (mi) {
+        var m = mList[mi];
+        var dimCls = selectedSet[String(m.idMapel)] ? '' : 'opacity-45 bg-slate-200/70';
+        return '<th class="px-1.5 py-2 border border-slate-200 text-center text-[9px] leading-tight font-extrabold min-w-[70px] max-w-[96px] whitespace-normal break-words ' + dimCls + '" title="' + escapeHtmlClient(m.namaMapel) + ' (KKM ' + (m.kkm || 80) + ')">' + escapeHtmlClient(m.namaMapel) + '</th>';
       }).join('') +
+      '<th class="p-2 border border-slate-200 bg-slate-100 text-slate-800 text-center whitespace-nowrap">Jumlah</th>' +
       '<th class="p-2 border border-slate-200 bg-sky-50 text-robbaniNavy text-center whitespace-nowrap">Rata</th>' +
+      '<th class="p-2 border border-slate-200 bg-amber-50 text-amber-900 text-center whitespace-nowrap">Rank</th>' +
       '<th class="p-2 border border-slate-200 bg-emerald-50 text-emerald-900 text-center whitespace-nowrap">Tuntas</th>' +
     '</tr>';
   }
   if (tbody) {
-    tbody.innerHTML = ledger.students.map(function (stu, idx) {
-      var tds = (stu.scores || []).map(function (val, mIdx) {
-        if (val === null || val === undefined || val === '') {
-          return '<td class="p-1.5 border border-slate-200 text-center text-slate-300">-</td>';
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="' + (visibleIndices.length + 6) + '" class="p-5 text-center text-xs text-slate-500">Tidak ada siswa yang sesuai dengan filter leger saat ini.</td></tr>';
+    } else {
+      tbody.innerHTML = rows.map(function (row, idx) {
+        var stu = row.student;
+        var tds = visibleIndices.map(function (mIdx) {
+          var val = (stu.scores || [])[mIdx];
+          var isColSel = !!selectedSet[String(mList[mIdx].idMapel)];
+          var dimCls = isColSel ? '' : ' opacity-45';
+          if (val === null || val === undefined || val === '') {
+            return '<td class="p-1.5 border border-slate-200 text-center text-slate-300' + dimCls + '">-</td>';
+          }
+          var kkm = (mList[mIdx] && mList[mIdx].kkm) ? mList[mIdx].kkm : 80;
+          var cls = (Number(val) >= kkm) ? 'text-slate-900 font-bold' : 'bg-rose-50 text-rose-700 font-extrabold';
+          return '<td class="p-1.5 border border-slate-200 text-center tabular-nums ' + cls + dimCls + '">' + val + '</td>';
+        }).join('');
+        var rankHtml = '<span class="text-slate-300">-</span>';
+        if (row.rank !== null) {
+          var rCls = row.rank === 1 ? 'bg-amber-100 text-amber-900 border border-amber-300'
+            : (row.rank === 2 ? 'bg-slate-200 text-slate-800'
+            : (row.rank === 3 ? 'bg-orange-100 text-orange-800' : 'bg-sky-50 text-robbaniBlueDark'));
+          rankHtml = '<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + rCls + '">#' + row.rank + '</span>';
         }
-        var kkm = (mList[mIdx] && mList[mIdx].kkm) ? mList[mIdx].kkm : 80;
-        var cls = (Number(val) >= kkm) ? 'text-slate-900 font-bold' : 'bg-rose-50 text-rose-700 font-extrabold';
-        return '<td class="p-1.5 border border-slate-200 text-center tabular-nums ' + cls + '">' + val + '</td>';
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
+          '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(stu.namaSiswa) + '</td>' +
+          tds +
+          '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-700 tabular-nums">' + (row.sumNilai !== null ? row.sumNilai : '-') + '</td>' +
+          '<td class="p-1.5 border border-slate-200 text-center font-extrabold text-robbaniNavy bg-sky-50/40 tabular-nums">' + (row.avgNilai !== null ? (Math.round(row.avgNilai * 10) / 10) : '-') + '</td>' +
+          '<td class="p-1.5 border border-slate-200 text-center">' + rankHtml + '</td>' +
+          '<td class="p-1.5 border border-slate-200 text-center font-bold text-emerald-800 bg-emerald-50/40 whitespace-nowrap tabular-nums">' + row.tuntasCount + '/' + row.totalSelected + '</td>' +
+        '</tr>';
       }).join('');
-      return '<tr class="hover:bg-slate-50">' +
-        '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
-        '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(stu.namaSiswa) + '</td>' +
-        tds +
-        '<td class="p-1.5 border border-slate-200 text-center font-extrabold text-robbaniNavy bg-sky-50/40 tabular-nums">' + (stu.avgNilai !== '' ? stu.avgNilai : '-') + '</td>' +
-        '<td class="p-1.5 border border-slate-200 text-center font-bold text-emerald-800 bg-emerald-50/40 whitespace-nowrap tabular-nums">' + stu.tuntasCount + '/' + stu.totalMapel + '</td>' +
-      '</tr>';
-    }).join('');
+    }
   }
   if (typeof attachHorizontalScrollWatcher === 'function') {
     setTimeout(function () { attachHorizontalScrollWatcher('dashLedgerScrollWrap'); }, 40);
@@ -552,7 +722,7 @@ function exportDashboardMutuExcel() {
   downloadExcelWorkbookClient('Laporan_Mutu_Sekolah_' + (APP_STATE.selectedTahun || ''), 'MutuPendidikan', headers, rows, {
     title: 'LAPORAN ANALITIK MUTU AKADEMIK & KESIAPAN RAPOR',
     subtitle: 'Tahun Pelajaran ' + (APP_STATE.selectedTahun || '-') + ' | Ketuntasan KKM: ' + (kt.persenTuntas || 0) + '%',
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     signatureBlock: {
       kepsek: set.namaKepalaSekolah || '',
       nipKepsek: set.nipKepalaSekolah || '',
@@ -787,7 +957,7 @@ function exportDashboardReadinessExcel() {
   downloadExcelWorkbookClient('Kesiapan_Rapor_Terpadu', 'KesiapanRapor', headers, rows, {
     title: 'MATRIKS KESIAPAN PENGISIAN E-RAPOR TERPADU',
     subtitle: 'Tahun Pelajaran ' + thn + ' | Semester ' + sem,
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     colWidths: [72, 56, 190, 82, 105, 125, 125, 105],
     alignCols: ['center', 'center', 'left', 'center', 'center', 'center', 'center', 'center'],
     signatureBlock: {
@@ -1312,7 +1482,7 @@ function exportDashboardBulananExcel() {
   downloadExcelWorkbookClient('Bahan_Rapat_Bulanan_' + (res.bulan || 'Bulan'), 'RapatBulanan', headers, rows, {
     title: 'RINGKASAN EVALUASI BULANAN SEKOLAH — BULAN ' + String(res.bulan || '').toUpperCase(),
     subtitle: 'Tahun Pelajaran ' + (APP_STATE.selectedTahun || '-') + ' | Semester ' + (APP_STATE.selectedSemester || '-'),
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     signatureBlock: {
       kepsek: set.namaKepalaSekolah || '',
       nipKepsek: set.nipKepalaSekolah || '',

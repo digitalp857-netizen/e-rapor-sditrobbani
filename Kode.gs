@@ -470,7 +470,7 @@ function tentukanFaseOtomatis(jenjangOrKelas) {
 
 /**
  * Format tampilan kelas formal pada rapor cetak:
- * "1" / "1 A" -> "I (Satu)" atau "I (Satu) A" jika rombel lebih dari satu / ditulis
+ * "1" / "1 A" -> hanya tingkat angka romawi ("I (Satu)") tanpa huruf rombel
  */
 function formatKelasFormalRapor(namaKelas, jenjang) {
   var gradeNames = {
@@ -483,13 +483,7 @@ function formatKelasFormalRapor(namaKelas, jenjang) {
   };
   var num = String(jenjang || '').trim() || extractJenjangNum(namaKelas);
   if (!num || !gradeNames[num]) return String(namaKelas || '-').trim() || '-';
-
-  var raw = String(namaKelas || '').trim().toUpperCase();
-  var cleaned = raw.replace(/^KELAS\s*/i, '').trim();
-  var rombelMatch = cleaned.match(/[1-6]\s*([A-Z])$/) ||
-    cleaned.match(/^(?:VI|IV|V|III|II|I)(?:\s*\([^)]+\))?\s*([A-Z])$/);
-  var rombel = rombelMatch ? rombelMatch[1] : '';
-  return rombel ? (gradeNames[num] + ' ' + rombel) : gradeNames[num];
+  return gradeNames[num];
 }
 
 /**

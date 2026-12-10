@@ -442,7 +442,7 @@ function renderLbPreviewSheet() {
         '<table style="width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:8px;">' +
           '<tr><td style="width:18%;">Nama Peserta Didik</td><td style="width:2%;">:</td><td style="width:42%;font-weight:bold;">' + escapeHtmlClient(st.namaSiswa) + '</td><td style="width:13%;">Kelas</td><td style="width:2%;">:</td><td>' + escapeHtmlClient(st.kelasFormal || st.namaKelas) + '</td></tr>' +
           '<tr><td>No. Induk / NISN</td><td>:</td><td>' + escapeHtmlClient((st.nis || '-') + ' / ' + (st.nisn || '-')) + '</td><td>Semester</td><td>:</td><td>' + escapeHtmlClient(ws.semester) + '</td></tr>' +
-          '<tr><td>Sekolah</td><td>:</td><td>' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '</td><td>Tahun Ajaran</td><td>:</td><td>' + escapeHtmlClient(ws.tahunAjaran) + '</td></tr>' +
+          '<tr><td>Sekolah</td><td>:</td><td>' + escapeHtmlClient((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')) + '</td><td>Tahun Ajaran</td><td>:</td><td>' + escapeHtmlClient(ws.tahunAjaran) + '</td></tr>' +
         '</table>' +
 
         '<div style="font-weight:bold;font-size:9.5pt;margin:6px 0 3px 0;">A. REKAPITULASI KEHADIRAN BULAN ' + escapeHtmlClient(String(ws.bulan || '').toUpperCase()) + '</div>' +
@@ -598,7 +598,7 @@ function exportLbKelasExcel() {
   downloadExcelWorkbookClient('Laporan_Bulanan_' + ws.bulan + '_Kelas_' + ws.kelasInfo.namaKelas, 'LaporanBulanan', headers, rows, {
     title: 'REKAPITULASI LAPORAN BULANAN SISWA (' + String(ws.bulan || '').toUpperCase() + ')',
     subtitle: 'Tahun Pelajaran ' + ws.tahunAjaran + ' | Semester ' + ws.semester,
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     metaRows: [['Kelas', 'Kelas ' + ws.kelasInfo.namaKelas, 'Wali Kelas', ws.kelasInfo.namaWaliKelas || '-']],
     textCols: [2],
     signatureBlock: {

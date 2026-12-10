@@ -73,12 +73,46 @@ function resolveRaporAkademikAccess(user, idKelas) {
   return { allowed: false, canEdit: false, message: 'Peran tidak memiliki akses.' };
 }
 
-function normalizeKonfigPdServer(row, settingsOpt) {
+function resolveIcbMateriForJenjangServer(masterPd, jenjang) {
+  var src = (masterPd && typeof masterPd === 'object') ? masterPd : {};
+  var jKey = String(jenjang || '').replace(/[^1-6]/g, '').charAt(0);
+  var byJ = (src.materiIcbByJenjang && typeof src.materiIcbByJenjang === 'object') ? src.materiIcbByJenjang : {};
+  if (jKey && Array.isArray(byJ[jKey]) && byJ[jKey].length > 0) {
+    return byJ[jKey].slice();
+  }
+  if (Array.isArray(src.materiIcb) && src.materiIcb.length > 0) {
+    return src.materiIcb.slice();
+  }
+  return buildDefaultIcbMateri();
+}
+
+function resolveEkskulKetForFaseServer(ex, fase) {
+  if (!ex || typeof ex !== 'object') return '';
+  var f = (typeof normalizeQaFaseServer === 'function') ? normalizeQaFaseServer(fase) : String(fase || 'A').trim().toUpperCase();
+  if (f === 'B' && String(ex.faseB || '').trim()) return String(ex.faseB).trim();
+  if (f === 'C' && String(ex.faseC || '').trim()) return String(ex.faseC).trim();
+  if (f === 'A' && String(ex.faseA || '').trim()) return String(ex.faseA).trim();
+  return String(ex.keterampilan || ex.faseA || ex.faseB || ex.faseC || '').trim();
+}
+
+function normalizeKonfigPdServer(row, settingsOpt, kelasInfoOpt) {
   var set = settingsOpt || ((typeof getRaporSettings === 'function') ? getRaporSettings() : {});
   var masterPd = (set && set.masterPdDefault && typeof set.masterPdDefault === 'object') ? set.masterPdDefault : {};
-  var defIcb = (Array.isArray(masterPd.materiIcb) && masterPd.materiIcb.length > 0) ? masterPd.materiIcb : buildDefaultIcbMateri();
+  var jenjang = kelasInfoOpt ? String(kelasInfoOpt.jenjang || '').trim() : '';
+  var fase = kelasInfoOpt ? ((typeof normalizeQaFaseServer === 'function') ? normalizeQaFaseServer(kelasInfoOpt.fase || kelasInfoOpt.jenjang) : String(kelasInfoOpt.fase || 'A').trim().toUpperCase()) : 'A';
+  var defIcb = resolveIcbMateriForJenjangServer(masterPd, jenjang);
   var defPram = masterPd.keterampilanPramuka || DEFAULT_PRAMUKA_KETERAMPILAN;
-  var defEks = (Array.isArray(masterPd.daftarEkskul) && masterPd.daftarEkskul.length > 0) ? masterPd.daftarEkskul : buildDefaultEkskulMaster();
+  var rawDefEks = (Array.isArray(masterPd.daftarEkskul) && masterPd.daftarEkskul.length > 0) ? masterPd.daftarEkskul : buildDefaultEkskulMaster();
+  var defEks = rawDefEks.map(function (item) {
+    var kt = resolveEkskulKetForFaseServer(item, fase);
+    return {
+      nama: String((item && item.nama) || '').trim(),
+      keterampilan: kt,
+      faseA: String((item && item.faseA) || kt).trim(),
+      faseB: String((item && item.faseB) || kt).trim(),
+      faseC: String((item && item.faseC) || kt).trim()
+    };
+  }).filter(function (x) { return Boolean(x.nama); });
 
   if (!row) {
     return {
@@ -102,8 +136,16 @@ function normalizeKonfigPdServer(row, settingsOpt) {
   for (var j = 0; j < eksArr.length; j++) {
     var item = eksArr[j] || {};
     var nm = sanitizeInputText(item.nama || '', 100);
-    var kt = sanitizeInputText(item.keterampilan || '', 500);
-    if (nm) cleanEks.push({ nama: nm, keterampilan: kt });
+    var kt = sanitizeInputText(resolveEkskulKetForFaseServer(item, fase), 500);
+    if (nm) {
+      cleanEks.push({
+        nama: nm,
+        keterampilan: kt,
+        faseA: sanitizeInputText(item.faseA || kt, 500),
+        faseB: sanitizeInputText(item.faseB || kt, 500),
+        faseC: sanitizeInputText(item.faseC || kt, 500)
+      });
+    }
   }
   if (cleanEks.length === 0) cleanEks = defEks;
 
@@ -298,7 +340,7 @@ function getRaporAkademikWorkspace(payload) {
         }
       }
     }
-    var pdConfig = normalizeKonfigPdServer(pdCfgRow, settings);
+    var pdConfig = normalizeKonfigPdServer(pdCfgRow, settings, kInfo);
 
     // 5. DataPengembanganDiri per siswa
     var pdBySiswa = {};
@@ -383,8 +425,16 @@ function saveKonfigurasiPd(payload) {
     for (var j = 0; j < rawEks.length; j++) {
       var ex = rawEks[j] || {};
       var nm = sanitizeInputText(ex.nama || '', 100);
-      var kt = sanitizeInputText(ex.keterampilan || '', 500);
-      if (nm) cleanEks.push({ nama: nm, keterampilan: kt });
+      var kt = sanitizeInputText(ex.keterampilan || ex.faseA || ex.faseB || ex.faseC || '', 500);
+      if (nm) {
+        cleanEks.push({
+          nama: nm,
+          keterampilan: kt,
+          faseA: sanitizeInputText(ex.faseA !== undefined ? ex.faseA : kt, 500),
+          faseB: sanitizeInputText(ex.faseB !== undefined ? ex.faseB : kt, 500),
+          faseC: sanitizeInputText(ex.faseC !== undefined ? ex.faseC : kt, 500)
+        });
+      }
     }
     if (cleanEks.length === 0) cleanEks = buildDefaultEkskulMaster();
 
@@ -787,7 +837,7 @@ function buildIdentityHeaderBlockServer(student, set, tahunAjaran, semester) {
   var namaSiswa = escapeHtmlServer(formatNamaTitleCase(student.namaSiswa || '-'));
   var nis = escapeHtmlServer(student.nis || '-');
   var nisn = escapeHtmlServer(student.nisn || '-');
-  var namaSekolah = escapeHtmlServer(set.namaSekolah || 'SDIT Robbani');
+  var namaSekolah = escapeHtmlServer((typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(set) : (set.namaSekolah || 'SDIT Robbani'));
   var alamatSekolah = escapeHtmlServer(set.alamatSekolah || '');
   var kelasFormal = escapeHtmlServer(student.kelasFormal || '-');
   var fase = escapeHtmlServer(student.fase || 'A');
@@ -1066,7 +1116,7 @@ function buildPengembanganDiriPageHtmlServer(student, pdConfig, pdData, set, tah
           '<td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:32px;"></div>' + waliHtml + '</td>' +
         '</tr>' +
       '</table>' +
-      '<div style="text-align:center;margin-top:4px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlServer(set.namaSekolah || 'SDIT Robbani') + '<div style="height:32px;"></div>' + kepsekHtml + nipKepsekLine + '</div>' +
+      '<div style="text-align:center;margin-top:4px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlServer((typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(set) : (set.namaSekolah || 'SDIT Robbani')) + '<div style="height:32px;"></div>' + kepsekHtml + nipKepsekLine + '</div>' +
     '</div>';
 
   return wrapUniformSheetHtmlServer(bodyHtml, ((set.judulDokumen && set.judulDokumen.pd) || 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN'), set, logoUri, wmUri, kopBawahUri, hasPageBreak);

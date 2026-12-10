@@ -327,13 +327,17 @@ function getUnifiedDashboardData(payload) {
       }
 
       var kObjQ = scopedKelasSet[qKelas];
-      var qFaseKey = kObjQ.fase || ((typeof normalizeQaFaseServer === 'function') ? normalizeQaFaseServer(kObjQ.jenjang) : kObjQ.jenjang);
-      var mKey = tahun + '|' + qSem + '|' + qFaseKey;
+      var qJenKey = (typeof normalizeQaJenjangServer === 'function') ? normalizeQaJenjangServer(kObjQ.jenjang || kObjQ.fase) : String(kObjQ.jenjang || '1');
+      var mKey = tahun + '|' + qSem + '|' + qJenKey;
       if (!indMasterByJenjang[mKey]) {
-        var loadedQa = loadQaIndicatorsForContext(ss, tahun, (qSem === 'genap' ? 'Genap' : 'Ganjil'), qFaseKey);
+        var loadedQa = loadQaIndicatorsForContext(ss, tahun, (qSem === 'genap' ? 'Genap' : 'Ganjil'), qJenKey);
         indMasterByJenjang[mKey] = (loadedQa && loadedQa.indicators) ? loadedQa.indicators : [];
       }
-      var sumList = computeQaAspekSummaryServer(indMasterByJenjang[mKey], skMap, settings);
+      var bHdrQ = parseJsonArraySafe(qr[COL_NILAI_QA.BULAN_JSON]);
+      var qPekan = (typeof getQaBulanEffectiveWeeksServer === 'function')
+        ? getQaBulanEffectiveWeeksServer(tahun, (qSem === 'genap' ? 'Genap' : 'Ganjil'), bHdrQ.length === 5 ? bHdrQ : null)
+        : null;
+      var sumList = computeQaAspekSummaryServer(indMasterByJenjang[mKey], skMap, settings, qPekan);
       for (var sl = 0; sl < sumList.length; sl++) {
         var sItem = sumList[sl];
         if (sItem.hasData) {
@@ -1060,6 +1064,7 @@ function buildPaketRaporDocumentServer(payload, studentIdList, forBrowserPrint) 
       jenjang: kInfo.jenjang,
       fase: kInfo.fase,
       kelasFormal: kelasFormal,
+      semester: semester,
       namaWaliKelas: kInfo.namaWaliKelas || '-'
     };
   }
@@ -1103,7 +1108,7 @@ function buildPaketRaporDocumentServer(payload, studentIdList, forBrowserPrint) 
         break;
       }
     }
-    pdConfig = normalizeKonfigPdServer(pdCfgRow, set);
+    pdConfig = normalizeKonfigPdServer(pdCfgRow, set, kInfo);
     var pdRows = readSheetCachedFast(ss, SHEET_NAMES.DATA_PD, DB_SCHEMA.DataPengembanganDiri.length);
     for (var p = 0; p < pdRows.length; p++) {
       var pr = pdRows[p];
@@ -1119,7 +1124,7 @@ function buildPaketRaporDocumentServer(payload, studentIdList, forBrowserPrint) 
   var qaInds = [];
   var qaSkorByStu = {};
   if (docs.qa1 || docs.qa2) {
-    var loadedQa = loadQaIndicatorsForContext(ss, tahun, semester, kInfo.fase || kInfo.jenjang);
+    var loadedQa = loadQaIndicatorsForContext(ss, tahun, semester, kInfo.jenjang || kInfo.fase);
     qaInds = (loadedQa && loadedQa.indicators) ? loadedQa.indicators : [];
     var qaRows = readSheetCachedFast(ss, SHEET_NAMES.NILAI_QA, DB_SCHEMA.NilaiQa.length);
     for (var q = 0; q < qaRows.length; q++) {

@@ -103,15 +103,62 @@
       </div>
     </div>
 
-    <div class="card-surface p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="text-slate-600">
-        Leger menarik nilai otomatis dari sheet <span class="font-bold text-slate-800">NilaiAkademik</span>. Klik <span class="font-bold text-robbaniBlue">Edit Nilai</span> jika Wali Kelas ingin melengkapi/menyunting nilai &amp; deskripsi langsung.
+    <div class="card-surface p-3.5 space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-slate-600">
+          Leger menarik nilai otomatis dari sheet <span class="font-bold text-slate-800">NilaiAkademik</span>. Centang mata pelajaran di bawah untuk menghitung jumlah, rata-rata &amp; rangking sesuai pilihan.
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnToggleRaLegerMapelBox" onclick="toggleRaLegerMapelBox()"
+            class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-robbaniBlue font-bold cursor-pointer">
+            Filter Mapel Ceklis
+          </button>
+          <button type="button" onclick="loadRaporAkademikWorkspace(true)"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+            Segarkan Leger
+          </button>
+        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="loadRaporAkademikWorkspace(true)"
-          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
-          Segarkan Leger
-        </button>
+
+      <div id="raLegerFilterCard" class="pt-2.5 border-t border-slate-100 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5">
+            <label for="raLegerSortMode" class="text-[11px] font-bold text-slate-600">Urutkan:</label>
+            <select id="raLegerSortMode" onchange="renderRaLeger()" class="border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white font-bold text-slate-800 cursor-pointer">
+              <option value="absen">Urut Absen / Nama (A-Z)</option>
+              <option value="rank_desc">Rangking Tertinggi (1 &rarr; N)</option>
+              <option value="rank_asc">Rangking Terendah (N &rarr; 1)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="raLegerRankLimit" class="text-[11px] font-bold text-slate-600">Tampilkan:</label>
+            <select id="raLegerRankLimit" onchange="renderRaLeger()" class="border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white font-bold text-slate-800 cursor-pointer">
+              <option value="all">Semua Siswa</option>
+              <option value="top3">Top 3 Rangking</option>
+              <option value="top5">Top 5 Rangking</option>
+              <option value="top10">Top 10 Rangking</option>
+              <option value="remedial">Ada Nilai &lt; KKM</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="raLegerHideUnchecked" onchange="renderRaLeger()" class="w-3.5 h-3.5 rounded text-robbaniBlue cursor-pointer">
+            <span>Sembunyikan kolom tak dicentang</span>
+          </label>
+          <span id="raLegerFilterSummary" class="ml-auto px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold">Semua Mapel</span>
+        </div>
+
+        <div id="raLegerMapelCheckboxBox" class="rounded-xl bg-slate-50/80 border border-slate-200 p-2.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-slate-700">Ceklis Mata Pelajaran untuk Dasar Perhitungan Rata-rata &amp; Rangking:</span>
+            <div class="flex flex-wrap items-center gap-1 text-[10px]">
+              <button type="button" onclick="setRaLegerMapelSelection('all')" class="px-2 py-0.5 rounded-lg bg-robbaniNavy text-white font-bold cursor-pointer">Semua Mapel</button>
+              <button type="button" onclick="setRaLegerMapelSelection('nasional')" class="px-2 py-0.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-bold cursor-pointer">Muatan Nasional</button>
+              <button type="button" onclick="setRaLegerMapelSelection('lokal')" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">Muatan Lokal</button>
+              <button type="button" onclick="setRaLegerMapelSelection('none')" class="px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold cursor-pointer">Kosongkan</button>
+            </div>
+          </div>
+          <div id="raLegerMapelCheckboxes" class="flex flex-wrap gap-1.5"></div>
+        </div>
       </div>
     </div>
 
@@ -362,6 +409,53 @@
 
     <!-- MODE ISIAN CEPAT 1 KELAS -->
     <div id="raPdMassalWrap" class="hidden card-surface overflow-hidden">
+      <div id="raPdMassalQuickBar" class="p-3 bg-sky-50/70 border-b border-sky-200/80 space-y-2 text-[11px]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-extrabold text-robbaniNavy">Isi Cepat Nilai Semua Siswa (1 Kelas Sekaligus):</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="applyRaPdMassalPresetAll('A')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Semua A (1 Kelas)</button>
+            <button type="button" onclick="applyRaPdMassalPresetAll('B')" class="px-2.5 py-1 rounded-lg bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">Semua B (1 Kelas)</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+          <span class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            <b class="text-slate-700">ICB:</b>
+            <button type="button" onclick="applyRaPdMassalFieldAll('icbNilai','A')" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold cursor-pointer">A</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('icbNilai','B')" class="px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-extrabold cursor-pointer">B</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('icbNilai','C')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-extrabold cursor-pointer">C</button>
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            <b class="text-slate-700">Literasi:</b>
+            <button type="button" onclick="applyRaPdMassalFieldAll('literasiNilai','A')" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold cursor-pointer">A</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('literasiNilai','B')" class="px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-extrabold cursor-pointer">B</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('literasiNilai','C')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-extrabold cursor-pointer">C</button>
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            <b class="text-slate-700">N.Ekskul:</b>
+            <button type="button" onclick="applyRaPdMassalFieldAll('ekskulNilai','A')" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold cursor-pointer">A</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('ekskulNilai','B')" class="px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-extrabold cursor-pointer">B</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('ekskulNilai','C')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-extrabold cursor-pointer">C</button>
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            <b class="text-slate-700">Pramuka:</b>
+            <button type="button" onclick="applyRaPdMassalFieldAll('pramukaNilai','A')" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold cursor-pointer">A</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('pramukaNilai','B')" class="px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-extrabold cursor-pointer">B</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('pramukaNilai','C')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-extrabold cursor-pointer">C</button>
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            <b class="text-slate-700">Sik/Dis/Keb:</b>
+            <button type="button" onclick="applyRaPdMassalFieldAll('kepribadian','A')" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold cursor-pointer">A</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('kepribadian','B')" class="px-1.5 py-0.5 rounded bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-extrabold cursor-pointer">B</button>
+            <button type="button" onclick="applyRaPdMassalFieldAll('kepribadian','C')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-extrabold cursor-pointer">C</button>
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            <b class="text-slate-700">Ekskul:</b>
+            <select id="raPdMassalQuickEkskul" class="border border-slate-200 rounded px-1.5 py-0.5 bg-white font-semibold max-w-[130px]"></select>
+            <button type="button" onclick="applyRaPdMassalEkskulAll()" class="px-2 py-0.5 rounded bg-robbaniNavy hover:bg-robbaniBlueDark text-white font-bold cursor-pointer">Terapkan</button>
+          </span>
+          <button type="button" onclick="applyRaPdMassalFieldAll('gigi','Bersih')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer">Gigi: Bersih</button>
+        </div>
+      </div>
       <div class="overflow-x-auto max-h-[68vh]">
         <table class="w-full border-collapse text-xs">
           <thead class="bg-slate-100 text-slate-800 sticky top-0 z-20 text-[11px]">

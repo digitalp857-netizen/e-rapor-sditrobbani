@@ -1135,7 +1135,7 @@ function saveNilaiAkademikBatch(payload) {
 }
 
 function buildSasKopHeaderHtmlServer(set, logoUri, docTitle, docSub) {
-  var schoolName = escapeHtmlServer((set.namaSekolah || 'SDIT Robbani').toUpperCase());
+  var schoolName = escapeHtmlServer(String((typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(set) : (set.namaSekolah || 'SDIT Robbani')).toUpperCase());
   var schoolAddr = escapeHtmlServer(set.alamatSekolah || '');
   var logoCell = logoUri
     ? '<td style="width:68px;vertical-align:middle;padding-right:10px;"><img src="' + logoUri + '" style="height:50px;width:auto;max-width:66px;object-fit:contain;display:block;" alt="Logo"></td>'
@@ -1258,7 +1258,7 @@ function generateSasAnalisisPDFServer(payload) {
     var kopHtml = showKop
       ? buildSasKopHeaderHtmlServer(set, logoUri, 'ANALISIS BUTIR SOAL ASESMEN SUMATIF AKHIR SEMESTER ' + String(ws.semester || '').toUpperCase(), 'TAHUN PELAJARAN ' + String(ws.tahunAjaran || ''))
       : ('<h2 style="margin:0;text-align:center;">ANALISIS BUTIR SOAL ASESMEN SUMATIF AKHIR SEMESTER ' + escapeHtmlServer(ws.semester.toUpperCase()) + '</h2>' +
-         '<h3 style="margin:2px 0 6px 0;text-align:center;">' + escapeHtmlServer((set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + ' TAHUN PELAJARAN ' + escapeHtmlServer(ws.tahunAjaran) + '</h3>');
+         '<h3 style="margin:2px 0 6px 0;text-align:center;">' + escapeHtmlServer(String((typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(set) : (set.namaSekolah || 'SDIT ROBBANI')).toUpperCase()) + ' TAHUN PELAJARAN ' + escapeHtmlServer(ws.tahunAjaran) + '</h3>');
 
     var wmHtml = wmUri
       ? '<div style="position:fixed;top:35%;left:50%;width:120mm;margin-left:-60mm;z-index:0;opacity:0.08;pointer-events:none;text-align:center;"><img src="' + wmUri + '" style="width:100%;height:auto;" alt="Watermark"></div>'
@@ -1305,7 +1305,7 @@ function generateSasAnalisisPDFServer(payload) {
       '</table>' +
       '<table style="width:100%;margin-top:12px;font-size:8.5pt;page-break-inside:avoid;">' +
         '<tr>' +
-          '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlServer(set.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlServer(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br><span style="font-size:8pt;">NIP. ' + escapeHtmlServer(set.nipKepalaSekolah) + '</span>' : '') + '</td>' +
+          '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlServer((typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(set) : (set.namaSekolah || 'SDIT Robbani')) + '<br><br><br><br><b><u>' + escapeHtmlServer(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br><span style="font-size:8pt;">NIP. ' + escapeHtmlServer(set.nipKepalaSekolah) + '</span>' : '') + '</td>' +
           '<td style="width:50%;text-align:center;">' + escapeHtmlServer(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlServer(set.tanggalRapor || '') + '<br>Guru Mata Pelajaran<br><br><br><br><b><u>' + escapeHtmlServer(cfg.namaGuru || '') + '</u></b></td>' +
         '</tr>' +
       '</table>' +
@@ -1450,7 +1450,7 @@ function generateDaftarNilaiPDFServer(payload) {
       '</table>' +
       '<table style="width:100%;margin-top:14px;font-size:8.5pt;page-break-inside:avoid;">' +
         '<tr>' +
-          '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlServer(setDn.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlServer(setDn.namaKepalaSekolah || '') + '</u></b>' + (setDn.nipKepalaSekolah ? '<br><span style="font-size:8pt;">NIP. ' + escapeHtmlServer(setDn.nipKepalaSekolah) + '</span>' : '') + '</td>' +
+          '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlServer((typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(setDn) : (setDn.namaSekolah || 'SDIT Robbani')) + '<br><br><br><br><b><u>' + escapeHtmlServer(setDn.namaKepalaSekolah || '') + '</u></b>' + (setDn.nipKepalaSekolah ? '<br><span style="font-size:8pt;">NIP. ' + escapeHtmlServer(setDn.nipKepalaSekolah) + '</span>' : '') + '</td>' +
           '<td style="width:50%;text-align:center;">' + escapeHtmlServer(setDn.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlServer(setDn.tanggalRapor || '') + '<br>Guru Pengajar ' + escapeHtmlServer(ws.mapelInfo.namaMapel) + '<br><br><br><br><b><u>' + escapeHtmlServer(cfg.namaGuru || '') + '</u></b></td>' +
         '</tr>' +
       '</table>' +

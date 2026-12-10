@@ -389,7 +389,7 @@ function buildSingleRaporPageHtml(studentData, programs, set, logoDataUri, water
   var namaSiswa = escapeHtmlServer(formatNamaTitleCase(studentData.namaSiswa || '-'));
   var nis = escapeHtmlServer(studentData.nis || '-');
   var nisn = escapeHtmlServer(studentData.nisn || '-');
-  var namaSekolah = escapeHtmlServer(set.namaSekolah || 'SDIT Robbani');
+  var namaSekolah = escapeHtmlServer((typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(set) : (set.namaSekolah || 'SDIT Robbani'));
   var alamatSekolah = escapeHtmlServer(set.alamatSekolah || '');
   var kelasFormal = escapeHtmlServer(studentData.kelasFormal || '-');
   var fase = escapeHtmlServer(studentData.fase || 'A');

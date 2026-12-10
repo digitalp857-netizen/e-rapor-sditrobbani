@@ -145,6 +145,7 @@
       if (!set) return;
       APP_STATE.settings = set;
       document.getElementById('setNamaSekolah').value = set.namaSekolah || '';
+      if (document.getElementById('setNamaSekolahRapor')) document.getElementById('setNamaSekolahRapor').value = set.namaSekolahRapor || '';
       document.getElementById('setNamaKepsek').value = set.namaKepalaSekolah || '';
       document.getElementById('setAlamatSekolah').value = set.alamatSekolah || '';
       document.getElementById('setTempatTitimangsa').value = set.tempatTitimangsa || '';
@@ -274,6 +275,7 @@
     var payload = {
       sessionToken: APP_STATE.sessionToken,
       namaSekolah: document.getElementById('setNamaSekolah').value.trim(),
+      namaSekolahRapor: document.getElementById('setNamaSekolahRapor') ? document.getElementById('setNamaSekolahRapor').value.trim() : undefined,
       namaKepalaSekolah: document.getElementById('setNamaKepsek').value.trim(),
       alamatSekolah: document.getElementById('setAlamatSekolah').value.trim(),
       tempatTitimangsa: document.getElementById('setTempatTitimangsa').value.trim(),
@@ -434,9 +436,27 @@
 
       var pdDef = set.masterPdDefault || {};
       setVal('setPdDefaultPramuka', pdDef.keterampilanPramuka || pdDef.keterampilanPramukaDefault || '');
-      pdDefaultIcbDraft = Array.isArray(pdDef.materiIcb) ? pdDef.materiIcb.slice() : [];
+      var baseIcbDef = Array.isArray(pdDef.materiIcb) ? pdDef.materiIcb.slice() : [];
+      var byJDef = (pdDef.materiIcbByJenjang && typeof pdDef.materiIcbByJenjang === 'object') ? pdDef.materiIcbByJenjang : {};
+      pdDefaultIcbByJenjangDraft = {};
+      for (var jk = 1; jk <= 6; jk++) {
+        var jKey = String(jk);
+        pdDefaultIcbByJenjangDraft[jKey] = (Array.isArray(byJDef[jKey]) && byJDef[jKey].length > 0) ? byJDef[jKey].slice() : baseIcbDef.slice();
+      }
+      var selJ = document.getElementById('pdIcbJenjangSel');
+      pdDefaultIcbActiveJenjang = selJ ? String(selJ.value || '1') : '1';
+      pdDefaultIcbDraft = (pdDefaultIcbByJenjangDraft[pdDefaultIcbActiveJenjang] || baseIcbDef).slice();
       pdDefaultEkskulDraft = Array.isArray(pdDef.daftarEkskul)
-        ? pdDef.daftarEkskul.map(function (e) { return { nama: e.nama || '', keterampilan: e.keterampilan || '' }; })
+        ? pdDef.daftarEkskul.map(function (e) {
+            var baseK = String((e && e.keterampilan) || '').trim();
+            return {
+              nama: (e && e.nama) || '',
+              keterampilan: baseK,
+              faseA: String((e && e.faseA) || baseK).trim(),
+              faseB: String((e && e.faseB) || baseK).trim(),
+              faseC: String((e && e.faseC) || baseK).trim()
+            };
+          })
         : [];
       setVal('setPdDefaultIcb', pdDefaultIcbDraft.join('\n'));
       setVal('setPdDefaultEkskul', pdDefaultEkskulDraft.map(function (e) { return (e.nama || '') + ' | ' + (e.keterampilan || ''); }).join('\n'));
@@ -466,7 +486,46 @@
   }
 
   var pdDefaultIcbDraft = [];
+  var pdDefaultIcbByJenjangDraft = {};
+  var pdDefaultIcbActiveJenjang = '1';
   var pdDefaultEkskulDraft = [];
+
+  function syncActiveIcbDraftToMap() {
+    var cleaned = (pdDefaultIcbDraft || []).map(function (s) { return String(s || '').trim(); }).filter(Boolean);
+    pdDefaultIcbByJenjangDraft[pdDefaultIcbActiveJenjang] = cleaned.length > 0 ? cleaned : [''];
+  }
+
+  function onPdDefaultIcbJenjangChange() {
+    syncActiveIcbDraftToMap();
+    var sel = document.getElementById('pdIcbJenjangSel');
+    pdDefaultIcbActiveJenjang = sel ? String(sel.value || '1') : '1';
+    var nextArr = pdDefaultIcbByJenjangDraft[pdDefaultIcbActiveJenjang];
+    pdDefaultIcbDraft = (Array.isArray(nextArr) && nextArr.length > 0) ? nextArr.slice() : [''];
+    renderPdDefaultIcbRows();
+  }
+
+  function copyPdDefaultIcbFromJenjang() {
+    var srcSel = document.getElementById('pdIcbCopyFromSel');
+    var srcJ = srcSel ? String(srcSel.value || '') : '';
+    if (!srcJ) {
+      showToast('Pilih kelas sumber terlebih dahulu.', 'warning');
+      return;
+    }
+    if (srcJ === pdDefaultIcbActiveJenjang) {
+      showToast('Kelas sumber sama dengan kelas aktif.', 'warning');
+      return;
+    }
+    syncActiveIcbDraftToMap();
+    var srcArr = pdDefaultIcbByJenjangDraft[srcJ] || [];
+    if (srcArr.length === 0) {
+      showToast('Materi ICB Kelas ' + srcJ + ' masih kosong.', 'warning');
+      return;
+    }
+    pdDefaultIcbDraft = srcArr.slice();
+    pdDefaultIcbByJenjangDraft[pdDefaultIcbActiveJenjang] = srcArr.slice();
+    renderPdDefaultIcbRows();
+    showToast('Materi ICB Kelas ' + srcJ + ' disalin ke Kelas ' + pdDefaultIcbActiveJenjang + '. Klik Simpan untuk menerapkan.', 'success');
+  }
 
   function renderPdDefaultIcbRows() {
     var box = document.getElementById('pdDefaultIcbRows');
@@ -475,7 +534,7 @@
     box.innerHTML = pdDefaultIcbDraft.map(function (txt, idx) {
       return '<div class="flex items-center gap-2">' +
         '<span class="w-6 text-center font-extrabold text-slate-500 text-xs shrink-0">' + (idx + 1) + '.</span>' +
-        '<input type="text" value="' + escapeHtmlClient(txt || '') + '" oninput="pdDefaultIcbDraft[' + idx + ']=this.value" placeholder="Materi ICB ke-' + (idx + 1) + '..." class="flex-1 min-w-0 border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-xs font-medium">' +
+        '<input type="text" value="' + escapeHtmlClient(txt || '') + '" oninput="pdDefaultIcbDraft[' + idx + ']=this.value; pdDefaultIcbByJenjangDraft[pdDefaultIcbActiveJenjang]=pdDefaultIcbDraft.slice()" placeholder="Materi ICB Kelas ' + escapeHtmlClient(pdDefaultIcbActiveJenjang) + ' ke-' + (idx + 1) + '..." class="flex-1 min-w-0 border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-xs font-medium">' +
         '<button type="button" onclick="removePdDefaultIcbRow(' + idx + ')" title="Hapus poin" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs shrink-0 cursor-pointer">&times;</button>' +
       '</div>';
     }).join('');
@@ -494,25 +553,39 @@
   function renderPdDefaultEkskulRows() {
     var box = document.getElementById('pdDefaultEkskulRows');
     if (!box) return;
-    if (!Array.isArray(pdDefaultEkskulDraft) || pdDefaultEkskulDraft.length === 0) pdDefaultEkskulDraft = [{ nama: '', keterampilan: '' }];
+    if (!Array.isArray(pdDefaultEkskulDraft) || pdDefaultEkskulDraft.length === 0) pdDefaultEkskulDraft = [{ nama: '', keterampilan: '', faseA: '', faseB: '', faseC: '' }];
     box.innerHTML = pdDefaultEkskulDraft.map(function (e, idx) {
-      return '<div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-white border border-slate-200 rounded-xl p-2">' +
-        '<div class="md:col-span-4 flex items-center gap-1.5">' +
-          '<span class="w-5 text-center font-extrabold text-slate-400 text-[11px] shrink-0">' + (idx + 1) + '.</span>' +
-          '<input type="text" value="' + escapeHtmlClient(e.nama || '') + '" oninput="pdDefaultEkskulDraft[' + idx + '].nama=this.value" placeholder="Nama Ekskul (mis. Futsal)" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold">' +
+      var fA = e.faseA !== undefined ? e.faseA : (e.keterampilan || '');
+      var fB = e.faseB !== undefined ? e.faseB : (e.keterampilan || '');
+      var fC = e.faseC !== undefined ? e.faseC : (e.keterampilan || '');
+      return '<div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2 flex-1 min-w-0">' +
+            '<span class="w-5 text-center font-extrabold text-slate-400 text-[11px] shrink-0">' + (idx + 1) + '.</span>' +
+            '<input type="text" value="' + escapeHtmlClient(e.nama || '') + '" oninput="pdDefaultEkskulDraft[' + idx + '].nama=this.value" placeholder="Nama Ekskul (mis. Futsal)" class="w-full sm:w-64 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-robbaniNavy bg-slate-50">' +
+          '</div>' +
+          '<button type="button" onclick="removePdDefaultEkskulRow(' + idx + ')" title="Hapus ekskul" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs shrink-0 cursor-pointer">&times;</button>' +
         '</div>' +
-        '<div class="md:col-span-7">' +
-          '<input type="text" value="' + escapeHtmlClient(e.keterampilan || '') + '" oninput="pdDefaultEkskulDraft[' + idx + '].keterampilan=this.value" placeholder="Keterampilan yang dicapai secara default..." class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium">' +
-        '</div>' +
-        '<div class="md:col-span-1 flex justify-end">' +
-          '<button type="button" onclick="removePdDefaultEkskulRow(' + idx + ')" title="Hapus ekskul" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>' +
+        '<div class="grid grid-cols-1 md:grid-cols-3 gap-2 pl-7">' +
+          '<div>' +
+            '<label class="block text-[10px] font-bold text-sky-700 mb-0.5">Deskripsi Fase A (Kelas 1&ndash;2)</label>' +
+            '<input type="text" value="' + escapeHtmlClient(fA) + '" oninput="pdDefaultEkskulDraft[' + idx + '].faseA=this.value; pdDefaultEkskulDraft[' + idx + '].keterampilan=this.value" placeholder="Keterampilan Fase A..." class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-[10px] font-bold text-emerald-700 mb-0.5">Deskripsi Fase B (Kelas 3&ndash;4)</label>' +
+            '<input type="text" value="' + escapeHtmlClient(fB) + '" oninput="pdDefaultEkskulDraft[' + idx + '].faseB=this.value" placeholder="Keterampilan Fase B..." class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-[10px] font-bold text-amber-700 mb-0.5">Deskripsi Fase C (Kelas 5&ndash;6)</label>' +
+            '<input type="text" value="' + escapeHtmlClient(fC) + '" oninput="pdDefaultEkskulDraft[' + idx + '].faseC=this.value" placeholder="Keterampilan Fase C..." class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-medium">' +
+          '</div>' +
         '</div>' +
       '</div>';
     }).join('');
   }
 
   function addPdDefaultEkskulRow() {
-    pdDefaultEkskulDraft.push({ nama: '', keterampilan: '' });
+    pdDefaultEkskulDraft.push({ nama: '', keterampilan: '', faseA: '', faseB: '', faseC: '' });
     renderPdDefaultEkskulRows();
   }
 
@@ -522,11 +595,22 @@
   }
 
   function submitPdDefaultSettingsForm() {
-    var icbLines = (pdDefaultIcbDraft || []).map(function (s) { return String(s || '').trim(); }).filter(Boolean);
+    syncActiveIcbDraftToMap();
+    var cleanByJ = {};
+    for (var j = 1; j <= 6; j++) {
+      var jk = String(j);
+      var arrJ = Array.isArray(pdDefaultIcbByJenjangDraft[jk]) ? pdDefaultIcbByJenjangDraft[jk] : [];
+      var cl = arrJ.map(function (s) { return String(s || '').trim(); }).filter(Boolean);
+      if (cl.length > 0) cleanByJ[jk] = cl;
+    }
+    var icbLines = (cleanByJ[pdDefaultIcbActiveJenjang] || cleanByJ['1'] || (pdDefaultIcbDraft || []).map(function (s) { return String(s || '').trim(); }).filter(Boolean));
     var eksLines = (pdDefaultEkskulDraft || []).map(function (e) {
       var nama = String((e && e.nama) || '').trim();
-      var ket = String((e && e.keterampilan) || '').trim();
-      return nama ? { nama: nama, keterampilan: ket } : null;
+      var fA = String((e && e.faseA) || (e && e.keterampilan) || '').trim();
+      var fB = String((e && e.faseB) || (e && e.keterampilan) || fA).trim();
+      var fC = String((e && e.faseC) || (e && e.keterampilan) || fA).trim();
+      var ket = fA || fB || fC;
+      return nama ? { nama: nama, keterampilan: ket, faseA: fA || ket, faseB: fB || ket, faseC: fC || ket } : null;
     }).filter(Boolean);
     if (document.getElementById('setPdDefaultIcb')) document.getElementById('setPdDefaultIcb').value = icbLines.join('\n');
     if (document.getElementById('setPdDefaultEkskul')) {
@@ -536,10 +620,11 @@
     savePartialRaporSettings({
       masterPdDefault: {
         keterampilanPramuka: document.getElementById('setPdDefaultPramuka').value.trim(),
-        materiIcb: icbLines,
+        materiIcb: cleanByJ['1'] || icbLines,
+        materiIcbByJenjang: cleanByJ,
         daftarEkskul: eksLines
       }
-    }, 'btnSavePdDefaultSettings', 'Default Pengembangan Diri (ICB, Pramuka, Ekskul) disimpan.');
+    }, 'btnSavePdDefaultSettings', 'Default Pengembangan Diri (ICB per Kelas & Ekskul per Fase) disimpan.');
   }
 
   function submitQaMetaSettingsForm() {
@@ -1123,27 +1208,94 @@
     });
   }
 
+  var masterMapelFilter = 'ALL';
+
+  function setMasterMapelFilter(grp) {
+    masterMapelFilter = grp || 'ALL';
+    var btnAll = document.getElementById('btnMapelFiltAll');
+    var btnNas = document.getElementById('btnMapelFiltNas');
+    var btnLok = document.getElementById('btnMapelFiltLok');
+    if (btnAll) btnAll.className = 'px-3 py-1 rounded-full text-[11px] cursor-pointer ' + (masterMapelFilter === 'ALL' ? 'bg-robbaniNavy text-white font-extrabold' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold');
+    if (btnNas) btnNas.className = 'px-3 py-1 rounded-full text-[11px] cursor-pointer ' + (masterMapelFilter === 'Muatan Nasional' ? 'bg-robbaniBlue text-white font-extrabold' : 'bg-sky-50 hover:bg-sky-100 text-robbaniBlue border border-sky-200 font-bold');
+    if (btnLok) btnLok.className = 'px-3 py-1 rounded-full text-[11px] cursor-pointer ' + (masterMapelFilter === 'Muatan Lokal' ? 'bg-amber-600 text-white font-extrabold' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold');
+    renderMasterMapelTable();
+  }
+
+  function quickSwitchMapelKelompok(idMapel) {
+    var item = findCachedById(masterMapelCache, 'idMapel', idMapel);
+    if (!item) return;
+    var nextGrp = (item.kelompok === 'Muatan Lokal') ? 'Muatan Nasional' : 'Muatan Lokal';
+    callServer('saveMapelItem', {
+      sessionToken: APP_STATE.sessionToken,
+      idMapel: item.idMapel,
+      namaMapel: item.namaMapel,
+      kelompok: nextGrp,
+      urutan: item.urutan || 1,
+      jenjangBerlaku: item.jenjangBerlaku || '1,2,3,4,5,6',
+      kkmDefault: item.kkmDefault || 80,
+      status: item.status || 'Aktif'
+    }).then(function (res) {
+      if (res && res.status === 'success') {
+        invalidateClientCache('mapel');
+        loadMasterMapel();
+        showToast('Mapel "' + item.namaMapel + '" dipindahkan ke ' + nextGrp + '.', 'success');
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal mengubah kelompok mapel.', 'error');
+      }
+    });
+  }
+
   function renderMasterMapelTable() {
     var tbody = document.getElementById('tbodyMasterMapel');
     if (!tbody) return;
-    if (masterMapelCache.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-500">Belum ada mata pelajaran. Klik "+ Tambah Mapel".</td></tr>';
+    var nasCount = masterMapelCache.filter(function (x) { return x.kelompok !== 'Muatan Lokal'; }).length;
+    var lokCount = masterMapelCache.filter(function (x) { return x.kelompok === 'Muatan Lokal'; }).length;
+    if (document.getElementById('cntMapelNas')) document.getElementById('cntMapelNas').textContent = String(nasCount);
+    if (document.getElementById('cntMapelLok')) document.getElementById('cntMapelLok').textContent = String(lokCount);
+
+    var filtered = masterMapelCache.filter(function (m) {
+      if (masterMapelFilter === 'ALL') return true;
+      if (masterMapelFilter === 'Muatan Lokal') return m.kelompok === 'Muatan Lokal';
+      return m.kelompok !== 'Muatan Lokal';
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-500">Belum ada mata pelajaran pada kategori ini.</td></tr>';
       return;
     }
+
+    var sorted = filtered.slice().sort(function (a, b) {
+      var ga = (a.kelompok === 'Muatan Lokal') ? 1 : 0;
+      var gb = (b.kelompok === 'Muatan Lokal') ? 1 : 0;
+      if (ga !== gb) return ga - gb;
+      return (Number(a.urutan) || 0) - (Number(b.urutan) || 0);
+    });
+
     var html = '';
-    for (var i = 0; i < masterMapelCache.length; i++) {
-      var m = masterMapelCache[i];
-      var grpCls = m.kelompok === 'Muatan Lokal' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-sky-50 text-robbaniBlue border border-sky-200';
+    var lastGrp = '';
+    for (var i = 0; i < sorted.length; i++) {
+      var m = sorted[i];
+      var grpLabel = (m.kelompok === 'Muatan Lokal') ? 'Muatan Lokal' : 'Muatan Nasional';
+      if (grpLabel !== lastGrp) {
+        lastGrp = grpLabel;
+        var hdrBg = (grpLabel === 'Muatan Lokal') ? 'bg-amber-50/90 text-amber-900' : 'bg-sky-50/90 text-robbaniNavy';
+        html += '<tr class="' + hdrBg + '"><td colspan="7" class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider">' +
+          (grpLabel === 'Muatan Lokal' ? 'B. Muatan Lokal' : 'A. Muatan Nasional') +
+        '</td></tr>';
+      }
+      var grpCls = grpLabel === 'Muatan Lokal' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-sky-50 text-robbaniBlue border border-sky-200';
       var stCls = m.status === 'Aktif' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600';
+      var switchLabel = grpLabel === 'Muatan Lokal' ? '&rarr; Nasional' : '&rarr; Lokal';
       html += '<tr class="hover:bg-slate-50">' +
         '<td class="col-no-cell text-center font-extrabold text-slate-600">' + escapeHtmlClient(m.urutan) + '</td>' +
-        '<td class="whitespace-nowrap"><span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + grpCls + '">' + escapeHtmlClient(m.kelompok) + '</span></td>' +
+        '<td class="whitespace-nowrap"><span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + grpCls + '">' + escapeHtmlClient(grpLabel) + '</span></td>' +
         '<td class="font-bold text-slate-900 min-w-[200px]">' + escapeHtmlClient(m.namaMapel) + '</td>' +
         '<td class="text-center font-mono text-xs text-slate-600 whitespace-nowrap">' + escapeHtmlClient(m.jenjangBerlaku || '1-6') + '</td>' +
         '<td class="text-center font-extrabold text-slate-800 whitespace-nowrap">' + escapeHtmlClient(m.kkmDefault || 80) + '</td>' +
         '<td class="text-center whitespace-nowrap"><span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + stCls + '">' + escapeHtmlClient(m.status) + '</span></td>' +
         '<td class="text-center whitespace-nowrap">' +
           '<div class="inline-flex items-center justify-center gap-1 whitespace-nowrap">' +
+            '<button type="button" onclick="quickSwitchMapelKelompok(\'' + escapeHtmlClient(m.idMapel) + '\')" title="Pindahkan antar Muatan Nasional & Lokal" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer">' + switchLabel + '</button>' +
             '<button type="button" data-master-action="edit-mapel" data-id="' + escapeHtmlClient(m.idMapel) + '" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-robbaniBlue text-[11px] font-bold cursor-pointer">Edit</button>' +
             '<button type="button" data-master-action="delete-mapel" data-id="' + escapeHtmlClient(m.idMapel) + '" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">Hapus</button>' +
           '</div>' +
@@ -1153,12 +1305,12 @@
     tbody.innerHTML = html;
   }
 
-  function openMapelFormModal(idMapel) {
+  function openMapelFormModal(idMapel, defaultKelompok) {
     var item = idMapel ? findCachedById(masterMapelCache, 'idMapel', idMapel) : null;
     document.getElementById('modalMapelTitle').textContent = item ? 'Edit Mata Pelajaran' : 'Tambah Mata Pelajaran';
     document.getElementById('formMapelId').value = item ? item.idMapel : '';
     document.getElementById('formMapelNama').value = item ? item.namaMapel : '';
-    document.getElementById('formMapelKelompok').value = item ? item.kelompok : 'Muatan Nasional';
+    document.getElementById('formMapelKelompok').value = item ? item.kelompok : (defaultKelompok || 'Muatan Nasional');
     document.getElementById('formMapelUrutan').value = item ? item.urutan : (masterMapelCache.length + 1);
     document.getElementById('formMapelJenjang').value = item ? item.jenjangBerlaku : '1,2,3,4,5,6';
     document.getElementById('formMapelKkm').value = item ? item.kkmDefault : 80;
@@ -2338,15 +2490,16 @@
     ensureAdmQaFiltersInitialized();
     var thn = (document.getElementById('admQaTahun') || {}).value || APP_STATE.selectedTahun || '2025/2026';
     var sem = (document.getElementById('admQaSemester') || {}).value || APP_STATE.selectedSemester || 'Ganjil';
-    var fase = (document.getElementById('admQaFase') || {}).value || 'A';
+    var jenjang = (document.getElementById('admQaFase') || {}).value || '1';
     var box = document.getElementById('admQaEditorCards');
-    if (box) box.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Memuat indikator QA Fase ' + escapeHtmlClient(fase) + '...</div>';
+    if (box) box.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Memuat indikator QA Kelas ' + escapeHtmlClient(jenjang) + '...</div>';
 
     callServer('getMasterQaByFase', {
       sessionToken: APP_STATE.sessionToken,
       tahunAjaran: thn,
       semester: sem,
-      fase: fase
+      jenjang: jenjang,
+      fase: jenjang
     }).then(function (res) {
       if (!res || res.status !== 'success') {
         showToast((res && res.message) ? res.message : 'Gagal memuat Master Indikator QA.', 'error');
@@ -2363,19 +2516,20 @@
       }
       var pill = document.getElementById('admQaStatusPill');
       if (pill) {
-        pill.textContent = res.isCustom ? 'Tersimpan Custom (Fase ' + res.fase + ')' : 'Bawaan Default (44 Indikator)';
+        pill.textContent = res.isCustom ? 'Tersimpan Custom (Kelas ' + (res.jenjang || res.fase) + ')' : 'Bawaan Default (' + admQaIndicatorsCache.length + ' Indikator)';
         pill.className = res.isCustom
           ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold'
           : 'px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold';
       }
       var copySel = document.getElementById('admQaCopySource');
       if (copySel) {
-        var ch = '<option value="">-- Salin dari Fase/Periode --</option>';
+        var ch = '<option value="">-- Salin dari Jenjang/Periode --</option>';
         var srcs = res.availableCopySources || [];
         for (var i = 0; i < srcs.length; i++) {
           var s = srcs[i];
-          var val = [s.tahunAjaran, s.semester, s.fase || s.jenjang || ''].join('|');
-          var lbl = s.label || ((s.tahunAjaran || '') + ' - ' + (s.semester || '') + ' - Fase ' + (s.fase || s.jenjang || ''));
+          var sJen = s.jenjang || s.fase || '';
+          var val = [s.tahunAjaran, s.semester, sJen].join('|');
+          var lbl = (s.tahunAjaran || '') + ' - ' + (s.semester || '') + ' - ' + (s.label || ('Kelas ' + sJen));
           ch += '<option value="' + escapeHtmlClient(val) + '">' + escapeHtmlClient(lbl) + '</option>';
         }
         copySel.innerHTML = ch;
@@ -2525,7 +2679,7 @@
   function saveAdminQaMaster() {
     var thn = (document.getElementById('admQaTahun') || {}).value || APP_STATE.selectedTahun;
     var sem = (document.getElementById('admQaSemester') || {}).value || APP_STATE.selectedSemester;
-    var fase = (document.getElementById('admQaFase') || {}).value || 'A';
+    var jenjang = (document.getElementById('admQaFase') || {}).value || '1';
     var items = admQaIndicatorsCache
       .filter(function (it) { return String(it.teksIndikator || '').trim() !== ''; })
       .map(function (it, idx) {
@@ -2544,12 +2698,13 @@
       sessionToken: APP_STATE.sessionToken,
       tahunAjaran: thn,
       semester: sem,
-      fase: fase,
+      jenjang: jenjang,
+      fase: jenjang,
       items: items
     }, { buttonId: 'btnSaveAdmQa', loadingText: 'Menyimpan...' }).then(function (res) {
       if (res && res.status === 'success') {
         if (typeof invalidateClientCache === 'function') invalidateClientCache('qa');
-        showToast(res.message || 'Master Indikator QA Fase ' + fase + ' tersimpan.', 'success');
+        showToast(res.message || 'Master Indikator QA Kelas ' + jenjang + ' tersimpan.', 'success');
         loadAdminQaMaster();
       } else {
         showToast((res && res.message) ? res.message : 'Gagal menyimpan Master QA.', 'error');
@@ -2560,22 +2715,24 @@
   function copyAdminQaFromOtherFase() {
     var copyVal = (document.getElementById('admQaCopySource') || {}).value || '';
     if (!copyVal) {
-      showToast('Pilih sumber Fase/Periode terlebih dahulu.', 'warning');
+      showToast('Pilih sumber Jenjang/Periode terlebih dahulu.', 'warning');
       return;
     }
     var parts = copyVal.split('|');
     if (parts.length < 3) return;
     var thn = (document.getElementById('admQaTahun') || {}).value || APP_STATE.selectedTahun;
     var sem = (document.getElementById('admQaSemester') || {}).value || APP_STATE.selectedSemester;
-    var fase = (document.getElementById('admQaFase') || {}).value || 'A';
+    var jenjang = (document.getElementById('admQaFase') || {}).value || '1';
     callServer('copyMasterQaFromSource', {
       sessionToken: APP_STATE.sessionToken,
       srcTahun: parts[0],
       srcSemester: parts[1],
+      srcJenjang: parts[2],
       srcFase: parts[2],
       dstTahun: thn,
       dstSemester: sem,
-      dstFase: fase
+      dstJenjang: jenjang,
+      dstFase: jenjang
     }).then(function (res) {
       if (res && res.status === 'success') {
         showToast(res.message || 'Indikator QA berhasil disalin.', 'success');
@@ -2589,19 +2746,20 @@
   function resetAdminQaMasterDefault() {
     var thn = (document.getElementById('admQaTahun') || {}).value || APP_STATE.selectedTahun;
     var sem = (document.getElementById('admQaSemester') || {}).value || APP_STATE.selectedSemester;
-    var fase = (document.getElementById('admQaFase') || {}).value || 'A';
+    var jenjang = (document.getElementById('admQaFase') || {}).value || '1';
     showConfirmModal(
-      'Reset Indikator QA Fase ' + fase + '?',
-      'Kustomisasi indikator QA pada TP ' + thn + ' (' + sem + ') Fase ' + fase + ' akan dihapus dan dikembalikan ke 44 indikator bawaan sekolah.',
+      'Reset Indikator QA Kelas ' + jenjang + '?',
+      'Kustomisasi indikator QA pada TP ' + thn + ' (' + sem + ') Kelas ' + jenjang + ' akan dihapus dan dikembalikan ke indikator bawaan sekolah.',
       function () {
         callServer('resetMasterQaToDefault', {
           sessionToken: APP_STATE.sessionToken,
           tahunAjaran: thn,
           semester: sem,
-          fase: fase
+          jenjang: jenjang,
+          fase: jenjang
         }).then(function (res) {
           if (res && res.status === 'success') {
-            showToast(res.message || 'Dikembalikan ke 44 indikator bawaan.', 'success');
+            showToast(res.message || 'Dikembalikan ke indikator bawaan.', 'success');
             loadAdminQaMaster();
           } else {
             showToast((res && res.message) ? res.message : 'Gagal mereset Master QA.', 'error');

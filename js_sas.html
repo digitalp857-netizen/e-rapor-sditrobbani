@@ -122,15 +122,23 @@ function getSasAllowedMapelForClass(idKelas) {
   var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
   var u = APP_STATE.user || {};
 
-  // Admin & Wali Kelas (di kelas binaannya) melihat seluruh mapel jenjang kelas tersebut
-  if (roles.isAdmin || (roles.isWaliKelas && u.idKelas && idKelas === u.idKelas)) {
+  // Admin melihat seluruh mapel jenjang kelas tersebut (termasuk pengelompokan Diajar Sendiri vs Guru Lain)
+  if (roles.isAdmin) {
     return allMapel;
   }
 
-  // Guru Mapel (atau Wali Kelas yang membuka kelas lain tempat ia mengajar mapel)
-  return allMapel.filter(function (m) {
-    return isSasMapelTaughtByMe(idKelas, m);
-  });
+  // Untuk Guru Mapel / Wali Kelas di Analisis SAS & Daftar Nilai: tampilkan HANYA mapel yang diajar sesuai penugasan
+  var hasExplicitAsg = (Array.isArray(u.penugasanMapel) && u.penugasanMapel.length > 0) ||
+    (Array.isArray(u.mapelAmpu) && u.mapelAmpu.length > 0);
+  if (hasExplicitAsg) {
+    return allMapel.filter(function (m) {
+      return isSasMapelTaughtByMe(idKelas, m);
+    });
+  }
+  if (roles.isWaliKelas && u.idKelas && idKelas === u.idKelas) {
+    return allMapel;
+  }
+  return [];
 }
 
 function populateSasMapelDropdown() {
@@ -1522,6 +1530,9 @@ function saveInlineLmStructureUpdate(nextItems, spliceIdx) {
     bobotSas: lmCfg.bobotSas,
     items: normalized
   };
+  (ws.students || []).forEach(function (st) {
+    if (typeof buildAutoDeskripsiForStudent === 'function') buildAutoDeskripsiForStudent(st.idSiswa, false);
+  });
   renderDaftarNilaiTable();
 
   callServer('saveSasConfig', {
@@ -1602,6 +1613,7 @@ function onDnLmInput(inp) {
   SAS_STATE.draftAkadBySiswa[idSiswa].lm[idx] = v;
   if (typeof setModuleDirty === 'function') setModuleDirty('sas', true, saveNilaiAkademikAction, 'Perubahan Daftar Nilai Rapor belum disimpan');
   recalcDaftarNilaiLive();
+  buildAutoDeskripsiForStudent(idSiswa, true);
 }
 
 function onDnSasFinalInput(inp) {
@@ -1615,6 +1627,8 @@ function onDnSasFinalInput(inp) {
   SAS_STATE.draftAkadBySiswa[idSiswa].sasFinal = v;
   if (typeof setModuleDirty === 'function') setModuleDirty('sas', true, saveNilaiAkademikAction, 'Perubahan Daftar Nilai Rapor belum disimpan');
   recalcDaftarNilaiLive();
+  var ak = SAS_STATE.draftAkadBySiswa[idSiswa];
+  if (ak && !ak.deskripsi1 && !ak.deskripsi2) buildAutoDeskripsiForStudent(idSiswa, true);
 }
 
 function onDnDeskInput(ta) {
@@ -1676,6 +1690,85 @@ function recalcDaftarNilaiLive() {
   document.getElementById('dnKpiFilled').textContent = raporVals.length + ' / ' + students.length;
 }
 
+function joinMateriListId(list) {
+  var uniq = [];
+  var seen = {};
+  for (var i = 0; i < (list || []).length; i++) {
+    var txt = String(list[i] || '').trim().replace(/\.+$/, '');
+    var low = txt.toLowerCase();
+    if (txt && !seen[low]) {
+      seen[low] = true;
+      uniq.push(txt);
+    }
+  }
+  if (uniq.length === 0) return '';
+  if (uniq.length === 1) return uniq[0];
+  if (uniq.length === 2) return uniq[0] + ' dan ' + uniq[1];
+  return uniq.slice(0, -1).join(', ') + ', dan ' + uniq[uniq.length - 1];
+}
+
+function getAutoDeskPrefixesSas() {
+  var an = (window.APP_BOOTSTRAP && APP_BOOTSTRAP.settings && APP_BOOTSTRAP.settings.aturanNilai) ||
+    (window.APP_STATE && APP_STATE.settings && APP_STATE.settings.aturanNilai) || {};
+  var fmtDeskPrefix = function (raw, fb) {
+    var p = String(raw || fb || '').trim();
+    if (!p) p = fb;
+    if (!/^ananda\b/i.test(p)) {
+      p = 'Ananda ' + p.charAt(0).toLowerCase() + p.slice(1);
+    }
+    return p;
+  };
+  return {
+    pref1: fmtDeskPrefix(an.desk1Prefix, 'Ananda menunjukkan penguasaan yang baik dalam'),
+    pref2: fmtDeskPrefix(an.desk2Prefix, 'Ananda perlu penguatan dalam')
+  };
+}
+
+function buildAutoDeskripsiForStudent(idSiswa, updateDom) {
+  var ws = SAS_STATE.workspace;
+  if (!ws || !idSiswa) return false;
+  var lmItems = (ws.config.lingkupMateri && ws.config.lingkupMateri.items) ? ws.config.lingkupMateri.items : [];
+  var ak = SAS_STATE.draftAkadBySiswa[idSiswa];
+  if (!ak || lmItems.length === 0) return false;
+
+  var filled = [];
+  for (var l = 0; l < lmItems.length; l++) {
+    var v = sasParseNum(ak.lm[l]);
+    if (v !== '') filled.push({ idx: l, val: Number(v), materi: lmItems[l].materi });
+  }
+  if (filled.length === 0) return false;
+
+  var prefs = getAutoDeskPrefixesSas();
+  var maxVal = filled[0].val;
+  var minVal = filled[0].val;
+  for (var f = 1; f < filled.length; f++) {
+    if (filled[f].val > maxVal) maxVal = filled[f].val;
+    if (filled[f].val < minVal) minVal = filled[f].val;
+  }
+  var bestList = filled.filter(function (x) { return x.val === maxVal; }).map(function (x) { return x.materi; });
+  var lowList = filled.filter(function (x) { return x.val === minVal; }).map(function (x) { return x.materi; });
+
+  var bestTxt = joinMateriListId(bestList);
+  ak.deskripsi1 = prefs.pref1 + ' ' + bestTxt + '.';
+
+  if (maxVal !== minVal) {
+    ak.deskripsi2 = prefs.pref2 + ' ' + joinMateriListId(lowList) + '.';
+  } else if (filled.length === 1 && lmItems.length > 1) {
+    var altIdx = filled[0].idx === 0 ? 1 : 0;
+    ak.deskripsi2 = prefs.pref2 + ' ' + lmItems[altIdx].materi + '.';
+  } else {
+    ak.deskripsi2 = prefs.pref2 + ' mempertahankan konsistensi penguasaan ' + bestTxt + '.';
+  }
+
+  if (updateDom !== false) {
+    var ta1 = document.querySelector('textarea[data-dn-desk="1"][data-siswa="' + idSiswa + '"]');
+    var ta2 = document.querySelector('textarea[data-dn-desk="2"][data-siswa="' + idSiswa + '"]');
+    if (ta1) ta1.value = ak.deskripsi1;
+    if (ta2) ta2.value = ak.deskripsi2;
+  }
+  return true;
+}
+
 function generateAutoDeskripsiAll() {
   var ws = SAS_STATE.workspace;
   if (!ws || !ws.canEdit) return;
@@ -1686,48 +1779,12 @@ function generateAutoDeskripsiAll() {
   }
 
   var runGen = function () {
-    var an = (window.APP_BOOTSTRAP && APP_BOOTSTRAP.settings && APP_BOOTSTRAP.settings.aturanNilai) || {};
-    var fmtDeskPrefix = function (raw, fb) {
-      var p = String(raw || fb || '').trim();
-      if (!p) p = fb;
-      if (!/^ananda\b/i.test(p)) {
-        p = 'Ananda ' + p.charAt(0).toLowerCase() + p.slice(1);
-      }
-      return p;
-    };
-    var pref1 = fmtDeskPrefix(an.desk1Prefix, 'Ananda menunjukkan penguasaan yang baik dalam');
-    var pref2 = fmtDeskPrefix(an.desk2Prefix, 'Ananda perlu penguatan dalam');
     var students = ws.students || [];
     var updated = 0;
     for (var i = 0; i < students.length; i++) {
-      var st = students[i];
-      var ak = SAS_STATE.draftAkadBySiswa[st.idSiswa];
-      if (!ak) continue;
-      var filled = [];
-      for (var l = 0; l < lmItems.length; l++) {
-        var v = sasParseNum(ak.lm[l]);
-        if (v !== '') filled.push({ idx: l, val: Number(v), materi: lmItems[l].materi });
-      }
-      if (filled.length === 0) continue;
-      filled.sort(function (a, b) { return b.val - a.val; });
-      var best = filled[0];
-      var low = filled[filled.length - 1];
-      ak.deskripsi1 = pref1 + ' ' + best.materi + '.';
-      if (filled.length > 1 && low.idx !== best.idx) {
-        ak.deskripsi2 = pref2 + ' ' + low.materi + '.';
-      } else if (lmItems.length > 1) {
-        var altIdx = best.idx === 0 ? 1 : 0;
-        ak.deskripsi2 = pref2 + ' ' + lmItems[altIdx].materi + '.';
-      } else {
-        ak.deskripsi2 = pref2 + ' mempertahankan konsistensi pemahaman materi.';
-      }
-      var ta1 = document.querySelector('textarea[data-dn-desk="1"][data-siswa="' + st.idSiswa + '"]');
-      var ta2 = document.querySelector('textarea[data-dn-desk="2"][data-siswa="' + st.idSiswa + '"]');
-      if (ta1) ta1.value = ak.deskripsi1;
-      if (ta2) ta2.value = ak.deskripsi2;
-      updated += 1;
+      if (buildAutoDeskripsiForStudent(students[i].idSiswa, true)) updated += 1;
     }
-    showToast('Deskripsi otomatis (1 & 2) dibuat untuk ' + updated + ' siswa berdasarkan nilai LM tertinggi & terendah.', 'success');
+    showToast('Deskripsi otomatis (1 & 2) dibuat untuk ' + updated + ' siswa (termasuk materi dengan nilai sama).', 'success');
   };
 
   var hasAnyDesc = (ws.students || []).some(function (st) {
@@ -1920,7 +1977,7 @@ function buildSasKopHtmlClient(ws, subtitleText) {
       '<tr>' +
       (logoUrl && set.tampilkanLogoKop !== false ? '<td style="width:70px;vertical-align:middle;padding:0 8px 6px 0;"><img src="' + escapeHtmlClient(logoUrl) + '" style="height:54px;width:auto;object-fit:contain;" referrerpolicy="no-referrer"></td>' : '') +
       '<td style="text-align:center;vertical-align:middle;padding-bottom:6px;">' +
-        '<div style="font-size:12pt;font-weight:bold;color:#004578;letter-spacing:0.4px;text-transform:uppercase;">' + escapeHtmlClient(set.namaSekolah || 'SDIT ROBBANI') + '</div>' +
+        '<div style="font-size:12pt;font-weight:bold;color:#004578;letter-spacing:0.4px;text-transform:uppercase;">' + escapeHtmlClient((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT ROBBANI')) + '</div>' +
         (set.alamatSekolah ? '<div style="font-size:8pt;color:#475569;margin-top:2px;">' + escapeHtmlClient(set.alamatSekolah) + '</div>' : '') +
         '<div style="font-size:10.5pt;font-weight:bold;color:#0f172a;margin-top:4px;text-transform:uppercase;">' + escapeHtmlClient(subtitleText) + '</div>' +
       '</td>' +
@@ -1929,7 +1986,7 @@ function buildSasKopHtmlClient(ws, subtitleText) {
   } else {
     kopHtml += '<div style="text-align:center;margin-bottom:8px;">' +
       '<div style="font-size:11pt;font-weight:bold;color:#004578;text-transform:uppercase;">' + escapeHtmlClient(subtitleText) + '</div>' +
-      '<div style="font-size:9pt;font-weight:bold;color:#334155;">' + escapeHtmlClient((set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + '</div>' +
+      '<div style="font-size:9pt;font-weight:bold;color:#334155;">' + escapeHtmlClient(String((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT ROBBANI')).toUpperCase()) + '</div>' +
       '</div>';
   }
   return { kopHtml: kopHtml, wmUrl: wmUrl, kopBawahUrl: kopBawahUrl, set: set };
@@ -2024,7 +2081,7 @@ function printSasAnalisisBrowser() {
     '<tr><td colspan="2">Tingkat Kesukaran (TK)</td>' + f3 + '<td colspan="5" style="text-align:center;">Nilai Min: <b>' + minN + '</b></td></tr>' +
     '<tr><td colspan="2"><b>Kriteria TK</b></td>' + f4 + '<td colspan="5" style="text-align:center;font-size:7pt;">S: 0.00-0.30 | SD: 0.31-0.70 | M: 0.71-1.00</td></tr></tfoot></table>' +
     '<table style="width:100%;margin-top:12px;font-size:8.2pt;"><tr>' +
-    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
+    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')) + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
     '<td style="width:50%;text-align:center;">' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlClient(set.tanggalRapor || '') + '<br>Guru Mata Pelajaran<br><br><br><br><b><u>' + escapeHtmlClient(cfg.namaGuru || '') + '</u></b></td></tr></table>' +
     footerKop + '</div></body></html>';
   openSasPrintWindow(doc);
@@ -2086,7 +2143,7 @@ function printDaftarNilaiBrowser() {
     '<table class="g"><thead><tr><th rowspan="2">No</th><th rowspan="2" style="min-width:140px;">Nama Murid</th><th colspan="' + lmItems.length + '">Sumatif Lingkup Materi</th><th rowspan="2">Rata LM (' + lmCfg.bobotLm + '%)</th><th rowspan="2">SAS (' + lmCfg.bobotSas + '%)</th><th rowspan="2">Nilai Rapor</th><th rowspan="2">Deskripsi 1 (Tuntas)</th><th rowspan="2">Deskripsi 2 (Perlu Penguatan)</th></tr><tr>' + lmTh + '</tr></thead>' +
     '<tbody>' + rowsH + '</tbody><tfoot><tr><td colspan="' + (lmItems.length + 4) + '" style="text-align:right;font-weight:bold;">Max / Min / Rata-rata Nilai Rapor</td><td style="text-align:center;font-weight:bold;">' + maxR + ' / ' + minR + ' / ' + avg + '</td><td colspan="2"></td></tr></tfoot></table>' +
     '<table style="width:100%;margin-top:14px;font-size:8.2pt;"><tr>' +
-    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
+    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')) + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
     '<td style="width:50%;text-align:center;">' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlClient(set.tanggalRapor || '') + '<br>Guru Pengajar ' + escapeHtmlClient(ws.mapelInfo.namaMapel) + '<br><br><br><br><b><u>' + escapeHtmlClient(cfg.namaGuru || '') + '</u></b></td></tr></table>' +
     footerKop + '</div></body></html>';
   openSasPrintWindow(doc);
@@ -2232,7 +2289,7 @@ function exportSasAnalisisExcel() {
   downloadExcelWorkbookClient('Analisis_SAS_' + ws.mapelInfo.namaMapel + '_' + ws.kelasInfo.namaKelas, 'AnalisisSAS', headers, rows, {
     title: 'ANALISIS BUTIR SOAL ASESMEN SUMATIF AKHIR SEMESTER ' + String(ws.semester || '').toUpperCase(),
     subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Skor Maksimal: ' + exp.skorMaks,
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     metaRows: [
       ['Mata Pelajaran', ws.mapelInfo.namaMapel, 'Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')'],
       ['Guru Pengampu', cfg.namaGuru || '-', 'KKM / Tanggal Ujian', kkm + ' | ' + (cfg.tanggalUjian || '-')]
@@ -2293,7 +2350,7 @@ function exportDaftarNilaiExcel() {
   downloadExcelWorkbookClient('Daftar_Nilai_' + ws.mapelInfo.namaMapel + '_' + ws.kelasInfo.namaKelas, 'DaftarNilai', headers, rows, {
     title: 'DAFTAR NILAI MATA PELAJARAN UNTUK RAPOR',
     subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Semester ' + (ws.semester || '-'),
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     metaRows: [
       ['Mata Pelajaran', ws.mapelInfo.namaMapel, 'Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')'],
       ['Guru Pengajar', cfg.namaGuru || '-', 'Bobot Nilai', 'LM ' + lmCfg.bobotLm + '% | SAS ' + lmCfg.bobotSas + '%']

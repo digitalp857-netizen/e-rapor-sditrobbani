@@ -167,14 +167,18 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         <div>
-          <label for="setNamaSekolah" class="block font-bold text-slate-600 mb-1">Nama Sekolah</label>
+          <label for="setNamaSekolah" class="block font-bold text-slate-600 mb-1">Nama Sekolah (Tampilan Aplikasi)</label>
           <input type="text" id="setNamaSekolah" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div>
+          <label for="setNamaSekolahRapor" class="block font-bold text-slate-600 mb-1">Nama Sekolah pada Cetak Rapor</label>
+          <input type="text" id="setNamaSekolahRapor" placeholder="Contoh: SD Islam Terpadu Robbani Banjarbaru (kosongkan jika sama)" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
         </div>
         <div>
           <label for="setNamaKepsek" class="block font-bold text-slate-600 mb-1">Nama Kepala Sekolah</label>
           <input type="text" id="setNamaKepsek" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
         </div>
-        <div class="md:col-span-2">
+        <div>
           <label for="setAlamatSekolah" class="block font-bold text-slate-600 mb-1">Alamat Sekolah</label>
           <input type="text" id="setAlamatSekolah" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold">
         </div>
@@ -535,12 +539,34 @@
       </div>
       <div class="space-y-4">
         <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div class="font-extrabold text-slate-800">Daftar Materi ICB Default (Bernomor &amp; Rapi)</div>
-              <div class="text-[10px] text-slate-500">Isi tiap poin ICB pada baris masing-masing agar tidak bertumpuk.</div>
+              <div class="font-extrabold text-slate-800">Daftar Materi ICB Default per Kelas (Dipakai Semua Rombel)</div>
+              <div class="text-[10px] text-slate-500">Pilih tingkat kelas (1&ndash;6). Otomatis berlaku untuk seluruh rombel kelas tersebut (mis. 1A, 1B, 1C).</div>
             </div>
             <button type="button" onclick="addPdDefaultIcbRow()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">+ Tambah Poin ICB</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl p-2.5">
+            <label for="pdIcbJenjangSel" class="text-[11px] font-extrabold text-slate-700">Tingkat Kelas:</label>
+            <select id="pdIcbJenjangSel" onchange="onPdDefaultIcbJenjangChange()" class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-slate-50 cursor-pointer">
+              <option value="1">Kelas 1 (Semua Rombel)</option>
+              <option value="2">Kelas 2 (Semua Rombel)</option>
+              <option value="3">Kelas 3 (Semua Rombel)</option>
+              <option value="4">Kelas 4 (Semua Rombel)</option>
+              <option value="5">Kelas 5 (Semua Rombel)</option>
+              <option value="6">Kelas 6 (Semua Rombel)</option>
+            </select>
+            <span class="h-4 w-px bg-slate-200 hidden sm:inline-block"></span>
+            <select id="pdIcbCopyFromSel" class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white cursor-pointer">
+              <option value="">-- Salin Materi ICB dari Kelas --</option>
+              <option value="1">Kelas 1</option>
+              <option value="2">Kelas 2</option>
+              <option value="3">Kelas 3</option>
+              <option value="4">Kelas 4</option>
+              <option value="5">Kelas 5</option>
+              <option value="6">Kelas 6</option>
+            </select>
+            <button type="button" onclick="copyPdDefaultIcbFromJenjang()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold cursor-pointer">Salin ke Kelas Ini</button>
           </div>
           <div id="pdDefaultIcbRows" class="space-y-2"></div>
           <textarea id="setPdDefaultIcb" class="hidden"></textarea>
@@ -549,8 +575,8 @@
         <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="font-extrabold text-slate-800">Daftar Ekstrakurikuler Default (Nama &amp; Keterampilan)</div>
-              <div class="text-[10px] text-slate-500">Pisahkan kolom Nama Ekskul dan Keterampilan yang dicapai secara langsung tanpa kode manual.</div>
+              <div class="font-extrabold text-slate-800">Daftar Ekstrakurikuler Default per Fase (Fase A, B &amp; C)</div>
+              <div class="text-[10px] text-slate-500">Atur deskripsi keterampilan ekskul berbeda untuk Fase A (Kelas 1&ndash;2), Fase B (Kelas 3&ndash;4), dan Fase C (Kelas 5&ndash;6).</div>
             </div>
             <button type="button" onclick="addPdDefaultEkskulRow()" class="px-3 py-1.5 rounded-lg bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">+ Tambah Ekskul</button>
           </div>
@@ -613,8 +639,8 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Master Indikator Rapor Quality Assurance (Per Fase)</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Kelola daftar aspek dan butir indikator QA untuk Fase A (Kelas 1&ndash;2), Fase B (Kelas 3&ndash;4), dan Fase C (Kelas 5&ndash;6). Bebas tambah, ubah, urutkan, hapus, atau reset ke 44 indikator bawaan.</p>
+          <h3 class="font-bold text-slate-800 text-sm">Master Indikator Rapor Quality Assurance (Per Jenjang Kelas 1&ndash;6)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Kelola daftar aspek dan butir indikator QA per jenjang (Kelas 1 s.d. Kelas 6). Bebas tambah, ubah, urutkan, salin antar jenjang, atau reset bawaan. Infaq (2&times;/pekan efektif) &amp; Tahajud otomatis memakai skala 0&ndash;8/10.</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="admQaStatusPill" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Memuat...</span>
@@ -635,19 +661,22 @@
           </select>
         </div>
         <div>
-          <label for="admQaFase" class="block font-bold text-slate-600 mb-1">Fase</label>
+          <label for="admQaFase" class="block font-bold text-slate-600 mb-1">Jenjang / Kelas</label>
           <select id="admQaFase" onchange="loadAdminQaMaster()" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 bg-white font-semibold">
-            <option value="A">Fase A (Kelas 1&ndash;2)</option>
-            <option value="B">Fase B (Kelas 3&ndash;4)</option>
-            <option value="C">Fase C (Kelas 5&ndash;6)</option>
+            <option value="1">Kelas 1 (Fase A)</option>
+            <option value="2">Kelas 2 (Fase A)</option>
+            <option value="3">Kelas 3 (Fase B)</option>
+            <option value="4">Kelas 4 (Fase B)</option>
+            <option value="5">Kelas 5 (Fase C)</option>
+            <option value="6">Kelas 6 (Fase C)</option>
           </select>
         </div>
         <div class="lg:col-span-2 flex flex-wrap items-center gap-2">
           <select id="admQaCopySource" class="flex-1 min-w-[140px] border border-slate-200 rounded-xl px-2.5 py-2 bg-white font-semibold">
-            <option value="">-- Salin dari Fase/Periode --</option>
+            <option value="">-- Salin dari Jenjang/Periode --</option>
           </select>
           <button type="button" onclick="copyAdminQaFromOtherFase()" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold cursor-pointer">Salin</button>
-          <button type="button" onclick="resetAdminQaMasterDefault()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">Reset 44 Bawaan</button>
+          <button type="button" onclick="resetAdminQaMasterDefault()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">Reset Bawaan</button>
         </div>
       </div>
 
@@ -665,7 +694,7 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         <button type="button" onclick="addAdminQaRow()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">+ Tambah Butir di Aspek Ini</button>
-        <button type="button" id="btnSaveAdmQa" onclick="saveAdminQaMaster()" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniNavy text-white text-xs font-bold cursor-pointer">Simpan Indikator QA Fase Ini</button>
+        <button type="button" id="btnSaveAdmQa" onclick="saveAdminQaMaster()" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniNavy text-white text-xs font-bold cursor-pointer">Simpan Indikator QA Jenjang Ini</button>
       </div>
     </div>
   </div>
@@ -986,14 +1015,26 @@
     </div>
 
     <div id="setMdSubMapel" class="hidden space-y-4">
-    <div class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <h3 class="text-sm font-extrabold text-slate-900">Daftar Mata Pelajaran (Rapor Hasil Belajar &amp; Guru Mapel)</h3>
-        <p class="text-[11px] text-slate-500">Atur mata pelajaran Muatan Nasional &amp; Muatan Lokal, jenjang berlaku, dan KKM bawaan secara fleksibel.</p>
+    <div class="card-surface p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Daftar Mata Pelajaran (Rapor Hasil Belajar &amp; Guru Mapel)</h3>
+          <p class="text-[11px] text-slate-500">Atur mata pelajaran Muatan Nasional &amp; Muatan Lokal, jenjang berlaku, dan KKM bawaan secara fleksibel.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openMapelFormModal('', 'Muatan Nasional')" class="px-3 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
+            + Muatan Nasional
+          </button>
+          <button type="button" onclick="openMapelFormModal('', 'Muatan Lokal')" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
+            + Muatan Lokal
+          </button>
+        </div>
       </div>
-      <button type="button" onclick="openMapelFormModal('')" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold shrink-0 cursor-pointer">
-        + Tambah Mapel
-      </button>
+      <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-[11px]">
+        <button type="button" id="btnMapelFiltAll" onclick="setMasterMapelFilter('ALL')" class="px-3 py-1 rounded-full bg-robbaniNavy text-white font-extrabold cursor-pointer">Semua Muatan</button>
+        <button type="button" id="btnMapelFiltNas" onclick="setMasterMapelFilter('Muatan Nasional')" class="px-3 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-robbaniBlue border border-sky-200 font-bold cursor-pointer">A. Muatan Nasional (<span id="cntMapelNas">0</span>)</button>
+        <button type="button" id="btnMapelFiltLok" onclick="setMasterMapelFilter('Muatan Lokal')" class="px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer">B. Muatan Lokal (<span id="cntMapelLok">0</span>)</button>
+      </div>
     </div>
 
     <div class="card-surface overflow-hidden">

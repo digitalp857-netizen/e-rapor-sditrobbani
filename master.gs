@@ -50,21 +50,75 @@ function getDefaultAturanBulananServer() {
   };
 }
 
-function getDefaultMasterPdServer() {
+function normalizeMasterPdSettingsServer(pPd, defPd) {
+  var src = (pPd && typeof pPd === 'object') ? pPd : {};
+  var baseIcb = (Array.isArray(src.materiIcb) && src.materiIcb.length > 0) ? src.materiIcb : defPd.materiIcb;
+  var srcByJ = (src.materiIcbByJenjang && typeof src.materiIcbByJenjang === 'object') ? src.materiIcbByJenjang : {};
+  var icbByJ = {};
+  for (var j = 1; j <= 6; j++) {
+    var k = String(j);
+    var arrJ = Array.isArray(srcByJ[k]) ? srcByJ[k].map(function (x) { return String(x || '').trim(); }).filter(Boolean) : [];
+    icbByJ[k] = arrJ.length > 0 ? arrJ : baseIcb.slice();
+  }
+  var srcEks = (Array.isArray(src.daftarEkskul) && src.daftarEkskul.length > 0) ? src.daftarEkskul : defPd.daftarEkskul;
+  var normEks = [];
+  for (var e = 0; e < srcEks.length; e++) {
+    var ex = srcEks[e] || {};
+    var nm = String(ex.nama || '').trim();
+    if (!nm) continue;
+    var baseK = String(ex.keterampilan || ex.faseA || ex.faseB || ex.faseC || '').trim();
+    normEks.push({
+      nama: nm,
+      keterampilan: baseK,
+      faseA: String(ex.faseA || baseK || '').trim(),
+      faseB: String(ex.faseB || baseK || '').trim(),
+      faseC: String(ex.faseC || baseK || '').trim()
+    });
+  }
   return {
-    materiIcb: (typeof buildDefaultIcbMateri === 'function') ? buildDefaultIcbMateri() : [
-      'Aqidah (Allah Maha Melihat, Rasulullah teladanku, syaitan adalah musuh yang nyata)',
-      'Akhlak (berbakti kepada orang tua, berpakaian Islami, dan berkata jujur)',
-      'Fiqih (thaharah, sholat, dan memotong kuku sesuai sunnah)',
-      'SKI (keteladanan Abu Bakar As-Shiddiq, Umar bin Khattab, Utsman bin Affan, dan Sayyidah Aisyah RA)',
-      'Doa kesembuhan dan kesehatan',
-      'Doa menghadapi kesedihan, kemalasan, banyak hutang dan penindasan, dan doa syukur',
-      'Doa selamat dunia akhirat'
-    ],
+    materiIcb: baseIcb,
+    materiIcbByJenjang: icbByJ,
+    keterampilanPramuka: src.keterampilanPramuka || defPd.keterampilanPramuka,
+    daftarEkskul: normEks.length > 0 ? normEks : defPd.daftarEkskul
+  };
+}
+
+function getNamaSekolahRaporServer(set) {
+  if (!set || typeof set !== 'object') return 'SDIT Robbani';
+  var r = String(set.namaSekolahRapor || '').trim();
+  return r || String(set.namaSekolah || '').trim() || 'SDIT Robbani';
+}
+
+function getDefaultMasterPdServer() {
+  var baseIcb = (typeof buildDefaultIcbMateri === 'function') ? buildDefaultIcbMateri() : [
+    'Aqidah (Allah Maha Melihat, Rasulullah teladanku, syaitan adalah musuh yang nyata)',
+    'Akhlak (berbakti kepada orang tua, berpakaian Islami, dan berkata jujur)',
+    'Fiqih (thaharah, sholat, dan memotong kuku sesuai sunnah)',
+    'SKI (keteladanan Abu Bakar As-Shiddiq, Umar bin Khattab, Utsman bin Affan, dan Sayyidah Aisyah RA)',
+    'Doa kesembuhan dan kesehatan',
+    'Doa menghadapi kesedihan, kemalasan, banyak hutang dan penindasan, dan doa syukur',
+    'Doa selamat dunia akhirat'
+  ];
+  var icbByJ = {};
+  for (var j = 1; j <= 6; j++) icbByJ[String(j)] = baseIcb.slice();
+  var rawEks = (typeof buildDefaultEkskulMaster === 'function') ? buildDefaultEkskulMaster() : [];
+  var normEks = rawEks.map(function (ex) {
+    var baseK = String((ex && ex.keterampilan) || '').trim();
+    return {
+      nama: String((ex && ex.nama) || '').trim(),
+      keterampilan: baseK,
+      faseA: String((ex && ex.faseA) || baseK).trim(),
+      faseB: String((ex && ex.faseB) || baseK).trim(),
+      faseC: String((ex && ex.faseC) || baseK).trim()
+    };
+  });
+  return {
+    materiIcb: baseIcb,
+    materiIcbByJenjang: icbByJ,
     keterampilanPramuka: (typeof DEFAULT_PRAMUKA_KETERAMPILAN !== 'undefined')
       ? DEFAULT_PRAMUKA_KETERAMPILAN
       : 'Sandi Kotak, Sandi Morse, Semaphore, Simpul, Pionering, Baris Berbaris.',
-    daftarEkskul: (typeof buildDefaultEkskulMaster === 'function') ? buildDefaultEkskulMaster() : []
+    daftarEkskul: normEks
   };
 }
 
@@ -168,6 +222,7 @@ function getRaporSettings() {
       return {
         namaAplikasi: normAppName,
         namaSekolah: parsed.namaSekolah || 'SDIT Robbani',
+        namaSekolahRapor: sanitizeInputText(parsed.namaSekolahRapor || '', 160),
         alamatSekolah: parsed.alamatSekolah || 'Jl. Mentaos Raya, Komplek Buana Mentaos Asri, Kota Banjarbaru',
         namaKepalaSekolah: parsed.namaKepalaSekolah || 'Zulkarnaen, S.Pd.',
         nipKepalaSekolah: parsed.nipKepalaSekolah || '',
@@ -219,11 +274,7 @@ function getRaporSettings() {
             catatan: pBulSec.catatan !== false
           }
         },
-        masterPdDefault: {
-          materiIcb: (Array.isArray(pPd.materiIcb) && pPd.materiIcb.length > 0) ? pPd.materiIcb : defPd.materiIcb,
-          keterampilanPramuka: pPd.keterampilanPramuka || defPd.keterampilanPramuka,
-          daftarEkskul: (Array.isArray(pPd.daftarEkskul) && pPd.daftarEkskul.length > 0) ? pPd.daftarEkskul : defPd.daftarEkskul
-        },
+        masterPdDefault: normalizeMasterPdSettingsServer(pPd, defPd),
         qaAspekMeta: pQa,
         tampilkanLogoKop: Boolean(parsed.tampilkanLogoKop),
         tampilkanLogoKopBawah: Boolean(parsed.tampilkanLogoKopBawah),
@@ -265,6 +316,7 @@ function getRaporSettings() {
   return {
     namaAplikasi: 'Raporin.id',
     namaSekolah: 'SDIT Robbani',
+    namaSekolahRapor: '',
     alamatSekolah: 'Jl. Mentaos Raya, Komplek Buana Mentaos Asri, Kota Banjarbaru',
     namaKepalaSekolah: 'Zulkarnaen, S.Pd.',
     nipKepalaSekolah: '',
@@ -363,12 +415,24 @@ function saveRaporSettings(payload) {
       }
     }
 
-    var nextPd = JSON.parse(JSON.stringify(existing.masterPdDefault || getDefaultMasterPdServer()));
+    var nextPd = normalizeMasterPdSettingsServer(existing.masterPdDefault, getDefaultMasterPdServer());
     if (payload.masterPdDefault && typeof payload.masterPdDefault === 'object') {
       var inPd = payload.masterPdDefault;
+      if (inPd.materiIcbByJenjang && typeof inPd.materiIcbByJenjang === 'object') {
+        if (!nextPd.materiIcbByJenjang) nextPd.materiIcbByJenjang = {};
+        for (var jk = 1; jk <= 6; jk++) {
+          var jKey = String(jk);
+          if (Array.isArray(inPd.materiIcbByJenjang[jKey])) {
+            var cleanJ = inPd.materiIcbByJenjang[jKey].map(function (x) { return sanitizeInputText(x, 280); }).filter(Boolean);
+            if (cleanJ.length > 0) nextPd.materiIcbByJenjang[jKey] = cleanJ;
+          }
+        }
+      }
       if (Array.isArray(inPd.materiIcb)) {
         var cleanIcb = inPd.materiIcb.map(function (x) { return sanitizeInputText(x, 280); }).filter(Boolean);
         if (cleanIcb.length > 0) nextPd.materiIcb = cleanIcb;
+      } else if (nextPd.materiIcbByJenjang && Array.isArray(nextPd.materiIcbByJenjang['1']) && nextPd.materiIcbByJenjang['1'].length > 0) {
+        nextPd.materiIcb = nextPd.materiIcbByJenjang['1'].slice();
       }
       if (inPd.keterampilanPramuka !== undefined) {
         nextPd.keterampilanPramuka = sanitizeInputText(inPd.keterampilanPramuka, 500) || nextPd.keterampilanPramuka;
@@ -378,8 +442,11 @@ function saveRaporSettings(payload) {
         for (var e = 0; e < inPd.daftarEkskul.length; e++) {
           var ek = inPd.daftarEkskul[e] || {};
           var nm = sanitizeInputText(ek.nama, 100);
-          var kt = sanitizeInputText(ek.keterampilan, 500);
-          if (nm) cleanEks.push({ nama: nm, keterampilan: kt });
+          var fA = sanitizeInputText(ek.faseA !== undefined ? ek.faseA : ek.keterampilan, 500);
+          var fB = sanitizeInputText(ek.faseB !== undefined ? ek.faseB : ek.keterampilan, 500);
+          var fC = sanitizeInputText(ek.faseC !== undefined ? ek.faseC : ek.keterampilan, 500);
+          var kt = sanitizeInputText(ek.keterampilan || fA || fB || fC, 500);
+          if (nm) cleanEks.push({ nama: nm, keterampilan: kt, faseA: fA || kt, faseB: fB || kt, faseC: fC || kt });
         }
         if (cleanEks.length > 0) nextPd.daftarEkskul = cleanEks;
       }
@@ -444,6 +511,7 @@ function saveRaporSettings(payload) {
     var updated = {
       namaAplikasi: sanitizeInputText(payload.namaAplikasi, 80) || existing.namaAplikasi || 'Raporin.id',
       namaSekolah: sanitizeInputText(payload.namaSekolah, 120) || existing.namaSekolah,
+      namaSekolahRapor: (payload.namaSekolahRapor !== undefined) ? sanitizeInputText(payload.namaSekolahRapor, 160) : (existing.namaSekolahRapor || ''),
       alamatSekolah: sanitizeInputText(payload.alamatSekolah, 250) || existing.alamatSekolah,
       namaKepalaSekolah: sanitizeInputText(payload.namaKepalaSekolah, 120) || existing.namaKepalaSekolah,
       nipKepalaSekolah: (payload.nipKepalaSekolah !== undefined) ? sanitizeInputText(payload.nipKepalaSekolah, 50) : (existing.nipKepalaSekolah || ''),
@@ -2753,17 +2821,18 @@ function seedDummyKelas1DataServer(payload) {
     appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.DATA_PD), DB_SCHEMA.DataPengembanganDiri.length, pdRows);
     appendBatchDummyRowsFast(ss.getSheetByName(SHEET_NAMES.LAPORAN_BULANAN), DB_SCHEMA.LaporanBulanan.length, lbRows);
 
-    // 10. NilaiQa (50 siswa x 5 bulan per Fase A/B/C)
-    var qaIndByFase = {};
+    // 10. NilaiQa (50 siswa x 5 bulan per Jenjang)
+    var qaIndByJenjang = {};
     var qaRows = [];
     for (var qi = 0; qi < allStudents.length; qi++) {
       var qStu = allStudents[qi];
-      if (!qaIndByFase[qStu.fase]) {
-        qaIndByFase[qStu.fase] = (typeof loadQaIndicatorsForContext === 'function')
+      var qJKey = String(qStu.jenjang || '1');
+      if (!qaIndByJenjang[qJKey]) {
+        qaIndByJenjang[qJKey] = (typeof loadQaIndicatorsForContext === 'function')
           ? loadQaIndicatorsForContext(ss, tahun, semester, qStu.jenjang).indicators
           : [];
       }
-      var qaInd = qaIndByFase[qStu.fase];
+      var qaInd = qaIndByJenjang[qJKey];
       var qSkor = {};
       for (var ii = 0; ii < qaInd.length; ii++) {
         var kodeI = qaInd[ii].kodeIndikator;
@@ -2779,7 +2848,8 @@ function seedDummyKelas1DataServer(payload) {
         var m5Q = (qStu.idxInClass >= 3 && noAsp >= 5) ? 1 : baseQ;
         qSkor[kodeI] = [baseQ, baseQ, (noAsp === 7 && qi % 3 === 0) ? 1 : baseQ, baseQ, m5Q];
       }
-      var qaSum = (typeof computeQaAspekSummaryServer === 'function') ? computeQaAspekSummaryServer(qaInd, qSkor, settings) : [];
+      var qaPekanArr = (typeof getQaBulanEffectiveWeeksServer === 'function') ? getQaBulanEffectiveWeeksServer(tahun, semester, activeMonths) : null;
+      var qaSum = (typeof computeQaAspekSummaryServer === 'function') ? computeQaAspekSummaryServer(qaInd, qSkor, settings, qaPekanArr) : [];
       var waliQa = (kelasByName[qStu.namaKelas] && kelasByName[qStu.namaKelas].namaWali) || auth.user.nama;
       qaRows.push([
         'DMY-QA-' + qStu.namaKelas + '-' + ('0' + (qStu.idxInClass + 1)).slice(-2),

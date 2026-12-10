@@ -81,7 +81,8 @@ function buildDefaultQaIndicatorsServer() {
     [7, 'WL',  'Memiliki Wawasan yang Luas',                 '7.6',  'Mengenal fiqih ibadah, thaharah, sholat, dan puasa'],
     [8, 'PTH', 'Memiliki Kepedulian terhadap Lingkungan',    '8.1',  'Menjaga kebersihan lingkungan'],
     [8, 'PTH', 'Memiliki Kepedulian terhadap Lingkungan',    '8.2',  'Melaksanakan piket'],
-    [8, 'PTH', 'Memiliki Kepedulian terhadap Lingkungan',    '8.3',  'Membuang sampah pada tempatnya']
+    [8, 'PTH', 'Memiliki Kepedulian terhadap Lingkungan',    '8.3',  'Membuang sampah pada tempatnya'],
+    [2, 'BB',  'Dapat Beribadah dengan Benar',               '2.13', 'Melaksanakan Shalat Tahajud']
   ];
   var out = [];
   for (var i = 0; i < raw.length; i++) {
@@ -116,7 +117,75 @@ function resolveQaAccess(user, idKelas) {
   return { allowed: false, canEditScores: false, canEditMaster: false, message: 'Peran tidak memiliki akses.' };
 }
 
-function computeQaIndicatorStatsServer(arr, settingsOpt) {
+function parseQaBulanMonthNumServer(label, fallbackIdx, semester) {
+  var s = String(label || '').trim().toLowerCase();
+  if (/jan/.test(s)) return 1;
+  if (/feb/.test(s)) return 2;
+  if (/mar/.test(s)) return 3;
+  if (/apr/.test(s)) return 4;
+  if (/mei|may/.test(s)) return 5;
+  if (/jun/.test(s)) return 6;
+  if (/jul/.test(s)) return 7;
+  if (/ag|aug/.test(s)) return 8;
+  if (/sep/.test(s)) return 9;
+  if (/okt|oct/.test(s)) return 10;
+  if (/nov/.test(s)) return 11;
+  if (/des|dec/.test(s)) return 12;
+  var idx = Number(fallbackIdx) || 0;
+  return String(semester || '').toLowerCase() === 'genap' ? (1 + idx) : (7 + idx);
+}
+
+function countEffectiveWeeksInMonthServer(year, month1To12) {
+  var y = parseInt(year, 10) || 2025;
+  var m = parseInt(month1To12, 10) || 7;
+  var daysInMonth = new Date(y, m, 0).getDate();
+  var weekDayCount = {};
+  for (var d = 1; d <= daysInMonth; d++) {
+    var dt = new Date(y, m - 1, d);
+    var dow = dt.getDay();
+    if (dow === 0 || dow === 6) continue; // Hitung hari sekolah Senin-Jumat
+    var mondayDate = d - (dow - 1);
+    var key = String(mondayDate);
+    weekDayCount[key] = (weekDayCount[key] || 0) + 1;
+  }
+  var eff = 0;
+  var ks = Object.keys(weekDayCount);
+  for (var i = 0; i < ks.length; i++) {
+    if (weekDayCount[ks[i]] >= 3) eff++;
+  }
+  return Math.max(4, Math.min(5, eff));
+}
+
+function getQaBulanEffectiveWeeksServer(tahunAjaran, semester, bulanHeaders) {
+  var m = String(tahunAjaran || '').match(/(\d{4})\s*\/\s*(\d{4})/);
+  var yStart = m ? parseInt(m[1], 10) : 2025;
+  var yEnd = m ? parseInt(m[2], 10) : (yStart + 1);
+  var hdrs = Array.isArray(bulanHeaders) && bulanHeaders.length === 5
+    ? bulanHeaders
+    : (String(semester || '').toLowerCase() === 'genap' ? ['Jan', 'Feb', 'Mar', 'Apr', 'Mei'] : ['Juli', 'Agt', 'Sept', 'Okt', 'Nov']);
+  var out = [];
+  for (var i = 0; i < 5; i++) {
+    var mo = parseQaBulanMonthNumServer(hdrs[i], i, semester);
+    var yr = (mo >= 7) ? yStart : yEnd;
+    out.push(countEffectiveWeeksInMonthServer(yr, mo));
+  }
+  return out;
+}
+
+function getQaIndicatorMonthMaxServer(ind, monthIdx, pekanArr) {
+  var teks = String((ind && ind.teksIndikator) || '').toLowerCase();
+  if (/infaq/.test(teks)) {
+    var pk = (Array.isArray(pekanArr) && pekanArr[monthIdx]) ? Number(pekanArr[monthIdx]) : 4;
+    if (isNaN(pk) || pk < 4) pk = 4;
+    return { maxSkor: pk * 2, mode: 'infaq', pekan: pk };
+  }
+  if (/tahajud/.test(teks)) {
+    return { maxSkor: 8, mode: 'tahajud', pekan: 4 };
+  }
+  return { maxSkor: 2, mode: 'standard', pekan: 0 };
+}
+
+function computeQaIndicatorStatsServer(arr, settingsOpt, indOpt, pekanArrOpt) {
   var set = settingsOpt || ((typeof getRaporSettings === 'function') ? getRaporSettings() : {});
   var at = (set && set.aturanNilai) ? set.aturanNilai : {};
   var bTuntas = Number(at.qaBatasTuntas) > 0 ? Number(at.qaBatasTuntas) : 1.80;
@@ -127,7 +196,9 @@ function computeQaIndicatorStatsServer(arr, settingsOpt) {
   for (var i = 0; i < list.length; i++) {
     var v = list[i];
     if (v !== '' && v !== null && v !== undefined && !isNaN(Number(v))) {
-      var n = Math.max(0, Math.min(2, Number(v)));
+      var maxS = indOpt ? getQaIndicatorMonthMaxServer(indOpt, i, pekanArrOpt).maxSkor : 2;
+      var clamped = Math.max(0, Math.min(maxS, Number(v)));
+      var n = (maxS > 0) ? ((clamped / maxS) * 2) : 0;
       sum += n;
       cnt++;
     }
@@ -140,7 +211,7 @@ function computeQaIndicatorStatsServer(arr, settingsOpt) {
   return { na: na, persen: pct, ketuntasan: ket, predikat: pred };
 }
 
-function computeQaAspekSummaryServer(indicators, skorBulanMap, settingsOpt) {
+function computeQaAspekSummaryServer(indicators, skorBulanMap, settingsOpt, pekanArrOpt) {
   var metaList = getQaAspekMetaDynamic(settingsOpt);
   var byAspek = {};
   var i;
@@ -150,7 +221,7 @@ function computeQaAspekSummaryServer(indicators, skorBulanMap, settingsOpt) {
   for (i = 0; i < indicators.length; i++) {
     var ind = indicators[i];
     if (String(ind.status || 'Aktif').toLowerCase() !== 'aktif') continue;
-    var stats = computeQaIndicatorStatsServer(skorBulanMap[ind.kodeIndikator], settingsOpt);
+    var stats = computeQaIndicatorStatsServer(skorBulanMap[ind.kodeIndikator], settingsOpt, ind, pekanArrOpt);
     if (stats.na !== '' && byAspek[ind.kodeAspek]) {
       byAspek[ind.kodeAspek].sumNa += stats.na;
       byAspek[ind.kodeAspek].cnt++;
@@ -184,11 +255,23 @@ function normalizeQaFaseServer(val) {
   return 'A';
 }
 
-function loadQaIndicatorsForContext(ss, tahun, sem, faseOrJenjang) {
+function normalizeQaJenjangServer(val) {
+  var s = String(val || '').trim().toUpperCase();
+  var numMatch = s.match(/([1-6])/);
+  if (numMatch) return numMatch[1];
+  s = s.replace(/^FASE\s*/, '');
+  if (s === 'A') return '1';
+  if (s === 'B') return '3';
+  if (s === 'C') return '5';
+  return '1';
+}
+
+function loadQaIndicatorsForContext(ss, tahun, sem, jenjangOrFase) {
   var semLow = String(sem || '').trim().toLowerCase();
-  var targetFase = normalizeQaFaseServer(faseOrJenjang);
-  var faseRows = [];
-  var legacyRows = [];
+  var targetJenjang = normalizeQaJenjangServer(jenjangOrFase);
+  var targetFase = normalizeQaFaseServer(targetJenjang);
+  var jenjangRows = [];
+  var faseFallbackRows = [];
   var copySourcesMap = {};
 
   var rows = readSheetCachedFast(ss, SHEET_NAMES.MASTER_QA, DB_SCHEMA.MasterIndikatorQa.length);
@@ -198,11 +281,16 @@ function loadQaIndicatorsForContext(ss, tahun, sem, faseOrJenjang) {
       var rTh = String(r[COL_MASTER_QA.TAHUN] || '').trim();
       var rSm = String(r[COL_MASTER_QA.SEMESTER] || '').trim();
       var rJnRaw = String(r[COL_MASTER_QA.JENJANG] || '').trim();
-      var rFase = normalizeQaFaseServer(rJnRaw);
+      var rJnNumMatch = rJnRaw.match(/^[1-6]$/);
+      var rIsExplicitFase = /^(FASE\s*)?[ABC]$/i.test(rJnRaw);
+      var rNormJen = rJnNumMatch ? rJnRaw : normalizeQaJenjangServer(rJnRaw);
+      var rNormFase = normalizeQaFaseServer(rJnRaw);
       var rSt = String(r[COL_MASTER_QA.STATUS] || 'Aktif').trim();
-      var isExplicitFase = /^(FASE\s*)?[ABC]$/i.test(rJnRaw);
 
-      if (rTh === tahun && rSm.toLowerCase() === semLow && rFase === targetFase) {
+      var matchExactJen = (rTh === tahun && rSm.toLowerCase() === semLow && rJnNumMatch && rJnRaw === targetJenjang);
+      var matchLegacyFase = (rTh === tahun && rSm.toLowerCase() === semLow && rIsExplicitFase && rNormFase === targetFase);
+
+      if (matchExactJen || matchLegacyFase) {
         if (rSt.toLowerCase() === 'aktif') {
           var itemObj = {
             idIndikatorQa: String(r[COL_MASTER_QA.ID] || '').trim(),
@@ -214,19 +302,25 @@ function loadQaIndicatorsForContext(ss, tahun, sem, faseOrJenjang) {
             urutan: parseInt(r[COL_MASTER_QA.URUTAN], 10) || (i + 1),
             status: rSt
           };
-          if (isExplicitFase) faseRows.push(itemObj);
-          else legacyRows.push(itemObj);
+          if (matchExactJen) jenjangRows.push(itemObj);
+          else faseFallbackRows.push(itemObj);
         }
       } else if (rTh && rSm && rJnRaw) {
-        var key = rTh + '|' + rSm + '|' + rFase;
-        if (!copySourcesMap[key] || isExplicitFase) {
-          copySourcesMap[key] = { tahunAjaran: rTh, semester: rSm, fase: rFase, jenjang: rFase };
+        var bucketKey = rTh + '|' + rSm + '|' + (rJnNumMatch ? rNormJen : ('FASE_' + rNormFase));
+        if (!copySourcesMap[bucketKey]) {
+          copySourcesMap[bucketKey] = {
+            tahunAjaran: rTh,
+            semester: rSm,
+            jenjang: rJnNumMatch ? rNormJen : rNormFase,
+            fase: rNormFase,
+            label: rJnNumMatch ? ('Kelas ' + rNormJen) : ('Fase ' + rNormFase + ' (Lama)')
+          };
         }
       }
     }
   }
 
-  var customList = faseRows.length > 0 ? faseRows : legacyRows;
+  var customList = jenjangRows.length > 0 ? jenjangRows : faseFallbackRows;
   var isCustomSaved = customList.length > 0;
   var indicators = isCustomSaved ? customList : buildDefaultQaIndicatorsServer();
   indicators.sort(function (a, b) {
@@ -238,7 +332,7 @@ function loadQaIndicatorsForContext(ss, tahun, sem, faseOrJenjang) {
   var ks = Object.keys(copySourcesMap);
   for (var k = 0; k < ks.length; k++) copySources.push(copySourcesMap[ks[k]]);
 
-  return { indicators: indicators, isCustomSaved: isCustomSaved, copySources: copySources, fase: targetFase };
+  return { indicators: indicators, isCustomSaved: isCustomSaved, copySources: copySources, jenjang: targetJenjang, fase: targetFase };
 }
 
 /**
@@ -296,13 +390,13 @@ function getQaWorkspace(payload) {
     }
     students.sort(function (a, b) { return a.namaSiswa.localeCompare(b.namaSiswa); });
 
-    // 2. Master Indikator QA per Fase (A: Kelas 1-2, B: Kelas 3-4, C: Kelas 5-6)
-    var kelasFase = normalizeQaFaseServer(kInfo.fase || kInfo.jenjang);
-    var masterFase = normalizeQaFaseServer(payload.masterFase || payload.masterJenjang || kelasFase);
-    var masterData = loadQaIndicatorsForContext(ss, tahun, semester, kelasFase);
-    var adminMasterData = (masterFase === kelasFase)
+    // 2. Master Indikator QA per Jenjang (Kelas 1 - 6)
+    var kelasJenjang = normalizeQaJenjangServer(kInfo.jenjang || kInfo.fase);
+    var masterJenjang = normalizeQaJenjangServer(payload.masterJenjang || payload.masterFase || kelasJenjang);
+    var masterData = loadQaIndicatorsForContext(ss, tahun, semester, kelasJenjang);
+    var adminMasterData = (masterJenjang === kelasJenjang)
       ? masterData
-      : loadQaIndicatorsForContext(ss, tahun, semester, masterFase);
+      : loadQaIndicatorsForContext(ss, tahun, semester, masterJenjang);
 
     // 3. NilaiQa per siswa kelas ini
     var bulanHeaders = getDefaultQaBulanHeaders(semester, settings);
@@ -330,6 +424,8 @@ function getQaWorkspace(payload) {
       }
     }
 
+    var bulanPekanEfektif = getQaBulanEffectiveWeeksServer(tahun, semester, bulanHeaders);
+
     return {
       status: 'success',
       cacheVersion: snap.ver,
@@ -349,12 +445,13 @@ function getQaWorkspace(payload) {
       aspekMeta: getQaAspekMetaDynamic(settings),
       indicators: masterData.indicators,
       isCustomMaster: masterData.isCustomSaved,
-      masterFase: masterFase,
-      masterJenjang: masterFase,
+      masterFase: masterJenjang,
+      masterJenjang: masterJenjang,
       isCustomAdminMaster: adminMasterData.isCustomSaved,
       adminMasterIndicators: adminMasterData.indicators,
       availableMasterCopySources: adminMasterData.copySources,
       bulanHeaders: bulanHeaders,
+      bulanPekanEfektif: bulanPekanEfektif,
       students: students,
       scoresBySiswa: scoresBySiswa
     };
@@ -365,7 +462,7 @@ function getQaWorkspace(payload) {
 }
 
 /**
- * Ambil Master Indikator QA per Fase untuk Pengaturan Admin
+ * Ambil Master Indikator QA per Jenjang (Kelas 1 - 6) untuk Pengaturan Admin
  */
 function getMasterQaByFase(payload) {
   try {
@@ -376,14 +473,15 @@ function getMasterQaByFase(payload) {
     var settings = getRaporSettings();
     var tahun = sanitizeInputText(payload.tahunAjaran, 20) || settings.tahunAjaran;
     var semester = sanitizeInputText(payload.semester, 20) === 'Genap' ? 'Genap' : 'Ganjil';
-    var fase = normalizeQaFaseServer(payload.fase || payload.jenjang || 'A');
+    var jenjang = normalizeQaJenjangServer(payload.jenjang || payload.fase || '1');
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var loaded = loadQaIndicatorsForContext(ss, tahun, semester, fase);
+    var loaded = loadQaIndicatorsForContext(ss, tahun, semester, jenjang);
     return {
       status: 'success',
       tahunAjaran: tahun,
       semester: semester,
-      fase: fase,
+      jenjang: jenjang,
+      fase: jenjang,
       isCustom: loaded.isCustomSaved,
       indicators: loaded.indicators,
       aspekMeta: getQaAspekMetaDynamic(settings),
@@ -396,7 +494,7 @@ function getMasterQaByFase(payload) {
 }
 
 /**
- * Mengembalikan Master Indikator QA ke 44 indikator bawaan untuk Tahun + Semester + Fase tertentu (Admin)
+ * Mengembalikan Master Indikator QA ke indikator bawaan untuk Tahun + Semester + Jenjang tertentu (Admin)
  */
 function resetMasterQaToDefault(payload) {
   var lock = LockService.getScriptLock();
@@ -410,7 +508,7 @@ function resetMasterQaToDefault(payload) {
 
     var tahun = sanitizeInputText(payload.tahunAjaran, 20);
     var semester = sanitizeInputText(payload.semester, 20) === 'Genap' ? 'Genap' : 'Ganjil';
-    var fase = normalizeQaFaseServer(payload.fase || payload.jenjang || 'A');
+    var jenjang = normalizeQaJenjangServer(payload.jenjang || payload.fase || '1');
     var semLow = semester.toLowerCase();
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -420,9 +518,10 @@ function resetMasterQaToDefault(payload) {
       var kept = [];
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
+        var rJnRaw = String(r[COL_MASTER_QA.JENJANG] || '').trim();
         if (String(r[COL_MASTER_QA.TAHUN] || '').trim() === tahun &&
             String(r[COL_MASTER_QA.SEMESTER] || '').trim().toLowerCase() === semLow &&
-            normalizeQaFaseServer(r[COL_MASTER_QA.JENJANG]) === fase) {
+            rJnRaw === jenjang) {
           continue;
         }
         kept.push(r);
@@ -434,7 +533,7 @@ function resetMasterQaToDefault(payload) {
       SpreadsheetApp.flush();
       invalidateAppCaches();
     }
-    return { status: 'success', message: 'Indikator QA Fase ' + fase + ' dikembalikan ke 44 indikator bawaan.' };
+    return { status: 'success', message: 'Indikator QA Kelas ' + jenjang + ' dikembalikan ke indikator bawaan.' };
   } catch (err) {
     Logger.log('Error resetMasterQaToDefault: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -444,7 +543,7 @@ function resetMasterQaToDefault(payload) {
 }
 
 /**
- * Menyimpan Master Indikator QA per Tahun + Semester + Fase (Khusus Admin)
+ * Menyimpan Master Indikator QA per Tahun + Semester + Jenjang Kelas 1 - 6 (Khusus Admin)
  */
 function saveMasterQaIndicators(payload) {
   var lock = LockService.getScriptLock();
@@ -460,10 +559,10 @@ function saveMasterQaIndicators(payload) {
 
     var tahun = sanitizeInputText(payload.tahunAjaran, 20);
     var semester = sanitizeInputText(payload.semester, 20) === 'Genap' ? 'Genap' : 'Ganjil';
-    var fase = normalizeQaFaseServer(payload.fase || payload.jenjang);
+    var jenjang = normalizeQaJenjangServer(payload.jenjang || payload.fase);
     var items = Array.isArray(payload.items) ? payload.items : [];
-    if (!tahun || !fase || items.length === 0) {
-      return { status: 'error', message: 'Tahun, fase, dan minimal 1 indikator wajib diisi.' };
+    if (!tahun || !jenjang || items.length === 0) {
+      return { status: 'error', message: 'Tahun, jenjang kelas, dan minimal 1 indikator wajib diisi.' };
     }
 
     var dynMeta = getQaAspekMetaDynamic(getRaporSettings());
@@ -476,15 +575,16 @@ function saveMasterQaIndicators(payload) {
     var sheet = ss.getSheetByName(SHEET_NAMES.MASTER_QA);
     var semLow = semester.toLowerCase();
 
-    // Hapus baris lama untuk (tahun, semester, fase) ini termasuk data lama berbasis jenjang angka pada fase yang sama
+    // Hapus baris lama untuk (tahun, semester, jenjang) ini saja agar jenjang lain dalam fase sama tidak tertimpa
     if (sheet.getLastRow() > 1) {
       var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, DB_SCHEMA.MasterIndikatorQa.length).getDisplayValues();
       var kept = [];
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
+        var rJnRaw = String(r[COL_MASTER_QA.JENJANG] || '').trim();
         if (String(r[COL_MASTER_QA.TAHUN] || '').trim() === tahun &&
             String(r[COL_MASTER_QA.SEMESTER] || '').trim().toLowerCase() === semLow &&
-            normalizeQaFaseServer(r[COL_MASTER_QA.JENJANG]) === fase) {
+            rJnRaw === jenjang) {
           continue;
         }
         kept.push(r);
@@ -510,7 +610,7 @@ function saveMasterQaIndicators(payload) {
         allocId(),
         tahun,
         semester,
-        fase,
+        jenjang,
         noAsp,
         kodeAsp,
         namaAsp,
@@ -532,7 +632,7 @@ function saveMasterQaIndicators(payload) {
 
     SpreadsheetApp.flush();
     invalidateAppCaches();
-    return { status: 'success', message: newRows.length + ' indikator QA untuk Fase ' + fase + ' berhasil disimpan.' };
+    return { status: 'success', message: newRows.length + ' indikator QA untuk Kelas ' + jenjang + ' berhasil disimpan.' };
   } catch (err) {
     Logger.log('Error saveMasterQaIndicators: ' + err.toString());
     return { status: 'error', message: err.toString() };
@@ -542,7 +642,7 @@ function saveMasterQaIndicators(payload) {
 }
 
 /**
- * Menyalin Master Indikator QA dari Fase/Periode lain (Khusus Admin)
+ * Menyalin Master Indikator QA dari Jenjang/Periode lain (Khusus Admin)
  */
 function copyMasterQaFromSource(payload) {
   try {
@@ -557,7 +657,7 @@ function copyMasterQaFromSource(payload) {
       ss,
       sanitizeInputText(payload.srcTahun, 20),
       sanitizeInputText(payload.srcSemester, 20),
-      normalizeQaFaseServer(payload.srcFase || payload.srcJenjang)
+      normalizeQaJenjangServer(payload.srcJenjang || payload.srcFase)
     );
     if (!src.indicators || src.indicators.length === 0) {
       return { status: 'error', message: 'Indikator sumber kosong.' };
@@ -566,7 +666,7 @@ function copyMasterQaFromSource(payload) {
       sessionToken: payload.sessionToken,
       tahunAjaran: payload.dstTahun,
       semester: payload.dstSemester,
-      fase: normalizeQaFaseServer(payload.dstFase || payload.dstJenjang),
+      jenjang: normalizeQaJenjangServer(payload.dstJenjang || payload.dstFase),
       items: src.indicators
     });
   } catch (err) {
@@ -613,6 +713,11 @@ function saveNilaiQaBatch(payload) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var indData = loadQaIndicatorsForContext(ss, tahun, semester, kInfo ? kInfo.jenjang : '1');
     var indicators = indData.indicators;
+    var indByCode = {};
+    for (var idxInd = 0; idxInd < indicators.length; idxInd++) {
+      indByCode[indicators[idxInd].kodeIndikator] = indicators[idxInd];
+    }
+    var pekanArr = getQaBulanEffectiveWeeksServer(tahun, semester, bulanHeaders);
 
     var sheet = ss.getSheetByName(SHEET_NAMES.NILAI_QA);
     var existingMap = {};
@@ -653,13 +758,15 @@ function saveNilaiQaBatch(payload) {
           if (v === '' || v === null || v === undefined || isNaN(Number(v))) {
             cArr.push('');
           } else {
-            cArr.push(Math.max(0, Math.min(2, Number(v))));
+            var indObj = indByCode[kCode] || null;
+            var maxSk = indObj ? getQaIndicatorMonthMaxServer(indObj, m, pekanArr).maxSkor : 2;
+            cArr.push(Math.max(0, Math.min(maxSk, Number(v))));
           }
         }
         cleanSkor[kCode] = cArr;
       }
 
-      var summary = computeQaAspekSummaryServer(indicators, cleanSkor, settingsNow);
+      var summary = computeQaAspekSummaryServer(indicators, cleanSkor, settingsNow, pekanArr);
       var ex = existingMap[idSiswa];
       var record = [
         ex ? ex.idNilaiQa : allocId(),
@@ -781,9 +888,10 @@ function wrapQaSheetHtmlServer(innerHtml, set, tahunAjaran, logoUri, wmUri, kopB
     '</div>';
   }
   var judulDoc = escapeHtmlServer(String(customTitleOpt || 'PENILAIAN QUALITY ASSURANCE').toUpperCase());
+  var namaSekRapor = (typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(set) : (set.namaSekolah || 'SDIT ROBBANI');
   var titleBlock = '<div style="text-align:center;font-family:\'Times New Roman\',serif;font-size:10.5pt;font-weight:bold;line-height:1.18;margin:2px 0 6px 0;">' +
     judulDoc + '<br>' +
-    escapeHtmlServer(String(set.namaSekolah || 'SDIT ROBBANI').toUpperCase()) + '<br>' +
+    escapeHtmlServer(String(namaSekRapor || 'SDIT ROBBANI').toUpperCase()) + '<br>' +
     'TAHUN AJARAN ' + escapeHtmlServer(tahunAjaran) +
   '</div>';
 
@@ -814,6 +922,8 @@ function wrapQaSheetHtmlServer(innerHtml, set, tahunAjaran, logoUri, wmUri, kopB
 }
 
 function buildQa1PageHtmlServer(student, indicators, skorMap, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak) {
+  var semEff = (student && student.semester) || (set && set.semester) || 'Ganjil';
+  var pekanArr = getQaBulanEffectiveWeeksServer(tahunAjaran, semEff, getDefaultQaBulanHeaders(semEff, set));
   var grouped = {};
   var i;
   for (i = 0; i < indicators.length; i++) {
@@ -843,7 +953,7 @@ function buildQa1PageHtmlServer(student, indicators, skorMap, set, tahunAjaran, 
 
     for (var k = 0; k < items.length; k++) {
       var item = items[k];
-      var st = computeQaIndicatorStatsServer(skorMap[item.kodeIndikator]);
+      var st = computeQaIndicatorStatsServer(skorMap[item.kodeIndikator], set, item, pekanArr);
       tablesHtml += '<tr>';
       if (k === 0) {
         tablesHtml += '<td rowspan="' + items.length + '" style="border:0.75pt solid #000;padding:2px 4px;text-align:center;vertical-align:middle;font-weight:bold;">' +
@@ -862,7 +972,9 @@ function buildQa1PageHtmlServer(student, indicators, skorMap, set, tahunAjaran, 
 }
 
 function buildQa2PageHtmlServer(student, indicators, skorMap, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak) {
-  var summary = computeQaAspekSummaryServer(indicators, skorMap);
+  var semEff = (student && student.semester) || (set && set.semester) || 'Ganjil';
+  var pekanArr = getQaBulanEffectiveWeeksServer(tahunAjaran, semEff, getDefaultQaBulanHeaders(semEff, set));
+  var summary = computeQaAspekSummaryServer(indicators, skorMap, set, pekanArr);
   var svgLeft = buildQaSvgChartServer(['GRAFIK INDEKS', 'QUALITY ASSURANCE'], summary, false);
   var svgRight = buildQaSvgChartServer(['GRAFIK INDEKS', 'QUALITY ASSURANCE DALAM PERSEN'], summary, true);
 
@@ -909,7 +1021,7 @@ function buildQa2PageHtmlServer(student, indicators, skorMap, set, tahunAjaran, 
           '<td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:48px;"></div>' + waliHtml + '</td>' +
         '</tr>' +
       '</table>' +
-      '<div style="text-align:center;margin-top:10px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlServer(set.namaSekolah || 'SDIT Robbani') + '<div style="height:48px;"></div>' + kepsekHtml + nipKepsekLine + '</div>' +
+      '<div style="text-align:center;margin-top:10px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlServer((typeof getNamaSekolahRaporServer === 'function') ? getNamaSekolahRaporServer(set) : (set.namaSekolah || 'SDIT Robbani')) + '<div style="height:48px;"></div>' + kepsekHtml + nipKepsekLine + '</div>' +
     '</div>';
 
   return wrapQaSheetHtmlServer(body, set, tahunAjaran, logoUri, wmUri, kopBawahUri, hasPageBreak, (set.judulDokumen && set.judulDokumen.qa2) || 'PENILAIAN QUALITY ASSURANCE');

@@ -135,7 +135,16 @@ function getLaporanBulananWorkspace(payload) {
       };
     }
 
-    // 3. Tarik Skor QA bulan berjalan dari NilaiQa
+    // 3. Tarik Skor QA bulan berjalan dari NilaiQa (normalisasi skala 0-8 / 0-10 untuk Infaq & Tahajud)
+    var qaLoadedCls = (typeof loadQaIndicatorsForContext === 'function')
+      ? loadQaIndicatorsForContext(ss, tahun, semester, kelasInfo ? kelasInfo.jenjang : '1')
+      : { indicators: [] };
+    var qaIndByCode = {};
+    var qIndArr = (qaLoadedCls && qaLoadedCls.indicators) ? qaLoadedCls.indicators : [];
+    for (var qi0 = 0; qi0 < qIndArr.length; qi0++) {
+      qaIndByCode[qIndArr[qi0].kodeIndikator] = qIndArr[qi0];
+    }
+    var qaDefaultHdrs = (typeof getDefaultQaBulanHeaders === 'function') ? getDefaultQaBulanHeaders(semester, settings) : [];
     var qaRows = readSheetValuesFast(ss, SHEET_NAMES.NILAI_QA, DB_SCHEMA.NilaiQa.length);
     var qaBySiswa = {};
     for (var q = 0; q < qaRows.length; q++) {
@@ -145,15 +154,25 @@ function getLaporanBulananWorkspace(payload) {
       if (String(qr[COL_NILAI_QA.ID_KELAS] || '').trim() !== idKelas) continue;
       var qSid = String(qr[COL_NILAI_QA.ID_SISWA] || '').trim();
       if (!stuSet[qSid]) continue;
+      var bHdrsStu = parseJsonSafeServer(qr[COL_NILAI_QA.BULAN_JSON], qaDefaultHdrs);
+      var pekanArrStu = (typeof getQaBulanEffectiveWeeksServer === 'function')
+        ? getQaBulanEffectiveWeeksServer(tahun, semester, (Array.isArray(bHdrsStu) && bHdrsStu.length === 5) ? bHdrsStu : qaDefaultHdrs)
+        : null;
       var skMap = parseJsonSafeServer(qr[COL_NILAI_QA.SKOR_JSON], {});
       var indKeys = Object.keys(skMap || {});
       var sumM = 0, cntM = 0;
       for (var ik = 0; ik < indKeys.length; ik++) {
-        var arr = skMap[indKeys[ik]];
+        var kCode = indKeys[ik];
+        var arr = skMap[kCode];
         if (Array.isArray(arr) && monthIdx >= 0 && monthIdx < arr.length) {
           var v = arr[monthIdx];
           if (v !== '' && v !== null && v !== undefined && !isNaN(Number(v))) {
-            sumM += Math.max(0, Math.min(2, Number(v)));
+            var indObj = qaIndByCode[kCode] || null;
+            var maxSk = (indObj && typeof getQaIndicatorMonthMaxServer === 'function')
+              ? getQaIndicatorMonthMaxServer(indObj, monthIdx, pekanArrStu).maxSkor
+              : 2;
+            var clamped = Math.max(0, Math.min(maxSk, Number(v)));
+            sumM += (maxSk > 0 ? ((clamped / maxSk) * 2) : 0);
             cntM += 1;
           }
         }
@@ -568,12 +587,18 @@ function getDashboardBulananData(payload) {
       if (!skMap || Object.keys(skMap).length === 0) continue;
 
       qaFilledByKelas[qKls] = (qaFilledByKelas[qKls] || 0) + 1;
-      var faseKey = scopedKelasSet[qKls].fase || 'A';
-      if (!indByFase[faseKey]) {
-        var loadedQ = loadQaIndicatorsForContext(ss, tahun, semester, faseKey);
-        indByFase[faseKey] = (loadedQ && loadedQ.indicators) ? loadedQ.indicators : [];
+      var jenKey = (typeof normalizeQaJenjangServer === 'function')
+        ? normalizeQaJenjangServer(scopedKelasSet[qKls].jenjang || scopedKelasSet[qKls].fase)
+        : String(scopedKelasSet[qKls].jenjang || '1');
+      if (!indByFase[jenKey]) {
+        var loadedQ = loadQaIndicatorsForContext(ss, tahun, semester, jenKey);
+        indByFase[jenKey] = (loadedQ && loadedQ.indicators) ? loadedQ.indicators : [];
       }
-      var sumList = computeQaAspekSummaryServer(indByFase[faseKey], skMap, settings);
+      var bHdrLb = parseJsonSafeServer(qr[COL_NILAI_QA.BULAN_JSON], []);
+      var pekanLb = (typeof getQaBulanEffectiveWeeksServer === 'function')
+        ? getQaBulanEffectiveWeeksServer(tahun, semester, (Array.isArray(bHdrLb) && bHdrLb.length === 5) ? bHdrLb : null)
+        : null;
+      var sumList = computeQaAspekSummaryServer(indByFase[jenKey], skMap, settings, pekanLb);
       for (var sl = 0; sl < sumList.length; sl++) {
         if (sumList[sl].hasData) {
           var idxQa = Number(sumList[sl].indeks || 0);
@@ -779,7 +804,7 @@ function buildLaporanBulananPageHtmlServer(st, rec, qaInfo, akadInfo, set, tahun
       '<table style="width:100%;border-collapse:collapse;margin-top:14px;text-align:center;"><tr>' +
         '<td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:56px;"></div>(..................................................)</td>' +
         '<td style="width:12%;"></td>' +
-        '<td style="width:48%;vertical-align:top;">Wali Kelas ' + escapeHtmlServer(st.namaKelas || '') + '<div style="height:56px;"></div>' + waliHtml + '</td>' +
+        '<td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:56px;"></div>' + waliHtml + '</td>' +
       '</tr></table>' +
       '<div style="text-align:center;margin-top:12px;">Mengetahui,<br>Kepala Sekolah<div style="height:56px;"></div>' + kepsekHtml + nipLine + '</div>' +
     '</div>';

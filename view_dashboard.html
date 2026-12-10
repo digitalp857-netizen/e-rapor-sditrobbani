@@ -316,6 +316,44 @@
         </button>
       </div>
       <div id="dashAdminLedgerBody">
+        <div id="dashLedgerFilterWrap" class="hidden p-3.5 bg-slate-50/70 border-b border-slate-100 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5">
+              <label for="dashLedgerSortMode" class="text-[11px] font-bold text-slate-600">Urutkan:</label>
+              <select id="dashLedgerSortMode" onchange="renderAdminClassLedger(_dashUnifiedCache)" class="border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white font-bold text-slate-800 cursor-pointer">
+                <option value="absen">Urut Absen / Nama</option>
+                <option value="rank_desc">Rangking Tertinggi (1 &rarr; N)</option>
+                <option value="rank_asc">Rangking Terendah</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label for="dashLedgerRankLimit" class="text-[11px] font-bold text-slate-600">Tampilkan:</label>
+              <select id="dashLedgerRankLimit" onchange="renderAdminClassLedger(_dashUnifiedCache)" class="border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white font-bold text-slate-800 cursor-pointer">
+                <option value="all">Semua Siswa</option>
+                <option value="top3">Top 3 Rangking</option>
+                <option value="top5">Top 5 Rangking</option>
+                <option value="top10">Top 10 Rangking</option>
+                <option value="remedial">Ada Nilai &lt; KKM</option>
+              </select>
+            </div>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="dashLedgerHideUnchecked" onchange="renderAdminClassLedger(_dashUnifiedCache)" class="w-3.5 h-3.5 rounded text-robbaniBlue cursor-pointer">
+              <span>Sembunyikan mapel tak dicentang</span>
+            </label>
+          </div>
+          <div class="rounded-xl bg-white border border-slate-200 p-2.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-slate-700">Ceklis Mapel untuk Rata-rata &amp; Rangking:</span>
+              <div class="flex flex-wrap items-center gap-1 text-[10px]">
+                <button type="button" onclick="setDashLedgerMapelSelection('all')" class="px-2 py-0.5 rounded-lg bg-robbaniNavy text-white font-bold cursor-pointer">Semua</button>
+                <button type="button" onclick="setDashLedgerMapelSelection('nasional')" class="px-2 py-0.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-bold cursor-pointer">Nasional</button>
+                <button type="button" onclick="setDashLedgerMapelSelection('lokal')" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">Lokal</button>
+                <button type="button" onclick="setDashLedgerMapelSelection('none')" class="px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold cursor-pointer">Kosongkan</button>
+              </div>
+            </div>
+            <div id="dashLedgerMapelCheckboxes" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
         <div id="dashLedgerEmptyHint" class="p-5 text-center text-xs text-slate-500 bg-slate-50/70">
           Pilih satu kelas pada filter <strong>Kelas</strong> di atas (mis. Kelas 1A) untuk menampilkan nilai seluruh siswa pada kelas tersebut.
         </div>

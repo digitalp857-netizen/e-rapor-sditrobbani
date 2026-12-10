@@ -19,7 +19,8 @@ var RA_STATE = {
   cetakStudentIdx: 0,
   editNilaiStuIdx: -1,
   draftEkskulMaster: [],
-  draftPdBySiswa: {}
+  draftPdBySiswa: {},
+  legerSelectedMapelIds: null
 };
 
 var RA_CATATAN_TEMPLATES = [
@@ -287,6 +288,8 @@ function applyRaWorkspacePayload(res) {
     if (b) b.classList.toggle('opacity-50', !canEdit);
   });
 
+  RA_STATE.legerSelectedMapelIds = (res.mapelList || []).map(function (m) { return String(m.idMapel); });
+  renderRaLegerMapelCheckboxes();
   renderRaLeger();
   renderRaPdWorkspace();
   renderRaCetakSection();
@@ -316,72 +319,264 @@ function makeShortMapelAbbr(nama) {
   return map[nama] || String(nama || '').slice(0, 7);
 }
 
-function renderRaLeger() {
+function toggleRaLegerMapelBox() {
+  var box = document.getElementById('raLegerMapelCheckboxBox');
+  if (box) box.classList.toggle('hidden');
+}
+
+function getRaLegerCheckedMapels() {
   var ws = RA_STATE.workspace;
-  if (!ws) return;
+  var mapelList = (ws && Array.isArray(ws.mapelList)) ? ws.mapelList : [];
+  var selIds = Array.isArray(RA_STATE.legerSelectedMapelIds)
+    ? RA_STATE.legerSelectedMapelIds
+    : mapelList.map(function (m) { return String(m.idMapel); });
+  var set = {};
+  for (var i = 0; i < selIds.length; i++) set[selIds[i]] = true;
+  return {
+    selectedSet: set,
+    selectedList: mapelList.filter(function (m) { return !!set[String(m.idMapel)]; })
+  };
+}
+
+function renderRaLegerMapelCheckboxes() {
+  var wrap = document.getElementById('raLegerMapelCheckboxes');
+  if (!wrap || !RA_STATE.workspace) return;
+  var mapels = RA_STATE.workspace.mapelList || [];
+  var selInfo = getRaLegerCheckedMapels();
+  wrap.innerHTML = mapels.map(function (m) {
+    var checked = !!selInfo.selectedSet[String(m.idMapel)];
+    var isLok = String(m.kelompok || '').toLowerCase().indexOf('lokal') !== -1;
+    var badgeCls = checked
+      ? (isLok ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-sky-50 border-robbaniBlue text-robbaniNavy')
+      : 'bg-white border-slate-200 text-slate-500';
+    return '<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer select-none ' + badgeCls + '">' +
+      '<input type="checkbox" class="w-3.5 h-3.5 rounded text-robbaniBlue cursor-pointer" data-ra-leger-cb="' + escapeHtmlClient(m.idMapel) + '"' + (checked ? ' checked' : '') + ' onchange="onRaLegerMapelCheckboxChange()">' +
+      '<span>' + escapeHtmlClient(m.namaMapel) + '</span>' +
+    '</label>';
+  }).join('');
+}
+
+function onRaLegerMapelCheckboxChange() {
+  var cbs = document.querySelectorAll('#raLegerMapelCheckboxes input[data-ra-leger-cb]');
+  var next = [];
+  for (var i = 0; i < cbs.length; i++) {
+    if (cbs[i].checked) next.push(String(cbs[i].getAttribute('data-ra-leger-cb')));
+  }
+  RA_STATE.legerSelectedMapelIds = next;
+  renderRaLegerMapelCheckboxes();
+  renderRaLeger();
+}
+
+function setRaLegerMapelSelection(mode) {
+  if (!RA_STATE.workspace) return;
+  var mapels = RA_STATE.workspace.mapelList || [];
+  if (mode === 'all') {
+    RA_STATE.legerSelectedMapelIds = mapels.map(function (m) { return String(m.idMapel); });
+  } else if (mode === 'nasional') {
+    RA_STATE.legerSelectedMapelIds = mapels.filter(function (m) { return String(m.kelompok || '').toLowerCase().indexOf('lokal') === -1; }).map(function (m) { return String(m.idMapel); });
+  } else if (mode === 'lokal') {
+    RA_STATE.legerSelectedMapelIds = mapels.filter(function (m) { return String(m.kelompok || '').toLowerCase().indexOf('lokal') !== -1; }).map(function (m) { return String(m.idMapel); });
+  } else {
+    RA_STATE.legerSelectedMapelIds = [];
+  }
+  renderRaLegerMapelCheckboxes();
+  renderRaLeger();
+}
+
+function computeRaLegerRowsState() {
+  var ws = RA_STATE.workspace;
+  if (!ws) return { rows: [], visibleMapels: [], selectedMapels: [], selectedSet: {}, totalSumAll: 0, totalCountAll: 0, completeStudents: 0 };
   var students = ws.students || [];
   var mapelList = ws.mapelList || [];
-  var canEdit = !!ws.canEdit;
-
-  var thHtml = '<tr>' +
-    '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 w-9 min-w-[36px] text-center">No</th>' +
-    '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 min-w-[170px] text-left shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Peserta Didik</th>';
-  for (var m = 0; m < mapelList.length; m++) {
-    thHtml += '<th class="p-1.5 border border-slate-200 text-center min-w-[56px]" title="' + escapeHtmlClient(mapelList[m].namaMapel) + '">' + escapeHtmlClient(makeShortMapelAbbr(mapelList[m].namaMapel)) + '</th>';
-  }
-  thHtml += '<th class="p-2 border border-slate-200 w-20 text-center">Rata2</th>' +
-    '<th class="p-2 border border-slate-200 w-24 text-center">Status</th>' +
-    '<th class="p-2 border border-slate-200 w-24 text-center">Aksi</th></tr>';
-  document.getElementById('raLegerThead').innerHTML = thHtml;
+  var selInfo = getRaLegerCheckedMapels();
+  var selectedSet = selInfo.selectedSet;
+  var selectedMapels = selInfo.selectedList;
+  var hideUnchecked = Boolean((document.getElementById('raLegerHideUnchecked') || {}).checked);
+  var visibleMapels = (hideUnchecked && selectedMapels.length > 0) ? selectedMapels : mapelList;
 
   var completeStudents = 0;
   var totalSumAll = 0;
   var totalCountAll = 0;
-  var tbHtml = '';
+  var computed = [];
 
-  if (students.length === 0) {
-    tbHtml = '<tr><td colspan="' + (mapelList.length + 5) + '" class="p-6 text-center text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
+  for (var i = 0; i < students.length; i++) {
+    var st = students[i];
+    var nMap = (ws.nilaiAkademikBySiswa && ws.nilaiAkademikBySiswa[st.idSiswa]) ? ws.nilaiAkademikBySiswa[st.idSiswa] : {};
+    var filledSel = 0;
+    var sumSel = 0;
+    var hasBelowKkm = false;
+    for (var j = 0; j < selectedMapels.length; j++) {
+      var mp = selectedMapels[j];
+      var item = nMap[mp.idMapel] || {};
+      var val = (item.nilaiRaporBulat !== '' && item.nilaiRaporBulat !== undefined && item.nilaiRaporBulat !== null) ? Number(item.nilaiRaporBulat) : '';
+      if (val !== '' && !isNaN(val)) {
+        filledSel++;
+        sumSel += val;
+        totalSumAll += val;
+        totalCountAll++;
+        if (val < (mp.kkmDefault || 80)) hasBelowKkm = true;
+      }
+    }
+    if (selectedMapels.length > 0 && filledSel === selectedMapels.length) completeStudents++;
+    var avgVal = filledSel > 0 ? Math.round((sumSel / filledSel) * 100) / 100 : null;
+    computed.push({
+      stuIdx: i,
+      student: st,
+      nMap: nMap,
+      filled: filledSel,
+      targetCount: selectedMapels.length,
+      sumNilai: filledSel > 0 ? Math.round(sumSel) : null,
+      avgNilai: avgVal,
+      hasBelowKkm: hasBelowKkm,
+      rank: null
+    });
+  }
+
+  // Hitung ranking kompetisi (1, 2, 2, 4) dari Rata2 (tie-break Jumlah Nilai)
+  var ranked = computed.filter(function (x) { return x.avgNilai !== null; }).slice().sort(function (a, b) {
+    if (b.avgNilai !== a.avgNilai) return b.avgNilai - a.avgNilai;
+    return (b.sumNilai || 0) - (a.sumNilai || 0);
+  });
+  for (var r = 0; r < ranked.length; r++) {
+    if (r > 0 && ranked[r].avgNilai === ranked[r - 1].avgNilai && ranked[r].sumNilai === ranked[r - 1].sumNilai) {
+      ranked[r].rank = ranked[r - 1].rank;
+    } else {
+      ranked[r].rank = r + 1;
+    }
+  }
+
+  var sortMode = (document.getElementById('raLegerSortMode') || {}).value || 'absen';
+  var limitMode = (document.getElementById('raLegerRankLimit') || {}).value || 'all';
+  var rows = computed.slice();
+
+  if (limitMode === 'remedial') {
+    rows = rows.filter(function (x) { return x.hasBelowKkm; });
+  } else if (limitMode === 'top3' || limitMode === 'top5' || limitMode === 'top10') {
+    var topN = limitMode === 'top3' ? 3 : (limitMode === 'top5' ? 5 : 10);
+    rows = rows.filter(function (x) { return x.rank !== null; }).sort(function (a, b) {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      return a.stuIdx - b.stuIdx;
+    }).slice(0, topN);
+  }
+
+  if (sortMode === 'rank_desc') {
+    rows.sort(function (a, b) {
+      var ra = a.rank !== null ? a.rank : 9999;
+      var rb = b.rank !== null ? b.rank : 9999;
+      if (ra !== rb) return ra - rb;
+      return a.stuIdx - b.stuIdx;
+    });
+  } else if (sortMode === 'rank_asc') {
+    rows.sort(function (a, b) {
+      var ra = a.rank !== null ? a.rank : -1;
+      var rb = b.rank !== null ? b.rank : -1;
+      if (ra !== rb) return rb - ra;
+      return a.stuIdx - b.stuIdx;
+    });
+  } else if (limitMode !== 'top3' && limitMode !== 'top5' && limitMode !== 'top10') {
+    rows.sort(function (a, b) { return a.stuIdx - b.stuIdx; });
+  }
+
+  return {
+    rows: rows,
+    allStudentsCount: students.length,
+    visibleMapels: visibleMapels,
+    selectedMapels: selectedMapels,
+    selectedSet: selectedSet,
+    totalSumAll: totalSumAll,
+    totalCountAll: totalCountAll,
+    completeStudents: completeStudents
+  };
+}
+
+function renderRaLeger() {
+  var ws = RA_STATE.workspace;
+  if (!ws) return;
+  var canEdit = !!ws.canEdit;
+  var state = computeRaLegerRowsState();
+  var visibleMapels = state.visibleMapels;
+  var selectedMapels = state.selectedMapels;
+  var selectedSet = state.selectedSet;
+
+  var sumBadge = document.getElementById('raLegerFilterSummary');
+  if (sumBadge) {
+    if (selectedMapels.length === 0) {
+      sumBadge.textContent = '0 mapel dicentang';
+    } else if (selectedMapels.length === (ws.mapelList || []).length) {
+      sumBadge.textContent = 'Semua ' + selectedMapels.length + ' Mapel Rapor';
+    } else if (selectedMapels.length === 1) {
+      sumBadge.textContent = 'Filter Mapel: ' + selectedMapels[0].namaMapel;
+    } else {
+      sumBadge.textContent = selectedMapels.length + ' dari ' + (ws.mapelList || []).length + ' Mapel dicentang';
+    }
+  }
+
+  var thHtml = '<tr>' +
+    '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 w-9 min-w-[36px] text-center">No</th>' +
+    '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 min-w-[170px] text-left shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Peserta Didik</th>';
+  for (var m = 0; m < visibleMapels.length; m++) {
+    var mp = visibleMapels[m];
+    var isSel = !!selectedSet[String(mp.idMapel)];
+    thHtml += '<th class="p-1.5 border border-slate-200 text-center min-w-[56px] ' + (isSel ? '' : 'opacity-45 bg-slate-200/70') + '" title="' + escapeHtmlClient(mp.namaMapel) + '">' + escapeHtmlClient(makeShortMapelAbbr(mp.namaMapel)) + '</th>';
+  }
+  thHtml += '<th class="p-2 border border-slate-200 w-16 text-center bg-slate-100">Jumlah</th>' +
+    '<th class="p-2 border border-slate-200 w-16 text-center bg-sky-50 text-robbaniNavy">Rata2</th>' +
+    '<th class="p-2 border border-slate-200 w-16 text-center bg-amber-50 text-amber-900">Rank</th>' +
+    '<th class="p-2 border border-slate-200 w-24 text-center">Status</th>' +
+    '<th class="p-2 border border-slate-200 w-24 text-center">Aksi</th></tr>';
+  document.getElementById('raLegerThead').innerHTML = thHtml;
+
+  var tbHtml = '';
+  if (state.rows.length === 0) {
+    tbHtml = '<tr><td colspan="' + (visibleMapels.length + 7) + '" class="p-6 text-center text-slate-500">Tidak ada siswa yang sesuai dengan filter leger saat ini.</td></tr>';
   } else {
-    for (var i = 0; i < students.length; i++) {
-      var st = students[i];
-      var nMap = (ws.nilaiAkademikBySiswa && ws.nilaiAkademikBySiswa[st.idSiswa]) ? ws.nilaiAkademikBySiswa[st.idSiswa] : {};
-      var filled = 0;
-      var stuSum = 0;
+    for (var i = 0; i < state.rows.length; i++) {
+      var row = state.rows[i];
+      var st = row.student;
+      var nMap = row.nMap;
       var tds = '';
 
-      for (var j = 0; j < mapelList.length; j++) {
-        var mp = mapelList[j];
-        var item = nMap[mp.idMapel] || {};
+      for (var j = 0; j < visibleMapels.length; j++) {
+        var mpCol = visibleMapels[j];
+        var isColSel = !!selectedSet[String(mpCol.idMapel)];
+        var item = nMap[mpCol.idMapel] || {};
         var val = (item.nilaiRaporBulat !== '' && item.nilaiRaporBulat !== undefined && item.nilaiRaporBulat !== null) ? Number(item.nilaiRaporBulat) : '';
+        var dimCls = isColSel ? '' : ' opacity-45';
         if (val !== '' && !isNaN(val)) {
-          filled++;
-          stuSum += val;
-          totalSumAll += val;
-          totalCountAll++;
           var hasDesk = Boolean(item.deskripsi1 || item.deskripsi2);
-          var badgeCls = val < (mp.kkmDefault || 80) ? 'text-rose-700 font-extrabold bg-rose-50/60' : 'text-slate-900 font-bold';
-          tds += '<td class="p-1.5 border border-slate-200 text-center ' + badgeCls + '" title="' + (hasDesk ? 'Nilai & deskripsi terisi' : 'Deskripsi belum diisi') + '">' +
+          var badgeCls = val < (mpCol.kkmDefault || 80) ? 'text-rose-700 font-extrabold bg-rose-50/60' : 'text-slate-900 font-bold';
+          tds += '<td class="p-1.5 border border-slate-200 text-center ' + badgeCls + dimCls + '" title="' + (hasDesk ? 'Nilai & deskripsi terisi' : 'Deskripsi belum diisi') + '">' +
             val + (hasDesk ? '' : '<span class="text-amber-500 ml-0.5">*</span>') +
           '</td>';
         } else {
-          tds += '<td class="p-1.5 border border-slate-200 text-center text-slate-300">-</td>';
+          tds += '<td class="p-1.5 border border-slate-200 text-center text-slate-300' + dimCls + '">-</td>';
         }
       }
 
-      if (mapelList.length > 0 && filled === mapelList.length) completeStudents++;
-      var avgStu = filled > 0 ? Math.round((stuSum / filled) * 10) / 10 : '-';
-      var stBadge = (mapelList.length > 0 && filled === mapelList.length)
+      var avgStr = row.avgNilai !== null ? String(Math.round(row.avgNilai * 10) / 10) : '-';
+      var sumStr = row.sumNilai !== null ? String(row.sumNilai) : '-';
+      var rankHtml = '<span class="text-slate-300">-</span>';
+      if (row.rank !== null) {
+        var rCls = row.rank === 1 ? 'bg-amber-100 text-amber-900 border border-amber-300'
+          : (row.rank === 2 ? 'bg-slate-200 text-slate-800'
+          : (row.rank === 3 ? 'bg-orange-100 text-orange-800' : 'bg-sky-50 text-robbaniBlueDark'));
+        rankHtml = '<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + rCls + '">#' + row.rank + '</span>';
+      }
+
+      var stBadge = (row.targetCount > 0 && row.filled === row.targetCount)
         ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Lengkap</span>'
-        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">' + filled + '/' + mapelList.length + '</span>';
+        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">' + row.filled + '/' + row.targetCount + '</span>';
 
       tbHtml += '<tr class="hover:bg-slate-50/70">' +
         '<td class="p-2 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (i + 1) + '</td>' +
         '<td class="p-2 border border-slate-200 font-bold text-slate-800 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
         tds +
-        '<td class="p-2 border border-slate-200 text-center font-extrabold text-robbaniBlueDark">' + avgStu + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center font-bold text-slate-700 tabular-nums">' + sumStr + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center font-extrabold text-robbaniBlueDark bg-sky-50/40 tabular-nums">' + avgStr + '</td>' +
+        '<td class="p-2 border border-slate-200 text-center">' + rankHtml + '</td>' +
         '<td class="p-2 border border-slate-200 text-center">' + stBadge + '</td>' +
         '<td class="p-2 border border-slate-200 text-center">' +
-          '<button type="button" data-ra-edit-nilai="' + i + '" class="px-2.5 py-1 rounded-lg ' + (canEdit ? 'bg-sky-50 hover:bg-sky-100 text-robbaniBlue' : 'bg-slate-100 text-slate-600') + ' font-bold text-[11px] cursor-pointer">' +
+          '<button type="button" data-ra-edit-nilai="' + row.stuIdx + '" class="px-2.5 py-1 rounded-lg ' + (canEdit ? 'bg-sky-50 hover:bg-sky-100 text-robbaniBlue' : 'bg-slate-100 text-slate-600') + ' font-bold text-[11px] cursor-pointer">' +
             (canEdit ? 'Edit Nilai' : 'Lihat') +
           '</button>' +
         '</td>' +
@@ -390,11 +585,11 @@ function renderRaLeger() {
   }
   document.getElementById('raLegerTbody').innerHTML = tbHtml;
 
-  document.getElementById('raKpiSiswa').textContent = String(students.length);
+  document.getElementById('raKpiSiswa').textContent = String(state.allStudentsCount);
   document.getElementById('raKpiKelasSub').textContent = 'Kelas ' + (ws.kelasInfo ? ws.kelasInfo.namaKelas : '-');
-  document.getElementById('raKpiMapel').textContent = String(mapelList.length);
-  document.getElementById('raKpiLengkap').textContent = completeStudents + ' / ' + students.length;
-  document.getElementById('raKpiAvg').textContent = totalCountAll > 0 ? String(Math.round((totalSumAll / totalCountAll) * 10) / 10) : '0';
+  document.getElementById('raKpiMapel').textContent = String(selectedMapels.length || (ws.mapelList || []).length);
+  document.getElementById('raKpiLengkap').textContent = state.completeStudents + ' / ' + state.allStudentsCount;
+  document.getElementById('raKpiAvg').textContent = state.totalCountAll > 0 ? String(Math.round((state.totalSumAll / state.totalCountAll) * 10) / 10) : '0';
 }
 
 function openRaEditNilaiModal(stuIdx) {
@@ -646,14 +841,24 @@ function navigateRaPdStudent(delta) {
   renderRaPdSingleForm();
 }
 
+function resolveEkskulKetForFaseClient(ex, fase) {
+  if (!ex) return '';
+  var f = String(fase || 'A').trim().toUpperCase().replace(/^FASE\s*/, '');
+  if (f === 'B' && String(ex.faseB || '').trim()) return String(ex.faseB).trim();
+  if (f === 'C' && String(ex.faseC || '').trim()) return String(ex.faseC).trim();
+  if (f === 'A' && String(ex.faseA || '').trim()) return String(ex.faseA).trim();
+  return String(ex.keterampilan || ex.faseA || ex.faseB || ex.faseC || '').trim();
+}
+
 function onRaEkskulPresetChange() {
   var ws = RA_STATE.workspace;
   if (!ws || !ws.pdConfig) return;
   var nama = document.getElementById('raPdEkskulNama').value;
   var list = ws.pdConfig.daftarEkskul || [];
+  var fase = (ws.kelasInfo && ws.kelasInfo.fase) || 'A';
   for (var i = 0; i < list.length; i++) {
     if (list[i].nama === nama) {
-      document.getElementById('raPdEkskulKet').value = list[i].keterampilan || '';
+      document.getElementById('raPdEkskulKet').value = resolveEkskulKetForFaseClient(list[i], fase);
       return;
     }
   }
@@ -680,6 +885,18 @@ function renderRaPdMassalTable() {
   if (!ws) return;
   var students = ws.students || [];
   var eksList = (ws.pdConfig && Array.isArray(ws.pdConfig.daftarEkskul)) ? ws.pdConfig.daftarEkskul : [];
+  var quickBar = document.getElementById('raPdMassalQuickBar');
+  if (quickBar) quickBar.classList.toggle('hidden', !ws.canEdit);
+  var quickEks = document.getElementById('raPdMassalQuickEkskul');
+  if (quickEks) {
+    var prevQe = quickEks.value;
+    var qh = '<option value="">- Pilih Ekskul -</option>';
+    for (var qe = 0; qe < eksList.length; qe++) {
+      qh += '<option value="' + escapeHtmlClient(eksList[qe].nama) + '">' + escapeHtmlClient(eksList[qe].nama) + '</option>';
+    }
+    quickEks.innerHTML = qh;
+    if (prevQe && quickEks.querySelector('option[value="' + prevQe + '"]')) quickEks.value = prevQe;
+  }
   var tbHtml = '';
 
   for (var i = 0; i < students.length; i++) {
@@ -728,8 +945,9 @@ function collectRaPdMassalToDraft() {
   var ws = RA_STATE.workspace;
   if (!ws) return;
   var eksList = (ws.pdConfig && Array.isArray(ws.pdConfig.daftarEkskul)) ? ws.pdConfig.daftarEkskul : [];
+  var fase = (ws.kelasInfo && ws.kelasInfo.fase) || 'A';
   var eksLookup = {};
-  for (var e = 0; e < eksList.length; e++) eksLookup[eksList[e].nama] = eksList[e].keterampilan;
+  for (var e = 0; e < eksList.length; e++) eksLookup[eksList[e].nama] = resolveEkskulKetForFaseClient(eksList[e], fase);
 
   var rows = document.querySelectorAll('#raPdMassalTbody tr[data-ra-massal-stu]');
   for (var i = 0; i < rows.length; i++) {
@@ -756,6 +974,86 @@ function collectRaPdMassalToDraft() {
     d.gigi = tr.querySelector('.ra-m-gigi').value.trim() || 'Bersih';
     RA_STATE.draftPdBySiswa[sid] = d;
   }
+}
+
+function applyRaPdMassalFieldAll(field, val) {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  collectRaPdMassalToDraft();
+  var students = ws.students || [];
+  for (var i = 0; i < students.length; i++) {
+    var sid = students[i].idSiswa;
+    var d = RA_STATE.draftPdBySiswa[sid] || { idSiswa: sid, literasiBuku: ['', '', '', '', '', ''] };
+    if (field === 'kepribadian') {
+      d.sikap = val;
+      d.kedisiplinan = val;
+      d.kebersihan = val;
+    } else {
+      d[field] = val;
+    }
+    RA_STATE.draftPdBySiswa[sid] = d;
+  }
+  renderRaPdMassalTable();
+  if (typeof setModuleDirty === 'function') setModuleDirty('pd', true, saveRaPdCurrentMode, 'Perubahan Pengembangan Diri belum disimpan');
+  showToast('Nilai "' + val + '" diterapkan ke seluruh siswa.', 'success');
+}
+
+function applyRaPdMassalEkskulAll() {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var sel = document.getElementById('raPdMassalQuickEkskul');
+  var nama = sel ? sel.value : '';
+  if (!nama) {
+    showToast('Pilih nama ekskul terlebih dahulu.', 'warning');
+    return;
+  }
+  collectRaPdMassalToDraft();
+  var eksList = (ws.pdConfig && Array.isArray(ws.pdConfig.daftarEkskul)) ? ws.pdConfig.daftarEkskul : [];
+  var fase = (ws.kelasInfo && ws.kelasInfo.fase) || 'A';
+  var ket = '';
+  for (var e = 0; e < eksList.length; e++) {
+    if (eksList[e].nama === nama) {
+      ket = resolveEkskulKetForFaseClient(eksList[e], fase);
+      break;
+    }
+  }
+  (ws.students || []).forEach(function (st) {
+    var d = RA_STATE.draftPdBySiswa[st.idSiswa] || { idSiswa: st.idSiswa, literasiBuku: ['', '', '', '', '', ''] };
+    d.ekskulNama = nama;
+    if (ket) d.ekskulKeterampilan = ket;
+    RA_STATE.draftPdBySiswa[st.idSiswa] = d;
+  });
+  renderRaPdMassalTable();
+  if (typeof setModuleDirty === 'function') setModuleDirty('pd', true, saveRaPdCurrentMode, 'Perubahan Pengembangan Diri belum disimpan');
+  showToast('Ekskul "' + nama + '" diterapkan ke semua siswa.', 'success');
+}
+
+function applyRaPdMassalPresetAll(grade) {
+  var ws = RA_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  collectRaPdMassalToDraft();
+  var g = String(grade || 'A').toUpperCase();
+  var defPram = (ws.pdConfig && ws.pdConfig.keterampilanPramukaDefault) ? ws.pdConfig.keterampilanPramukaDefault : '';
+  (ws.students || []).forEach(function (st) {
+    var d = RA_STATE.draftPdBySiswa[st.idSiswa] || { idSiswa: st.idSiswa, literasiBuku: ['', '', '', '', '', ''] };
+    d.icbNilai = g;
+    d.literasiNilai = g;
+    if (d.ekskulNama) d.ekskulNilai = g;
+    d.pramukaNilai = g;
+    if (!d.pramukaJabatan) d.pramukaJabatan = 'Anggota';
+    if (!d.pramukaKeterampilan) d.pramukaKeterampilan = defPram;
+    d.sikap = g;
+    d.kedisiplinan = g;
+    d.kebersihan = g;
+    if (!d.pendengaran) d.pendengaran = 'Normal';
+    if (!d.penglihatan) d.penglihatan = 'Normal';
+    if (!d.gigi) d.gigi = 'Bersih';
+    if (!d.kesehatanLainnya) d.kesehatanLainnya = '-';
+    RA_STATE.draftPdBySiswa[st.idSiswa] = d;
+  });
+  renderRaPdMassalTable();
+  if (typeof setModuleDirty === 'function') setModuleDirty('pd', true, saveRaPdCurrentMode, 'Perubahan Pengembangan Diri belum disimpan');
+  showToast('Nilai "' + g + '" diterapkan ke seluruh kolom & siswa. Klik Simpan Pengembangan Diri.', 'success');
 }
 
 function applyRaPdDefaultsAll() {
@@ -1005,7 +1303,7 @@ function buildRaIdentityBlockClient(stu, set, tahun, sem) {
       '<td style="padding:1px 4px 1px 10px;">Semester</td><td>:</td><td>' + escapeHtmlClient(sem) + '</td>' +
     '</tr>' +
     '<tr>' +
-      '<td style="padding:1px 4px 1px 0;">Sekolah</td><td>:</td><td style="padding:1px 10px 1px 2px;">' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '</td>' +
+      '<td style="padding:1px 4px 1px 0;">Sekolah</td><td>:</td><td style="padding:1px 10px 1px 2px;">' + escapeHtmlClient((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')) + '</td>' +
       '<td style="padding:1px 4px 1px 10px;white-space:nowrap;">Tahun Ajaran</td><td>:</td><td>' + escapeHtmlClient(tahun) + '</td>' +
     '</tr>' +
     '<tr>' +
@@ -1182,7 +1480,7 @@ function buildRaPengembanganDiriSheetHtml(stu, pdConfig, pd, set, tahun, sem, ex
       '<table style="width:100%;border-collapse:collapse;margin-top:5px;text-align:center;font-size:9.5pt;">' +
         '<tr><td style="width:40%;vertical-align:top;">Orang Tua / Wali Murid<div style="height:32px;"></div>(..........................................)</td><td style="width:12%;"></td><td style="width:48%;vertical-align:top;">Wali Kelas<div style="height:32px;"></div>' + waliHtml + '</td></tr>' +
       '</table>' +
-      '<div style="text-align:center;margin-top:4px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<div style="height:32px;"></div>' + kepsekHtml + '</div>' +
+      '<div style="text-align:center;margin-top:4px;font-size:9.5pt;">Mengetahui,<br>Kepala ' + escapeHtmlClient((typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')) + '<div style="height:32px;"></div>' + kepsekHtml + '</div>' +
     '</div>';
 
   return wrapRaSheetClientHtml(inner, ((set.judulDokumen && set.judulDokumen.pd) || 'LAPORAN PENGEMBANGAN DIRI, KEPRIBADIAN, KETIDAKHADIRAN, DAN KESEHATAN'), set, extraStyle);
@@ -1355,27 +1653,26 @@ function exportRaLegerExcel() {
   var ws = RA_STATE.workspace;
   if (!ws || typeof downloadExcelWorkbookClient !== 'function') return;
   var set = ws.settings || APP_STATE.settings || {};
-  var mapels = ws.mapelList || [];
-  var headers = ['No', 'Nama Siswa', 'NIS'].concat(mapels.map(function (m) { return m.namaMapel; })).concat(['Jumlah', 'Rata-rata']);
-  var rows = (ws.students || []).map(function (st, idx) {
-    var nMap = (ws.nilaiAkademikBySiswa && ws.nilaiAkademikBySiswa[st.idSiswa]) ? ws.nilaiAkademikBySiswa[st.idSiswa] : {};
+  var state = computeRaLegerRowsState();
+  var mapels = state.visibleMapels.length ? state.visibleMapels : (ws.mapelList || []);
+  var headers = ['No', 'Nama Siswa', 'NIS'].concat(mapels.map(function (m) { return m.namaMapel; })).concat(['Jumlah', 'Rata-rata', 'Rangking']);
+  var rows = state.rows.map(function (r, idx) {
+    var st = r.student;
+    var nMap = r.nMap;
     var cols = [idx + 1, st.namaSiswa || '', st.nis || ''];
-    var sum = 0;
-    var cnt = 0;
     mapels.forEach(function (m) {
       var v = (nMap[m.idMapel] && nMap[m.idMapel].nilaiRaporBulat !== '' && nMap[m.idMapel].nilaiRaporBulat !== undefined) ? Number(nMap[m.idMapel].nilaiRaporBulat) : '';
-      if (v !== '') { sum += v; cnt++; }
       cols.push(v);
     });
-    cols.push(cnt > 0 ? sum : '', cnt > 0 ? (Math.round((sum / cnt) * 100) / 100) : '');
+    cols.push(r.sumNilai !== null ? r.sumNilai : '', r.avgNilai !== null ? r.avgNilai : '', r.rank !== null ? r.rank : '');
     return cols;
   });
-  var colWidths = [36, 195, 88].concat(mapels.map(function () { return 68; })).concat([66, 72]);
-  var alignCols = ['center', 'left', 'center'].concat(mapels.map(function () { return 'center'; })).concat(['center', 'center']);
+  var colWidths = [36, 195, 88].concat(mapels.map(function () { return 68; })).concat([66, 72, 62]);
+  var alignCols = ['center', 'left', 'center'].concat(mapels.map(function () { return 'center'; })).concat(['center', 'center', 'center']);
   downloadExcelWorkbookClient('Leger_Nilai_Kelas_' + ws.kelasInfo.namaKelas, 'LegerNilai', headers, rows, {
     title: 'LEGER NILAI HASIL BELAJAR SISWA',
     subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Semester ' + (ws.semester || '-'),
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     metaRows: [
       ['Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')', 'Wali Kelas', ws.kelasInfo.namaWaliKelas || '-']
     ],
@@ -1398,6 +1695,7 @@ function printRaLegerBrowser() {
   var tbl = document.getElementById('raLegerTable');
   if (!ws || !tbl) return;
   var set = ws.settings || APP_STATE.settings || {};
+  var schRapor = (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani');
   var showKop = (set.tampilkanKopAnalisis !== false);
   var logoUrl = (typeof normalizeDriveImageUrl === 'function')
     ? normalizeDriveImageUrl(set.logoSekolahUrl || set.logoHeaderUrl || '')
@@ -1412,7 +1710,7 @@ function printRaLegerBrowser() {
     ? '<table style="width:100%;border-collapse:collapse;border-bottom:3px double #004578;margin-bottom:8px;"><tr>' +
       (logoUrl && set.tampilkanLogoKop !== false ? '<td style="width:66px;vertical-align:middle;padding:0 8px 5px 0;"><img src="' + escapeHtmlClient(logoUrl) + '" style="height:50px;width:auto;object-fit:contain;" referrerpolicy="no-referrer"></td>' : '') +
       '<td style="text-align:center;vertical-align:middle;padding-bottom:5px;">' +
-        '<div style="font-size:11.5pt;font-weight:bold;color:#004578;text-transform:uppercase;">' + escapeHtmlClient(set.namaSekolah || 'SDIT ROBBANI') + '</div>' +
+        '<div style="font-size:11.5pt;font-weight:bold;color:#004578;text-transform:uppercase;">' + escapeHtmlClient(schRapor) + '</div>' +
         (set.alamatSekolah ? '<div style="font-size:7.8pt;color:#475569;margin-top:2px;">' + escapeHtmlClient(set.alamatSekolah) + '</div>' : '') +
         '<div style="font-size:10pt;font-weight:bold;color:#0f172a;margin-top:3px;">LEGER NILAI HASIL BELAJAR — KELAS ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + '</div>' +
       '</td>' +
@@ -1432,7 +1730,7 @@ function printRaLegerBrowser() {
     '<style>@page{size:330mm 215mm landscape;margin:8mm;}body{font-family:Arial,sans-serif;font-size:8pt;color:#0f172a;-webkit-print-color-adjust:exact;print-color-adjust:exact;}table{width:100%;border-collapse:collapse;}#raLegerTable th,#raLegerTable td{border:1px solid #64748b;padding:3px 4px;}#raLegerTable th{background:#004578 !important;color:#fff !important;}</style></head><body>' +
     wmDiv + '<div style="position:relative;z-index:2;">' + kopHtml + metaHtml + tbl.outerHTML +
     '<table style="width:100%;margin-top:12px;font-size:8.2pt;"><tr>' +
-    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient(set.namaSekolah || 'SDIT Robbani') + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
+    '<td style="width:50%;text-align:center;">Mengetahui,<br>Kepala ' + escapeHtmlClient(schRapor) + '<br><br><br><br><b><u>' + escapeHtmlClient(set.namaKepalaSekolah || '') + '</u></b>' + (set.nipKepalaSekolah ? '<br>NIP. ' + escapeHtmlClient(set.nipKepalaSekolah) : '') + '</td>' +
     '<td style="width:50%;text-align:center;">' + escapeHtmlClient(set.tempatTitimangsa || 'Banjarbaru') + ', ' + escapeHtmlClient(set.tanggalRapor || '') + '<br>Wali Kelas ' + escapeHtmlClient(ws.kelasInfo.namaKelas) + '<br><br><br><br><b><u>' + escapeHtmlClient(ws.kelasInfo.namaWaliKelas || '') + '</u></b></td></tr></table>' +
     footerKop + '</div></body></html>';
   if (typeof printHtmlInHiddenIframe === 'function') printHtmlInHiddenIframe(html);
@@ -1453,7 +1751,7 @@ function exportRaPdExcel() {
   downloadExcelWorkbookClient('Pengembangan_Diri_Kelas_' + ws.kelasInfo.namaKelas, 'PengembanganDiri', headers, rows, {
     title: 'REKAPITULASI DATA PENGEMBANGAN DIRI & KESEHATAN SISWA',
     subtitle: 'Tahun Pelajaran ' + (ws.tahunAjaran || '-') + ' | Semester ' + (ws.semester || '-'),
-    schoolName: set.namaSekolah || 'SDIT Robbani',
+    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani'),
     metaRows: [
       ['Kelas / Fase', 'Kelas ' + ws.kelasInfo.namaKelas + ' (Fase ' + (ws.kelasInfo.fase || '-') + ')', 'Wali Kelas', ws.kelasInfo.namaWaliKelas || '-']
     ],
