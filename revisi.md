@@ -410,7 +410,7 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Cache Busting & Sinkronisasi Vercel (`public/`):**
   - Menaikkan versi aset di [public/index.html](public/index.html) (`?v=3` untuk ikon/manifest dan `og-cover.jpg?v=4`), [public/manifest.json](public/manifest.json) (`?v=3`), dan [public/sw.js](public/sw.js) (`CACHE_NAME = 'erapor-robbani-static-v3'`), lalu dirilis ke `origin/main` untuk pembaruan otomatis Vercel (tanpa mengubah skrip GAS `@29`).
 
-### Paket 12 Revisi Akademik, PD, QA Per Jenjang & Pekan Efektif, Nama Sekolah Rapor, serta Filter Ceklis Leger `@30` (`2026-12-10`)
+### Paket 12 Revisi Akademik, PD, QA Per Jenjang & Pekan Efektif, Nama Sekolah Rapor, serta Filter Ceklis Leger `@31` (`2026-12-10`)
 - **Akademik & Analisis SAS ([js_sas.html](js_sas.html)):**
   - *Tied materi deskripsi:* `joinMateriListId` dan `buildAutoDeskripsiForStudent` menampilkan **seluruh** materi yang meraih nilai tertinggi/terendah seri secara otomatis (pola `A dan B` / `A, B, dan C`).
   - *Auto-deskripsi live:* Perubahan nilai LM, nilai SAS akhir, atau nama materi LM langsung memperbarui deskripsi capaian & catatan siswa tanpa menunggu klik ulang tombol generate.
@@ -428,32 +428,8 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   - Penambahan indikator `2.13 Melaksanakan Shalat Tahajud` (`0–8`) dan perhitungan otomatis pekan efektif per bulan (`countEffectiveWeeksInMonthServer` / `qaCountEffectiveWeeksClient`) untuk **Infaq** (`maxSkor = pekan × 2`, yakni `0–8` atau `0–10`) lengkap dengan normalisasi proporsional `(skor / maxSkor) * 2` ke indeks `0–2` dan `%`, serta dropdown skor `[data-qa-sel-cell]` di tabel input QA.
 - **Filter Ceklis Rangking Leger ([view_rapor_akademik.html](view_rapor_akademik.html), [js_rapor_akademik.html](js_rapor_akademik.html), [view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html)):**
   - Filter ceklis lengkap per mata pelajaran (`Semua`, `Nasional`, `Lokal`, `Kosongkan`, `Sembunyikan kolom tak dicentang`), opsi `Urutkan`, batas tampilan (`Top 3/5/10/Remedial`), serta kolom `Jumlah`, `Rata2`, dan `Rangking` di Leger Nilai Hasil Belajar maupun Leger Dashboard Admin (termasuk ekspor Excel & cetak).
-- **`css.html`:** Kompilasi ulang Tailwind CSS (`75.67 KB < 300 KB`).
-- **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada 24 file & **44/44 pemeriksaan `verify.js` lolos**.
-- **Auto-release Google Apps Script** ke versi **`@30`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg`.
-
-
-### Rilis 12 Revisi Akademik, PD, QA Per Jenjang & Pekan Efektif, Nama Sekolah Rapor, serta Filter Ceklis Leger `@30` (`2026-12-10`)
-- **Deskripsi Nilai Rapor Multi-Materi Seri & Live Update ([js_sas.html](js_sas.html)):**
-  - Menambahkan `joinMateriListId()` dan `buildAutoDeskripsiForStudent()` sehingga bila terdapat 2 atau lebih materi dengan nilai tertinggi atau terendah yang sama (seri), seluruh materi yang seri otomatis dimunculkan di Deskripsi 1 & Deskripsi 2 (mis. `"A dan B"` atau `"A, B, dan C"`).
-  - Menambahkan sinkronisasi langsung (*live auto-update*) pada `onDnLmInput`, `onDnSasFinalInput`, `saveInlineLmStructureUpdate`, dan `generateAutoDeskripsiAll` agar deskripsi langsung berubah saat nilai LM diperbarui.
-- **Filter Mapel Diajar di Analisis SAS & Daftar Nilai ([js_sas.html](js_sas.html)):**
-  - Memperbarui `getSasAllowedMapelForClass()` agar guru non-Admin dengan penugasan mapel eksplisit hanya melihat mata pelajaran yang diajar olehnya, sementara Admin tetap melihat seluruh daftar mapel dengan pengelompokan *Mapel Diajar Sendiri* / *Mapel Guru Lain*.
-- **Pengisian Cepat PD 1 Kelas, Ekskul 3 Fase & ICB Default Per Jenjang ([view_rapor_akademik.html](view_rapor_akademik.html), [js_rapor_akademik.html](js_rapor_akademik.html), [view_pengaturan.html](view_pengaturan.html), [js_master.html](js_master.html), [rapor_akademik.gs](rapor_akademik.gs), [master.gs](master.gs)):**
-  - Menambahkan `#raPdMassalQuickBar` pada tab *Isian Cepat 1 Kelas* untuk mengisi nilai sikap, tahfiz, literasi, pramuka, kehadiran, dan ekstrakurikuler seluruh siswa dalam 1 klik.
-  - Memisahkan keterangan deskripsi ekstrakurikuler default berdasarkan **Fase A** (Kelas 1–2), **Fase B** (Kelas 3–4), dan **Fase C** (Kelas 5–6).
-  - Menambahkan pengaturan *Materi ICB Bawaan per Jenjang* (`Kelas 1`–`6`) beserta fitur salin antar jenjang yang otomatis diterapkan ke seluruh rombel pada jenjang tersebut.
-- **Format Kelas Formal Level-Only & Pengaturan Nama Sekolah Cetak Rapor ([Kode.gs](Kode.gs), [master.gs](master.gs), [rapor.gs](rapor.gs), [rapor_akademik.gs](rapor_akademik.gs), [sas.gs](sas.gs), [qa.gs](qa.gs), [laporan_bulanan.gs](laporan_bulanan.gs), [js_core.html](js_core.html), [js_master.html](js_master.html), [js_rapor.html](js_rapor.html), [js_rapor_akademik.html](js_rapor_akademik.html), [js_sas.html](js_sas.html), [js_qa.html](js_qa.html), [js_laporan_bulanan.html](js_laporan_bulanan.html), [js_dashboard.html](js_dashboard.html)):**
-  - Memperbarui `formatKelasFormalRapor()` agar mencetak label tingkat saja (mis. `I (Satu)` .. `VI (Enam)`) tanpa huruf rombel (`A/B/C`).
-  - Menambahkan bidang `#setNamaSekolahRapor` ("Nama Sekolah pada Cetak Rapor") dan helper `getNamaSekolahRaporServer()` / `getNamaSekolahRaporClient()` sehingga nama sekolah pada seluruh cetakan/PDF/Excel dapat dibedakan dari nama tampilan aplikasi.
-- **Pengaturan Kelompok Mapel Muatan Nasional vs Lokal ([view_pengaturan.html](view_pengaturan.html), [js_master.html](js_master.html)):**
-  - Menambahkan pil filter (`#btnMapelFiltAll` / `Nas` / `Lok`), ringkasan jumlah, tombol cepat `+ Muatan Nasional` / `+ Muatan Lokal`, dan pengalihan kelompok langsung (`quickSwitchMapelKelompok`) di *Master Mapel*.
-- **Master QA Per Jenjang (`Kelas 1–6`), Pekan Efektif Infaq & Shalat Tahajud `0–8` ([qa.gs](qa.gs), [view_qa.html](view_qa.html), [js_qa.html](js_qa.html), [view_pengaturan.html](view_pengaturan.html), [js_master.html](js_master.html), [dashboard_terpadu.gs](dashboard_terpadu.gs), [laporan_bulanan.gs](laporan_bulanan.gs)):**
-  - Mengubah pengelolaan indikator QA menjadi **per jenjang (`Kelas 1`–`6`)** dengan fitur salin antar jenjang/periode (`copyMasterQaFromSource`) sambil tetap kompatibel terhadap data Fase A/B/C lama.
-  - Menambahkan indikator **Melaksanakan Shalat Tahajud (`2.13`)** berskala `0–8` serta perhitungan otomatis **pekan efektif (Senin–Jumat >= 3 hari)** per bulan untuk **Infaq (`2.11`)** (`0–8` pada bulan 4 pekan / `0–10` pada bulan 5 pekan), dinormalisasi ke indeks `0..2` dan `0–100%` pada grafik, rekap, QA 1 & 2, serta Laporan Bulanan.
-- **Filter Ceklis Mapel & Rangking Leger Nilai Lengkap ([view_rapor_akademik.html](view_rapor_akademik.html), [js_rapor_akademik.html](js_rapor_akademik.html), [view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html)):**
-  - Menambahkan panel filter ceklis per mapel, prasetel *Semua / Nasional / Lokal / Kosongkan*, pengurutan (`Absen`, `Rangking Tertinggi 1→N`, `Rangking Terendah`), pembatas `Top 3/5/10` / `< KKM`, opsi sembunyikan mapel tidak tercentang, kolom *Jumlah*, *Rata-rata*, serta lencana *Rangking* di *Leger Rapor Hasil Belajar* maupun *Dashboard Admin*.
-- **`css.html` & Verifikasi:** Kompilasi ulang Tailwind CSS (`74.84 KB < 300 KB`), keseimbangan tag HTML 23 berkas (`0` ketidakcocokan), dan verifikasi penuh `verify.js` (**44/44 pemeriksaan lolos**).
-- **Auto-release Google Apps Script** ke versi **`@30`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`74.84 KB < 300 KB`).
+- **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada 23 file & **44/44 pemeriksaan `verify.js` lolos**.
+- **Auto-release Google Apps Script** ke versi **`@31`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
 
 
