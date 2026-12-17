@@ -305,6 +305,7 @@ function applyRaWorkspacePayload(res) {
 function makeShortMapelAbbr(nama) {
   var map = {
     'Pendidikan Agama Islam': 'PAI',
+    'Pendidikan Agama Islam dan Budi Pekerti': 'PAI',
     'Pendidikan Pancasila': 'PPKn',
     'Bahasa Indonesia': 'B.Ind',
     'Matematika': 'MTK',
@@ -314,7 +315,9 @@ function makeShortMapelAbbr(nama) {
     'Bahasa Inggris': 'B.Ing',
     'Bahasa Arab': 'B.Arab',
     'Budaya dan Bahasa Banjar': 'B.Bjr',
-    'Teknologi Informasi dan Komunikasi': 'TIK'
+    'Teknologi Informasi dan Komunikasi': 'TIK',
+    'Koding dan Kecerdasan Artifisial': 'KKA',
+    'Pendidikan Al Quran': 'Al-Quran'
   };
   return map[nama] || String(nama || '').slice(0, 7);
 }
@@ -500,14 +503,13 @@ function renderRaLeger() {
 
   var sumBadge = document.getElementById('raLegerFilterSummary');
   if (sumBadge) {
+    var totalM = (ws.mapelList || []).length;
     if (selectedMapels.length === 0) {
-      sumBadge.textContent = '0 mapel dicentang';
-    } else if (selectedMapels.length === (ws.mapelList || []).length) {
-      sumBadge.textContent = 'Semua ' + selectedMapels.length + ' Mapel Rapor';
-    } else if (selectedMapels.length === 1) {
-      sumBadge.textContent = 'Filter Mapel: ' + selectedMapels[0].namaMapel;
+      sumBadge.textContent = '0/' + totalM;
+    } else if (selectedMapels.length === totalM) {
+      sumBadge.textContent = 'Semua (' + totalM + ')';
     } else {
-      sumBadge.textContent = selectedMapels.length + ' dari ' + (ws.mapelList || []).length + ' Mapel dicentang';
+      sumBadge.textContent = selectedMapels.length + '/' + totalM;
     }
   }
 

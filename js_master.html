@@ -196,6 +196,24 @@
       if (document.getElementById('setBulananSecLiterasi')) document.getElementById('setBulananSecLiterasi').checked = abSec.literasi !== false;
       if (document.getElementById('setBulananSecQa')) document.getElementById('setBulananSecQa').checked = abSec.qa !== false;
       if (document.getElementById('setBulananSecCatatan')) document.getElementById('setBulananSecCatatan').checked = abSec.catatan !== false;
+      var tp = (ab.targetProgram && typeof ab.targetProgram === 'object') ? ab.targetProgram : {};
+      var numMap = tp.numerasiMaxPerPekan || {};
+      var defNum = { '1': 10, '2': 15, '3': 20, '4': 30, '5': 30, '6': 30 };
+      for (var nj = 1; nj <= 6; nj++) {
+        var elNum = document.getElementById('setNumMax' + nj);
+        if (elNum) elNum.value = numMap[String(nj)] !== undefined ? numMap[String(nj)] : defNum[String(nj)];
+      }
+      var litMap = tp.literasiTarget || {};
+      var l12 = litMap['1-2'] || {};
+      var l34 = litMap['3-4'] || {};
+      var l56 = litMap['5-6'] || {};
+      if (document.getElementById('setLitTarget12')) document.getElementById('setLitTarget12').value = l12.jumlah || 4;
+      if (document.getElementById('setLitKet12')) document.getElementById('setLitKet12').value = l12.keterangan || 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua';
+      if (document.getElementById('setLitTarget34')) document.getElementById('setLitTarget34').value = l34.jumlah || 1;
+      if (document.getElementById('setLitKet34')) document.getElementById('setLitKet34').value = l34.keterangan || 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman';
+      if (document.getElementById('setLitTarget56')) document.getElementById('setLitTarget56').value = l56.jumlah || 1;
+      if (document.getElementById('setLitKet56')) document.getElementById('setLitKet56').value = l56.keterangan || 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman';
+      if (document.getElementById('setMyProjectTema')) document.getElementById('setMyProjectTema').value = tp.myProjectTema || 'Green Today, Better Tomorrow';
       if (typeof populateAllTahunAjaranSelects === 'function') populateAllTahunAjaranSelects(set);
       document.getElementById('setTahunAjaran').value = set.tahunAjaran || '2025/2026';
       onLogoUrlInput('setLogoHeaderUrl', 'prevLogoHeader');
@@ -347,6 +365,31 @@
         hariEfektifDefault: Math.max(1, Math.min(31, Number((document.getElementById('setBulananHariEfektif') || {}).value) || 20)),
         batasKehadiranMin: Math.max(50, Math.min(100, Number((document.getElementById('setBulananMinHadir') || {}).value) || 90)),
         batasAlphaMaks: Math.max(1, Math.min(31, Number((document.getElementById('setBulananMaxAlpha') || {}).value) || 3)),
+        targetProgram: {
+          numerasiMaxPerPekan: {
+            '1': Math.max(1, Number((document.getElementById('setNumMax1') || {}).value) || 10),
+            '2': Math.max(1, Number((document.getElementById('setNumMax2') || {}).value) || 15),
+            '3': Math.max(1, Number((document.getElementById('setNumMax3') || {}).value) || 20),
+            '4': Math.max(1, Number((document.getElementById('setNumMax4') || {}).value) || 30),
+            '5': Math.max(1, Number((document.getElementById('setNumMax5') || {}).value) || 30),
+            '6': Math.max(1, Number((document.getElementById('setNumMax6') || {}).value) || 30)
+          },
+          literasiTarget: {
+            '1-2': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget12') || {}).value) || 4),
+              keterangan: ((document.getElementById('setLitKet12') || {}).value || '').trim() || 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua'
+            },
+            '3-4': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget34') || {}).value) || 1),
+              keterangan: ((document.getElementById('setLitKet34') || {}).value || '').trim() || 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman'
+            },
+            '5-6': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget56') || {}).value) || 1),
+              keterangan: ((document.getElementById('setLitKet56') || {}).value || '').trim() || 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman'
+            }
+          },
+          myProjectTema: ((document.getElementById('setMyProjectTema') || {}).value || '').trim() || 'Green Today, Better Tomorrow'
+        },
         sections: {
           kehadiran: document.getElementById('setBulananSecKehadiran') ? document.getElementById('setBulananSecKehadiran').checked : true,
           sikap: document.getElementById('setBulananSecSikap') ? document.getElementById('setBulananSecSikap').checked : true,
@@ -1209,6 +1252,7 @@
   }
 
   var masterMapelFilter = 'ALL';
+  var masterMapelJenjangFilter = 'ALL';
 
   function setMasterMapelFilter(grp) {
     masterMapelFilter = grp || 'ALL';
@@ -1219,6 +1263,40 @@
     if (btnNas) btnNas.className = 'px-3 py-1 rounded-full text-[11px] cursor-pointer ' + (masterMapelFilter === 'Muatan Nasional' ? 'bg-robbaniBlue text-white font-extrabold' : 'bg-sky-50 hover:bg-sky-100 text-robbaniBlue border border-sky-200 font-bold');
     if (btnLok) btnLok.className = 'px-3 py-1 rounded-full text-[11px] cursor-pointer ' + (masterMapelFilter === 'Muatan Lokal' ? 'bg-amber-600 text-white font-extrabold' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold');
     renderMasterMapelTable();
+  }
+
+  function setMasterMapelJenjangFilter(jGrp) {
+    masterMapelJenjangFilter = jGrp || 'ALL';
+    var btns = document.querySelectorAll('[data-mapel-jfilt]');
+    for (var i = 0; i < btns.length; i++) {
+      var act = btns[i].getAttribute('data-mapel-jfilt') === masterMapelJenjangFilter;
+      btns[i].className = 'px-2.5 py-1 rounded-lg font-bold cursor-pointer ' + (act ? 'bg-slate-800 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700');
+    }
+    renderMasterMapelTable();
+  }
+
+  function mapelMatchesJenjangFilterClient(jenjangStr, filterGrp) {
+    if (!filterGrp || filterGrp === 'ALL') return true;
+    var tokens = String(jenjangStr || '1,2,3,4,5,6').split(/[^0-9]+/).filter(Boolean);
+    var targets = filterGrp === '1-2' ? ['1', '2'] : (filterGrp === '3-4' ? ['3', '4'] : [String(filterGrp)]);
+    for (var t = 0; t < targets.length; t++) {
+      if (tokens.indexOf(targets[t]) !== -1) return true;
+    }
+    return false;
+  }
+
+  function syncOfficialMapelDefaultsAction() {
+    showConfirmModal('Terapkan Daftar Mapel Resmi', 'Menyelaraskan daftar mata pelajaran ke struktur resmi per jenjang (Kelas 1-2, 3-4, 5, dan 6). ID mapel dan nilai yang sudah ada tetap aman. Lanjutkan?', function () {
+      callServer('syncOfficialMapelDefaultsServer', { sessionToken: APP_STATE.sessionToken }, { buttonId: 'btnSyncOfficialMapel', loadingText: 'Menerapkan...' }).then(function (res) {
+        if (res && res.status === 'success') {
+          invalidateClientCache('mapel');
+          loadMasterMapel();
+          showToast(res.message, 'success');
+        } else {
+          showToast((res && res.message) ? res.message : 'Gagal menyelaraskan mapel.', 'error');
+        }
+      });
+    }, 'Ya, Terapkan');
   }
 
   function quickSwitchMapelKelompok(idMapel) {
@@ -1254,6 +1332,7 @@
     if (document.getElementById('cntMapelLok')) document.getElementById('cntMapelLok').textContent = String(lokCount);
 
     var filtered = masterMapelCache.filter(function (m) {
+      if (!mapelMatchesJenjangFilterClient(m.jenjangBerlaku, masterMapelJenjangFilter)) return false;
       if (masterMapelFilter === 'ALL') return true;
       if (masterMapelFilter === 'Muatan Lokal') return m.kelompok === 'Muatan Lokal';
       return m.kelompok !== 'Muatan Lokal';
@@ -1305,6 +1384,24 @@
     tbody.innerHTML = html;
   }
 
+  function syncMapelJenjangCheckboxesToInput() {
+    var cbs = document.querySelectorAll('.mapel-jenjang-cb');
+    var picked = [];
+    for (var i = 0; i < cbs.length; i++) {
+      if (cbs[i].checked) picked.push(cbs[i].value);
+    }
+    var inp = document.getElementById('formMapelJenjang');
+    if (inp) inp.value = picked.join(',');
+  }
+
+  function syncMapelJenjangInputToCheckboxes(str) {
+    var tokens = String(str || '').split(/[^0-9]+/).filter(Boolean);
+    var cbs = document.querySelectorAll('.mapel-jenjang-cb');
+    for (var i = 0; i < cbs.length; i++) {
+      cbs[i].checked = tokens.indexOf(cbs[i].value) !== -1;
+    }
+  }
+
   function openMapelFormModal(idMapel, defaultKelompok) {
     var item = idMapel ? findCachedById(masterMapelCache, 'idMapel', idMapel) : null;
     document.getElementById('modalMapelTitle').textContent = item ? 'Edit Mata Pelajaran' : 'Tambah Mata Pelajaran';
@@ -1312,7 +1409,9 @@
     document.getElementById('formMapelNama').value = item ? item.namaMapel : '';
     document.getElementById('formMapelKelompok').value = item ? item.kelompok : (defaultKelompok || 'Muatan Nasional');
     document.getElementById('formMapelUrutan').value = item ? item.urutan : (masterMapelCache.length + 1);
-    document.getElementById('formMapelJenjang').value = item ? item.jenjangBerlaku : '1,2,3,4,5,6';
+    var jenVal = item ? (item.jenjangBerlaku || '1,2,3,4,5,6') : '1,2,3,4,5,6';
+    document.getElementById('formMapelJenjang').value = jenVal;
+    syncMapelJenjangInputToCheckboxes(jenVal);
     document.getElementById('formMapelKkm').value = item ? item.kkmDefault : 80;
     document.getElementById('formMapelStatus').value = item ? item.status : 'Aktif';
     openModal('modalMapel');

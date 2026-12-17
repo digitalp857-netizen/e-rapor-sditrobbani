@@ -103,62 +103,53 @@
       </div>
     </div>
 
-    <div class="card-surface p-3.5 space-y-3 text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="text-slate-600">
-          Leger menarik nilai otomatis dari sheet <span class="font-bold text-slate-800">NilaiAkademik</span>. Centang mata pelajaran di bawah untuk menghitung jumlah, rata-rata &amp; rangking sesuai pilihan.
+    <div id="raLegerFilterCard" class="card-surface p-3 space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5">
+          <label for="raLegerSortMode" class="text-[11px] font-bold text-slate-600">Urutkan:</label>
+          <select id="raLegerSortMode" onchange="renderRaLeger()" class="border border-slate-200 rounded-xl px-2.5 py-1.5 bg-slate-50 font-bold text-slate-800 cursor-pointer">
+            <option value="absen">Absen / Nama (A-Z)</option>
+            <option value="rank_desc">Rangking Tertinggi (1 &rarr; N)</option>
+            <option value="rank_asc">Rangking Terendah (N &rarr; 1)</option>
+          </select>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btnToggleRaLegerMapelBox" onclick="toggleRaLegerMapelBox()"
-            class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-robbaniBlue font-bold cursor-pointer">
-            Filter Mapel Ceklis
-          </button>
-          <button type="button" onclick="loadRaporAkademikWorkspace(true)"
-            class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
-            Segarkan Leger
-          </button>
+        <div class="flex items-center gap-1.5">
+          <label for="raLegerRankLimit" class="text-[11px] font-bold text-slate-600">Tampilkan:</label>
+          <select id="raLegerRankLimit" onchange="renderRaLeger()" class="border border-slate-200 rounded-xl px-2.5 py-1.5 bg-slate-50 font-bold text-slate-800 cursor-pointer">
+            <option value="all">Semua Siswa</option>
+            <option value="top3">Top 3 Rangking</option>
+            <option value="top5">Top 5 Rangking</option>
+            <option value="top10">Top 10 Rangking</option>
+            <option value="remedial">Ada Nilai &lt; KKM</option>
+          </select>
         </div>
+        <button type="button" id="btnToggleRaLegerMapelBox" onclick="toggleRaLegerMapelBox()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue font-bold cursor-pointer">
+          <span>Pilih Mapel</span>
+          <span id="raLegerFilterSummary" class="px-1.5 py-0.5 rounded-md bg-white text-robbaniNavy text-[10px] font-extrabold">Semua</span>
+          <span aria-hidden="true">&#9662;</span>
+        </button>
+        <button type="button" onclick="loadRaporAkademikWorkspace(true)"
+          class="ml-auto px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+          Segarkan
+        </button>
       </div>
 
-      <div id="raLegerFilterCard" class="pt-2.5 border-t border-slate-100 space-y-2.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5">
-            <label for="raLegerSortMode" class="text-[11px] font-bold text-slate-600">Urutkan:</label>
-            <select id="raLegerSortMode" onchange="renderRaLeger()" class="border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white font-bold text-slate-800 cursor-pointer">
-              <option value="absen">Urut Absen / Nama (A-Z)</option>
-              <option value="rank_desc">Rangking Tertinggi (1 &rarr; N)</option>
-              <option value="rank_asc">Rangking Terendah (N &rarr; 1)</option>
-            </select>
+      <div id="raLegerMapelCheckboxBox" class="hidden pt-2.5 border-t border-slate-100 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1 text-[10px]">
+            <span class="text-[11px] font-bold text-slate-600 mr-1">Dasar Rata-rata &amp; Rangking:</span>
+            <button type="button" onclick="setRaLegerMapelSelection('all')" class="px-2 py-0.5 rounded-lg bg-robbaniNavy text-white font-bold cursor-pointer">Semua</button>
+            <button type="button" onclick="setRaLegerMapelSelection('nasional')" class="px-2 py-0.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-bold cursor-pointer">Nasional</button>
+            <button type="button" onclick="setRaLegerMapelSelection('lokal')" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">Lokal</button>
+            <button type="button" onclick="setRaLegerMapelSelection('none')" class="px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold cursor-pointer">Kosongkan</button>
           </div>
-          <div class="flex items-center gap-1.5">
-            <label for="raLegerRankLimit" class="text-[11px] font-bold text-slate-600">Tampilkan:</label>
-            <select id="raLegerRankLimit" onchange="renderRaLeger()" class="border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white font-bold text-slate-800 cursor-pointer">
-              <option value="all">Semua Siswa</option>
-              <option value="top3">Top 3 Rangking</option>
-              <option value="top5">Top 5 Rangking</option>
-              <option value="top10">Top 10 Rangking</option>
-              <option value="remedial">Ada Nilai &lt; KKM</option>
-            </select>
-          </div>
-          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">
             <input type="checkbox" id="raLegerHideUnchecked" onchange="renderRaLeger()" class="w-3.5 h-3.5 rounded text-robbaniBlue cursor-pointer">
             <span>Sembunyikan kolom tak dicentang</span>
           </label>
-          <span id="raLegerFilterSummary" class="ml-auto px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold">Semua Mapel</span>
         </div>
-
-        <div id="raLegerMapelCheckboxBox" class="rounded-xl bg-slate-50/80 border border-slate-200 p-2.5 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] font-extrabold text-slate-700">Ceklis Mata Pelajaran untuk Dasar Perhitungan Rata-rata &amp; Rangking:</span>
-            <div class="flex flex-wrap items-center gap-1 text-[10px]">
-              <button type="button" onclick="setRaLegerMapelSelection('all')" class="px-2 py-0.5 rounded-lg bg-robbaniNavy text-white font-bold cursor-pointer">Semua Mapel</button>
-              <button type="button" onclick="setRaLegerMapelSelection('nasional')" class="px-2 py-0.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-robbaniBlueDark font-bold cursor-pointer">Muatan Nasional</button>
-              <button type="button" onclick="setRaLegerMapelSelection('lokal')" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">Muatan Lokal</button>
-              <button type="button" onclick="setRaLegerMapelSelection('none')" class="px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold cursor-pointer">Kosongkan</button>
-            </div>
-          </div>
-          <div id="raLegerMapelCheckboxes" class="flex flex-wrap gap-1.5"></div>
-        </div>
+        <div id="raLegerMapelCheckboxes" class="flex flex-wrap gap-1.5"></div>
       </div>
     </div>
 

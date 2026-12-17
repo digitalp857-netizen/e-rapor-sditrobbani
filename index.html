@@ -396,22 +396,8 @@
           </span>
         </button>
 
-        <button type="button" id="navDesktopDashBulanan" data-nav="dashboard_bulanan" data-accent="green" onclick="switchMainTab('dashboard_bulanan')" title="Dashboard Bulanan"
+        <button type="button" id="navDesktopDashRapor" data-nav="dashboard" data-accent="blue" onclick="switchMainTab('dashboard')" title="Dashboard"
           class="nav-item-btn nav-item-active w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 cursor-pointer">
-          <span class="nav-icon-circle">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-              <path d="m9 16 2 2 4-4"></path>
-            </svg>
-          </span>
-          <span class="nav-label-txt truncate">Dashboard Bulanan</span>
-        </button>
-
-        <button type="button" id="navDesktopDashRapor" data-nav="dashboard" data-accent="blue" onclick="switchMainTab('dashboard')" title="Dashboard Rapor"
-          class="nav-item-btn w-full flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 text-sky-100 hover:bg-white/10 hover:text-white cursor-pointer">
           <span class="nav-icon-circle">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="9" rx="1"></rect>
@@ -420,7 +406,7 @@
               <rect x="3" y="16" width="7" height="5" rx="1"></rect>
             </svg>
           </span>
-          <span class="nav-label-txt truncate">Dashboard Rapor</span>
+          <span class="nav-label-txt truncate">Dashboard</span>
         </button>
 
         <div id="sidebarGroupBulanan" class="pt-2.5 mt-2 border-t border-white/15 space-y-1">
@@ -725,7 +711,6 @@
           </section>
 
           <!-- Komponen View -->
-          <?!= include('view_dashboard_bulanan'); ?>
           <?!= include('view_dashboard'); ?>
           <?!= include('view_siswa_wali'); ?>
 
@@ -775,13 +760,13 @@
 
       <!-- Mobile Bottom Navigation Bar -->
       <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 py-1 grid grid-cols-5 gap-1 no-print text-[10px] font-bold text-slate-600 shadow-lg">
-        <button type="button" data-mobnav="dashboard_bulanan" onclick="switchMainTab('dashboard_bulanan')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-robbaniBlue bg-sky-50 font-extrabold cursor-pointer">
+        <button type="button" data-mobnav="dashboard" onclick="switchMainTab('dashboard')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-robbaniBlue bg-sky-50 font-extrabold cursor-pointer">
+          <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" data-mobnav="laporan_bulanan" onclick="switchMainTab('laporan_bulanan')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
           <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           <span>Bulanan</span>
-        </button>
-        <button type="button" data-mobnav="dashboard" onclick="switchMainTab('dashboard')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
-          <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-          <span>Dasbor Rapor</span>
         </button>
         <button type="button" data-mobnav="sas_analisis" onclick="switchMainTab('sas_analisis')" class="mob-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
           <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>

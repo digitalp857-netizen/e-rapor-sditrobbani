@@ -473,19 +473,47 @@ function getUnifiedDashboardData(payload) {
     }
 
     // 10. Top 10 Siswa Berprestasi & Early Warning System (Akademik + Kehadiran Bulanan)
+    var activeMonths = (typeof lbGetActiveMonthsForSemester === 'function')
+      ? lbGetActiveMonthsForSemester(semAll ? settings.semester : semester, settings)
+      : ['Juli', 'Agt', 'Sept', 'Okt', 'Nov'];
+    var bulanAktif = sanitizeInputText(payload.bulan, 30);
+    if (!bulanAktif || activeMonths.indexOf(bulanAktif) === -1) {
+      bulanAktif = activeMonths[activeMonths.length - 1] || activeMonths[0] || 'Juli';
+    }
+    var bulanLow = String(bulanAktif || '').toLowerCase();
+
     var lbRowsDash = readSheetCachedFast(ss, SHEET_NAMES.LAPORAN_BULANAN, DB_SCHEMA.LaporanBulanan.length);
     var lbStatsBySiswa = {};
+    var lbCurMonthByKelas = {};
+    var totBulEff = 0, totBulHdr = 0, totBulS = 0, totBulI = 0, totBulA = 0, totBulTel = 0;
     for (var lbI = 0; lbI < lbRowsDash.length; lbI++) {
       var lbr = lbRowsDash[lbI];
       if (String(lbr[COL_LAPORAN_BULANAN.TAHUN] || '').trim() !== tahun) continue;
       var lbSem = String(lbr[COL_LAPORAN_BULANAN.SEMESTER] || '').trim().toLowerCase();
       if (!semAll && lbSem !== semLow) continue;
       var lbSid = String(lbr[COL_LAPORAN_BULANAN.ID_SISWA] || '').trim();
+      var lbKls = String(lbr[COL_LAPORAN_BULANAN.ID_KELAS] || '').trim();
       if (!siswaById[lbSid]) continue;
-      if (!lbStatsBySiswa[lbSid]) lbStatsBySiswa[lbSid] = { sumEf: 0, sumHd: 0, sumAl: 0 };
-      lbStatsBySiswa[lbSid].sumEf += (Number(lbr[COL_LAPORAN_BULANAN.HARI_EFEKTIF]) || 0);
-      lbStatsBySiswa[lbSid].sumHd += (Number(lbr[COL_LAPORAN_BULANAN.HADIR]) || 0);
-      lbStatsBySiswa[lbSid].sumAl += (Number(lbr[COL_LAPORAN_BULANAN.ALPHA]) || 0);
+      var lEff = Number(lbr[COL_LAPORAN_BULANAN.HARI_EFEKTIF]) || 0;
+      var lHdr = Number(lbr[COL_LAPORAN_BULANAN.HADIR]) || 0;
+      var lS = Number(lbr[COL_LAPORAN_BULANAN.SAKIT]) || 0;
+      var lI = Number(lbr[COL_LAPORAN_BULANAN.IZIN]) || 0;
+      var lA = Number(lbr[COL_LAPORAN_BULANAN.ALPHA]) || 0;
+      var lTel = Number(lbr[COL_LAPORAN_BULANAN.TERLAMBAT]) || 0;
+      if (!lbStatsBySiswa[lbSid]) lbStatsBySiswa[lbSid] = { sumEf: 0, sumHd: 0, sumAl: 0, sumTel: 0 };
+      lbStatsBySiswa[lbSid].sumEf += lEff;
+      lbStatsBySiswa[lbSid].sumHd += lHdr;
+      lbStatsBySiswa[lbSid].sumAl += lA;
+      lbStatsBySiswa[lbSid].sumTel += lTel;
+
+      var lbM = String(lbr[COL_LAPORAN_BULANAN.BULAN] || '').trim().toLowerCase();
+      if (lbM === bulanLow) {
+        if (!lbCurMonthByKelas[lbKls]) lbCurMonthByKelas[lbKls] = { eff: 0, hdr: 0, filled: 0 };
+        lbCurMonthByKelas[lbKls].eff += lEff;
+        lbCurMonthByKelas[lbKls].hdr += lHdr;
+        lbCurMonthByKelas[lbKls].filled += 1;
+        totBulEff += lEff; totBulHdr += lHdr; totBulS += lS; totBulI += lI; totBulA += lA; totBulTel += lTel;
+      }
     }
 
     var topStudents = [];
@@ -784,10 +812,127 @@ function getUnifiedDashboardData(payload) {
         namaKelas: kTarget.namaKelas,
         jenjang: kTarget.jenjang,
         namaWaliKelas: kTarget.namaWaliKelas || '-',
-        mapels: ledgerMapels.map(function (mL) { return { idMapel: mL.idMapel, namaMapel: mL.namaMapel, kkm: mL.kkm }; }),
+        mapels: ledgerMapels.map(function (mL) { return { idMapel: mL.idMapel, namaMapel: mL.namaMapel, kelompok: mL.kelompok || 'Muatan Nasional', kkm: mL.kkm }; }),
         students: ledgerStudents
       };
     }
+
+    // 12. Ringkasan Laporan Bulanan, Checklist Tugas & Anekdot Terbaru untuk Dashboard Gabungan
+    var progBulMap = (typeof lbReadProgramRecordsMapServer === 'function')
+      ? lbReadProgramRecordsMapServer(ss, tahun, semAll ? settings.semester : semester, '')
+      : {};
+    var anekdotAllDash = (typeof lbReadAnekdotRowsServer === 'function')
+      ? lbReadAnekdotRowsServer(ss, tahun, semAll ? settings.semester : semester, '')
+      : [];
+    var anekdotByKelasCnt = {};
+    var recentAnekdot = [];
+    for (var anI = anekdotAllDash.length - 1; anI >= 0; anI--) {
+      var anObj = anekdotAllDash[anI];
+      if (!scopedKelasSet[anObj.idKelas]) continue;
+      anekdotByKelasCnt[anObj.idKelas] = (anekdotByKelasCnt[anObj.idKelas] || 0) + 1;
+      if (recentAnekdot.length < 8) {
+        recentAnekdot.push({
+          idAnekdot: anObj.idAnekdot,
+          namaKelas: scopedKelasSet[anObj.idKelas].namaKelas,
+          namaSiswa: anObj.namaSiswa,
+          tanggal: anObj.tanggal || anObj.bulan,
+          kejadian: anObj.kejadian,
+          tindakLanjut: anObj.tindakLanjut
+        });
+      }
+    }
+
+    var classBulananMap = {};
+    for (var cb = 0; cb < scopedKelasList.length; cb++) {
+      var koB = scopedKelasList[cb];
+      var sInK = (siswaByKelas[koB.idKelas] || []).length;
+      var lbK = lbCurMonthByKelas[koB.idKelas] || { eff: 0, hdr: 0, filled: 0 };
+      var hasKeh = lbK.filled > 0;
+      var hasQaB = Boolean(qaFilledByKelas[koB.idKelas] > 0 || progBulMap[koB.idKelas + '|' + bulanLow + '|QA_EVAL']);
+      var hasAsikB = Boolean(progBulMap[koB.idKelas + '|' + bulanLow + '|ASIK']);
+      var hasNumB = Boolean(progBulMap[koB.idKelas + '|' + bulanLow + '|NUMERASI']);
+      var hasLitB = Boolean(progBulMap[koB.idKelas + '|' + bulanLow + '|LITERASI']);
+      var hasAnkB = Boolean(anekdotByKelasCnt[koB.idKelas] > 0);
+      var hasMpB = Boolean(progBulMap[koB.idKelas + '|semester|MY_PROJECT']);
+      var kompDone = (hasKeh ? 1 : 0) + (hasQaB ? 1 : 0) + (hasAsikB ? 1 : 0) + (hasNumB ? 1 : 0) + (hasLitB ? 1 : 0) + (hasAnkB ? 1 : 0) + (hasMpB ? 1 : 0);
+      classBulananMap[koB.idKelas] = {
+        totalSiswa: sInK,
+        filledKehadiran: lbK.filled,
+        hadirPct: lbK.eff > 0 ? Math.round((lbK.hdr / lbK.eff) * 100) : null,
+        komponenTerisi: kompDone,
+        komponenTotal: 7,
+        detail: {
+          kehadiran: hasKeh,
+          qa: hasQaB,
+          asik: hasAsikB,
+          numerasi: hasNumB,
+          literasi: hasLitB,
+          anekdot: hasAnkB,
+          myProject: hasMpB
+        }
+      };
+    }
+
+    var todoItems = [];
+    for (var td = 0; td < scopedKelasList.length && todoItems.length < 12; td++) {
+      var kTd = scopedKelasList[td];
+      var cbTd = classBulananMap[kTd.idKelas] || {};
+      var rdTd = readinessMatrix[td] || {};
+      if (!auth.user.isGuruMapel) {
+        if (cbTd.totalSiswa > 0 && cbTd.filledKehadiran < cbTd.totalSiswa) {
+          todoItems.push({
+            label: 'Kehadiran Bulanan (' + bulanAktif + ') Kelas ' + kTd.namaKelas,
+            detail: cbTd.filledKehadiran + ' / ' + cbTd.totalSiswa + ' siswa terisi',
+            targetTab: 'laporan_bulanan'
+          });
+        }
+        var progMissing = [];
+        if (cbTd.detail && !cbTd.detail.asik) progMissing.push('ASIK');
+        if (cbTd.detail && !cbTd.detail.numerasi) progMissing.push('Numerasi');
+        if (cbTd.detail && !cbTd.detail.literasi) progMissing.push('Literasi');
+        if (progMissing.length > 0 && cbTd.totalSiswa > 0) {
+          todoItems.push({
+            label: 'Program Bulanan (' + bulanAktif + ') Kelas ' + kTd.namaKelas,
+            detail: 'Belum tersimpan: ' + progMissing.join(', '),
+            targetTab: 'laporan_bulanan'
+          });
+        }
+        if ((rdTd.qaPct || 0) < 100 && cbTd.totalSiswa > 0) {
+          todoItems.push({
+            label: 'Rapor QA Kelas ' + kTd.namaKelas,
+            detail: 'Keterisian ' + (rdTd.qaPct || 0) + '%',
+            targetTab: 'rapor_qa'
+          });
+        }
+        if ((rdTd.pdPct || 0) < 100 && cbTd.totalSiswa > 0) {
+          todoItems.push({
+            label: 'Pengembangan Diri Kelas ' + kTd.namaKelas,
+            detail: 'Keterisian ' + (rdTd.pdPct || 0) + '%',
+            targetTab: 'rapor_akademik'
+          });
+        }
+      }
+      if ((rdTd.sasPct || 0) < 100 && cbTd.totalSiswa > 0) {
+        todoItems.push({
+          label: 'Analisis SAS & Nilai Rapor Kelas ' + kTd.namaKelas,
+          detail: 'Kelengkapan nilai mapel ' + (rdTd.sasPct || 0) + '%',
+          targetTab: 'sas_analisis'
+        });
+      }
+    }
+
+    var bulananOverview = {
+      bulanAktif: bulanAktif,
+      activeMonths: activeMonths,
+      kehadiranPct: totBulEff > 0 ? Math.round((totBulHdr / totBulEff) * 100) : 0,
+      totalSakit: totBulS,
+      totalIzin: totBulI,
+      totalAlfa: totBulA,
+      totalTerlambat: totBulTel,
+      classBulananMap: classBulananMap,
+      recentAnekdot: recentAnekdot,
+      todoItems: todoItems
+    };
 
     return {
       status: 'success',
@@ -827,6 +972,7 @@ function getUnifiedDashboardData(payload) {
       soalTersulit: soalTersulit,
       selisihLmSas: selisihLmSas,
       readinessMatrix: readinessMatrix,
+      bulananOverview: bulananOverview,
       mapelStats: mapelStats,
       remedialList: remedialList,
       qaAspekStats: qaAspekStats,

@@ -850,7 +850,7 @@ function populateAllTahunAjaranSelects(setOpt) {
 
   var standardIds = [
     'filterTahunAjaran', 'sasFilterTahun', 'raFilterTahun', 'qaFilterTahun',
-    'dashFilterTahun', 'dashBulFilterTahun', 'lbFilterTahun', 'pcFilterTahun',
+    'dashFilterTahun', 'lbFilterTahun', 'pcFilterTahun',
     'progFilterTahun', 'resetTahunSelect', 'setTahunAjaran', 'regTahunAjaran',
     'archiveUsersTahun', 'sasCopySrcTahun', 'raCopySrcTahun', 'qaCopySrcTahun', 'admQaTahun'
   ];
@@ -1812,7 +1812,7 @@ function applyAuthUIState() {
 
   document.getElementById('sidebarUserName').textContent = uName;
   document.getElementById('sidebarUserRole').textContent = uRole;
-  var hBulUser = document.getElementById('dashBulHeroUserName');
+  var hBulUser = document.getElementById('dashGuruUserName');
   var hRapUser = document.getElementById('dashHeroUserName');
   if (hBulUser) hBulUser.textContent = uName;
   if (hRapUser) hRapUser.textContent = uName;
@@ -2524,8 +2524,8 @@ function bootstrapAuthenticatedWorkspace() {
       }
     }
 
-    // Halaman pertama setelah login: Dashboard Bulanan
-    switchMainTab('dashboard_bulanan');
+    // Halaman pertama setelah login: Dashboard Terpadu
+    switchMainTab('dashboard');
   }).catch(function (err) {
     showToast('Gagal memuat workspace: ' + err, 'error');
   });
@@ -2577,6 +2577,7 @@ function updateHeaderAndFilterControls() {
 }
 
 function switchMainTab(tabName) {
+  if (tabName === 'dashboard_bulanan') tabName = 'dashboard';
   var roles = getCurrentRoleFlags();
   if (tabName === 'rapor_outstanding') {
     tabName = roles.canInputWali ? 'input' : 'rekap';
@@ -2591,7 +2592,7 @@ function switchMainTab(tabName) {
   }
   if (roles.isGuruMapel && (tabName === 'input' || tabName === 'rekap' || tabName === 'cetak' || tabName === 'rapor_akademik' || tabName === 'rapor_qa' || tabName === 'pusat_cetak' || tabName === 'laporan_bulanan')) {
     showToast('Menu tersebut khusus Admin dan Wali Kelas.', 'warning');
-    tabName = 'dashboard_bulanan';
+    tabName = 'dashboard';
   }
   if (tabName === 'input' && !roles.canInputWali) {
     showToast('Pengisian nilai dilakukan oleh Wali Kelas atau Admin Pimpinan.', 'warning');
@@ -2602,8 +2603,6 @@ function switchMainTab(tabName) {
   var isOutstandingTab = (tabName === 'input' || tabName === 'rekap' || tabName === 'cetak');
 
   document.getElementById('viewDashboard').classList.toggle('hidden', tabName !== 'dashboard');
-  var vwDashBul = document.getElementById('viewDashboardBulanan');
-  if (vwDashBul) vwDashBul.classList.toggle('hidden', tabName !== 'dashboard_bulanan');
   var vwSiswaWali = document.getElementById('viewSiswaWali');
   if (vwSiswaWali) vwSiswaWali.classList.toggle('hidden', tabName !== 'siswa_wali');
   var vwSas = document.getElementById('viewSas');
@@ -2662,7 +2661,7 @@ function switchMainTab(tabName) {
   for (var m = 0; m < mobBtns.length; m++) {
     var mb = mobBtns[m];
     var mk = mb.getAttribute('data-mobnav');
-    var mAct = (mk === tabName) || (mk === 'pusat_cetak' && tabName === 'pusat_cetak') || (mk === 'dashboard_bulanan' && tabName === 'laporan_bulanan');
+    var mAct = (mk === tabName) || (mk === 'pusat_cetak' && tabName === 'pusat_cetak') || (mk === 'laporan_bulanan' && tabName === 'laporan_bulanan');
     mb.classList.toggle('text-robbaniBlue', mAct);
     mb.classList.toggle('bg-sky-50', mAct);
     mb.classList.toggle('font-extrabold', mAct);
@@ -2674,7 +2673,6 @@ function switchMainTab(tabName) {
   }
 
   if (tabName === 'dashboard') initDashboardView(true);
-  else if (tabName === 'dashboard_bulanan' && typeof initDashboardBulananView === 'function') initDashboardBulananView(true);
   else if (tabName === 'siswa_wali' && typeof initWaliSiswaView === 'function') initWaliSiswaView();
   else if (tabName === 'sas_analisis' && typeof initSasView === 'function') initSasView();
   else if (tabName === 'rapor_akademik' && typeof initRaporAkademikView === 'function') initRaporAkademikView();
@@ -2731,11 +2729,9 @@ function forceRefreshWorkspace() {
   invalidateClientCache('all');
   if (APP_STATE.activeTab === 'pengaturan') {
     initSettingsView();
-  } else if (APP_STATE.activeTab === 'dashboard') {
+  } else if (APP_STATE.activeTab === 'dashboard' || APP_STATE.activeTab === 'dashboard_bulanan') {
     _dashInitialized = false;
-    initDashboardView();
-  } else if (APP_STATE.activeTab === 'dashboard_bulanan' && typeof initDashboardBulananView === 'function') {
-    initDashboardBulananView(true);
+    initDashboardView(true);
   } else if (APP_STATE.activeTab === 'sas_analisis' && typeof loadSasWorkspace === 'function') {
     loadSasWorkspace(true);
   } else if (APP_STATE.activeTab === 'rapor_akademik' && typeof loadRaporAkademikWorkspace === 'function') {
@@ -2823,17 +2819,20 @@ function _initPreviewMockDb() {
       { idPengguna: 'USR-202611-004', nama: 'Ustadz Farhan (Pendaftar)', namaPengguna: 'Ustadz Farhan (Pendaftar)', peran: 'Guru Mapel', idKelas: '', namaKelas: '', mapelAmpu: ['Pendidikan Jasmani, Olahraga, dan Kesehatan'], kelasAmpu: ['KLS-202611-001'], penugasanMapel: [{ idMapel: 'MPL-202611-007', namaMapel: 'Pendidikan Jasmani, Olahraga, dan Kesehatan', kelasIds: ['KLS-202611-001'] }], status: 'Menunggu', catatanDaftar: 'Daftar mandiri pratinjau' }
     ],
     mapel: [
-      { idMapel: 'MPL-202611-001', urutan: 1, kelompok: 'Muatan Nasional', namaMapel: 'Pendidikan Agama Islam', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
+      { idMapel: 'MPL-202611-001', urutan: 1, kelompok: 'Muatan Nasional', namaMapel: 'Pendidikan Agama Islam dan Budi Pekerti', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
       { idMapel: 'MPL-202611-002', urutan: 2, kelompok: 'Muatan Nasional', namaMapel: 'Pendidikan Pancasila', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
       { idMapel: 'MPL-202611-003', urutan: 3, kelompok: 'Muatan Nasional', namaMapel: 'Bahasa Indonesia', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
       { idMapel: 'MPL-202611-004', urutan: 4, kelompok: 'Muatan Nasional', namaMapel: 'Matematika', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
       { idMapel: 'MPL-202611-005', urutan: 5, kelompok: 'Muatan Nasional', namaMapel: 'Ilmu Pengetahuan Alam dan Sosial', jenjangBerlaku: '3,4,5,6', kkmDefault: 80, status: 'Aktif' },
       { idMapel: 'MPL-202611-006', urutan: 6, kelompok: 'Muatan Nasional', namaMapel: 'Seni dan Budaya', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
       { idMapel: 'MPL-202611-007', urutan: 7, kelompok: 'Muatan Nasional', namaMapel: 'Pendidikan Jasmani, Olahraga, dan Kesehatan', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
-      { idMapel: 'MPL-202611-008', urutan: 8, kelompok: 'Muatan Lokal', namaMapel: 'Bahasa Inggris', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
-      { idMapel: 'MPL-202611-009', urutan: 9, kelompok: 'Muatan Lokal', namaMapel: 'Bahasa Arab', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
-      { idMapel: 'MPL-202611-010', urutan: 10, kelompok: 'Muatan Lokal', namaMapel: 'Budaya dan Bahasa Banjar', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
-      { idMapel: 'MPL-202611-011', urutan: 11, kelompok: 'Muatan Lokal', namaMapel: 'Teknologi Informasi dan Komunikasi', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' }
+      { idMapel: 'MPL-202611-008', urutan: 8, kelompok: 'Muatan Nasional', namaMapel: 'Bahasa Inggris', jenjangBerlaku: '3,4,5,6', kkmDefault: 80, status: 'Aktif' },
+      { idMapel: 'MPL-202611-009', urutan: 9, kelompok: 'Muatan Lokal', namaMapel: 'Bahasa Inggris', jenjangBerlaku: '1,2', kkmDefault: 80, status: 'Aktif' },
+      { idMapel: 'MPL-202611-010', urutan: 10, kelompok: 'Muatan Lokal', namaMapel: 'Bahasa Arab', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
+      { idMapel: 'MPL-202611-011', urutan: 11, kelompok: 'Muatan Lokal', namaMapel: 'Budaya dan Bahasa Banjar', jenjangBerlaku: '1,2,3,4,5,6', kkmDefault: 80, status: 'Aktif' },
+      { idMapel: 'MPL-202611-012', urutan: 12, kelompok: 'Muatan Lokal', namaMapel: 'Teknologi Informasi dan Komunikasi', jenjangBerlaku: '1,2,3,4', kkmDefault: 80, status: 'Aktif' },
+      { idMapel: 'MPL-202611-013', urutan: 13, kelompok: 'Muatan Lokal', namaMapel: 'Koding dan Kecerdasan Artifisial', jenjangBerlaku: '5', kkmDefault: 80, status: 'Aktif' },
+      { idMapel: 'MPL-202611-014', urutan: 14, kelompok: 'Muatan Lokal', namaMapel: 'Pendidikan Al Quran', jenjangBerlaku: '6', kkmDefault: 80, status: 'Aktif' }
     ],
     siswa: [
       { idSiswa: 'SIS-202611-001', namaSiswa: 'Abelia Bilqis Avriananda', nis: '191222', nisn: '0136505337', idKelas: 'KLS-202611-001', namaKelas: '1', fase: 'A', status: 'Aktif' },

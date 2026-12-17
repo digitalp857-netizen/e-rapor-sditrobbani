@@ -434,6 +434,46 @@
         </div>
       </div>
 
+      <div class="pt-3 border-t border-slate-100 space-y-3">
+        <div>
+          <div class="font-extrabold text-slate-800">Target Program Bulanan (Numerasi, Literasi &amp; My Project per Jenjang)</div>
+          <p class="text-[10px] text-slate-500 mt-0.5">Dipakai otomatis sebagai target perhitungan persentase bulanan di input Wali Kelas dan Rekap Sekolah.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
+          <div class="text-[11px] font-extrabold text-robbaniNavy">Skor Maksimal Numerasi per Pekan (per Kelas)</div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <div><label for="setNumMax1" class="block text-[10px] font-bold text-slate-600 mb-0.5">Kls 1</label><input type="number" id="setNumMax1" min="1" max="200" value="10" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center"></div>
+            <div><label for="setNumMax2" class="block text-[10px] font-bold text-slate-600 mb-0.5">Kls 2</label><input type="number" id="setNumMax2" min="1" max="200" value="15" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center"></div>
+            <div><label for="setNumMax3" class="block text-[10px] font-bold text-slate-600 mb-0.5">Kls 3</label><input type="number" id="setNumMax3" min="1" max="200" value="20" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center"></div>
+            <div><label for="setNumMax4" class="block text-[10px] font-bold text-slate-600 mb-0.5">Kls 4</label><input type="number" id="setNumMax4" min="1" max="200" value="30" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center"></div>
+            <div><label for="setNumMax5" class="block text-[10px] font-bold text-slate-600 mb-0.5">Kls 5</label><input type="number" id="setNumMax5" min="1" max="200" value="30" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center"></div>
+            <div><label for="setNumMax6" class="block text-[10px] font-bold text-slate-600 mb-0.5">Kls 6</label><input type="number" id="setNumMax6" min="1" max="200" value="30" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center"></div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+          <div class="text-[11px] font-extrabold text-amber-900">Target Literasi per Bulan (Jumlah Buku &amp; Keterangan)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <span class="sm:col-span-2 font-bold text-slate-700">Kelas 1&ndash;2</span>
+            <input type="number" id="setLitTarget12" min="1" max="50" value="4" aria-label="Target buku kelas 1-2" class="sm:col-span-2 border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center">
+            <input type="text" id="setLitKet12" aria-label="Keterangan literasi kelas 1-2" class="sm:col-span-8 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <span class="sm:col-span-2 font-bold text-slate-700">Kelas 3&ndash;4</span>
+            <input type="number" id="setLitTarget34" min="1" max="50" value="1" aria-label="Target buku kelas 3-4" class="sm:col-span-2 border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center">
+            <input type="text" id="setLitKet34" aria-label="Keterangan literasi kelas 3-4" class="sm:col-span-8 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <span class="sm:col-span-2 font-bold text-slate-700">Kelas 5&ndash;6</span>
+            <input type="number" id="setLitTarget56" min="1" max="50" value="1" aria-label="Target buku kelas 5-6" class="sm:col-span-2 border border-slate-200 rounded-lg px-2 py-1.5 font-bold bg-white text-center">
+            <input type="text" id="setLitKet56" aria-label="Keterangan literasi kelas 5-6" class="sm:col-span-8 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+        </div>
+        <div>
+          <label for="setMyProjectTema" class="block font-bold text-slate-700 mb-1">Tema My Project / Green Impact Project</label>
+          <input type="text" id="setMyProjectTema" placeholder="Green Today, Better Tomorrow" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold bg-slate-50/50">
+        </div>
+      </div>
+
       <div class="pt-3 border-t border-slate-100">
         <label for="setTemplateCatatanWaliText" class="block font-bold text-slate-700 mb-1">Bank Template Catatan Wali Kelas (1 baris = 1 pilihan cepat di Laporan Bulanan)</label>
         <textarea id="setTemplateCatatanWaliText" rows="4" placeholder="Tingkatkan kembali fokus dan kedisiplinan Ananda di kelas.&#10;Alhamdulillah prestasi dan adab Ananda bulan ini sangat membanggakan." class="w-full border border-slate-200 rounded-xl p-2.5 text-[11px] bg-slate-50/50"></textarea>
@@ -1022,6 +1062,9 @@
           <p class="text-[11px] text-slate-500">Atur mata pelajaran Muatan Nasional &amp; Muatan Lokal, jenjang berlaku, dan KKM bawaan secara fleksibel.</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" id="btnSyncOfficialMapel" onclick="syncOfficialMapelDefaultsAction()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+            Terapkan Mapel Resmi
+          </button>
           <button type="button" onclick="openMapelFormModal('', 'Muatan Nasional')" class="px-3 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-xs font-extrabold cursor-pointer">
             + Muatan Nasional
           </button>
@@ -1030,10 +1073,20 @@
           </button>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-[11px]">
-        <button type="button" id="btnMapelFiltAll" onclick="setMasterMapelFilter('ALL')" class="px-3 py-1 rounded-full bg-robbaniNavy text-white font-extrabold cursor-pointer">Semua Muatan</button>
-        <button type="button" id="btnMapelFiltNas" onclick="setMasterMapelFilter('Muatan Nasional')" class="px-3 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-robbaniBlue border border-sky-200 font-bold cursor-pointer">A. Muatan Nasional (<span id="cntMapelNas">0</span>)</button>
-        <button type="button" id="btnMapelFiltLok" onclick="setMasterMapelFilter('Muatan Lokal')" class="px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer">B. Muatan Lokal (<span id="cntMapelLok">0</span>)</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="btnMapelFiltAll" onclick="setMasterMapelFilter('ALL')" class="px-3 py-1 rounded-full bg-robbaniNavy text-white font-extrabold cursor-pointer">Semua Muatan</button>
+          <button type="button" id="btnMapelFiltNas" onclick="setMasterMapelFilter('Muatan Nasional')" class="px-3 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-robbaniBlue border border-sky-200 font-bold cursor-pointer">A. Muatan Nasional (<span id="cntMapelNas">0</span>)</button>
+          <button type="button" id="btnMapelFiltLok" onclick="setMasterMapelFilter('Muatan Lokal')" class="px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer">B. Muatan Lokal (<span id="cntMapelLok">0</span>)</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="text-[10px] font-bold text-slate-500 mr-0.5">Jenjang:</span>
+          <button type="button" data-mapel-jfilt="ALL" onclick="setMasterMapelJenjangFilter('ALL')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold cursor-pointer">Semua</button>
+          <button type="button" data-mapel-jfilt="1-2" onclick="setMasterMapelJenjangFilter('1-2')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Kls 1&ndash;2</button>
+          <button type="button" data-mapel-jfilt="3-4" onclick="setMasterMapelJenjangFilter('3-4')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Kls 3&ndash;4</button>
+          <button type="button" data-mapel-jfilt="5" onclick="setMasterMapelJenjangFilter('5')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Kls 5</button>
+          <button type="button" data-mapel-jfilt="6" onclick="setMasterMapelJenjangFilter('6')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Kls 6</button>
+        </div>
       </div>
     </div>
 

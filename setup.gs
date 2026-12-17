@@ -21,6 +21,8 @@ var SHEET_NAMES = {
   MASTER_QA: 'MasterIndikatorQa',
   NILAI_QA: 'NilaiQa',
   LAPORAN_BULANAN: 'LaporanBulanan',
+  LAPBUL_PROGRAM: 'LaporanBulananProgram',
+  ANEKDOT: 'CatatanAnekdot',
   SOAL_SAS: 'PengumpulanSoalSas'
 };
 
@@ -39,7 +41,9 @@ var DB_SCHEMA = {
   DataPengembanganDiri: ['IDPd', 'Timestamp', 'TahunAjaran', 'Semester', 'IDKelas', 'IDSiswa', 'IcbNilai', 'LiterasiNilai', 'LiterasiBukuJson', 'EkskulNilai', 'EkskulNama', 'EkskulKeterampilan', 'PramukaNilai', 'PramukaJabatan', 'PramukaKeterampilan', 'Sikap', 'Kedisiplinan', 'Kebersihan', 'Sakit', 'Izin', 'Alpha', 'TinggiBadan', 'BeratBadan', 'Pendengaran', 'Penglihatan', 'Gigi', 'KesehatanLainnya', 'CatatanGuru', 'DiisiOleh'],
   MasterIndikatorQa: ['IDIndikatorQa', 'TahunAjaran', 'Semester', 'Jenjang', 'NoAspek', 'KodeAspek', 'NamaAspek', 'KodeIndikator', 'TeksIndikator', 'Urutan', 'Status'],
   NilaiQa: ['IDNilaiQa', 'Timestamp', 'TahunAjaran', 'Semester', 'IDKelas', 'IDSiswa', 'BulanHeaderJson', 'SkorBulanJson', 'RingkasanAspekJson', 'DiisiOleh'],
-  LaporanBulanan: ['IDLaporan', 'Timestamp', 'TahunAjaran', 'Semester', 'Bulan', 'IDKelas', 'IDSiswa', 'HariEfektif', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Sikap', 'Kedisiplinan', 'Kebersihan', 'TinggiBadan', 'BeratBadan', 'BukuLiterasi', 'EkskulCatatan', 'CatatanWali', 'DiisiOleh'],
+  LaporanBulanan: ['IDLaporan', 'Timestamp', 'TahunAjaran', 'Semester', 'Bulan', 'IDKelas', 'IDSiswa', 'HariEfektif', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Sikap', 'Kedisiplinan', 'Kebersihan', 'TinggiBadan', 'BeratBadan', 'BukuLiterasi', 'EkskulCatatan', 'CatatanWali', 'DiisiOleh', 'Terlambat'],
+  LaporanBulananProgram: ['IDLapbulProg', 'Timestamp', 'TahunAjaran', 'Semester', 'Bulan', 'IDKelas', 'JenisProgram', 'DataJson', 'EvaluasiRtl', 'DiisiOleh'],
+  CatatanAnekdot: ['IDAnekdot', 'Timestamp', 'TahunAjaran', 'Semester', 'Bulan', 'IDKelas', 'IDSiswa', 'NamaSiswa', 'Tanggal', 'Kejadian', 'TindakLanjut', 'DiisiOleh'],
   PengumpulanSoalSas: ['IDPengumpulan', 'Timestamp', 'TahunAjaran', 'Semester', 'IDKelas', 'NamaKelas', 'IDMapel', 'NamaMapel', 'IDGuru', 'NamaGuru', 'NamaFile', 'MimeType', 'UkuranByte', 'DriveFileId', 'DriveFileUrl', 'CatatanGuru', 'StatusVerifikasi', 'CatatanAdmin', 'UpdatedAt']
 };
 
@@ -58,7 +62,9 @@ var COL_KONFIG_PD  = { ID: 0, TAHUN: 1, SEMESTER: 2, ID_KELAS: 3, MATERI_ICB_JSO
 var COL_PD         = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, ID_KELAS: 4, ID_SISWA: 5, ICB_NILAI: 6, LIT_NILAI: 7, LIT_BUKU_JSON: 8, EKSKUL_NILAI: 9, EKSKUL_NAMA: 10, EKSKUL_KET: 11, PRAMUKA_NILAI: 12, PRAMUKA_JAB: 13, PRAMUKA_KET: 14, SIKAP: 15, DISIPLIN: 16, KEBERSIHAN: 17, SAKIT: 18, IZIN: 19, ALPHA: 20, TINGGI: 21, BERAT: 22, PENDENGARAN: 23, PENGLIHATAN: 24, GIGI: 25, LAINNYA: 26, CATATAN_GURU: 27, DIISI_OLEH: 28 };
 var COL_MASTER_QA  = { ID: 0, TAHUN: 1, SEMESTER: 2, JENJANG: 3, NO_ASPEK: 4, KODE_ASPEK: 5, NAMA_ASPEK: 6, KODE_IND: 7, TEKS_IND: 8, URUTAN: 9, STATUS: 10 };
 var COL_NILAI_QA   = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, ID_KELAS: 4, ID_SISWA: 5, BULAN_JSON: 6, SKOR_JSON: 7, RINGKASAN_JSON: 8, DIISI_OLEH: 9 };
-var COL_LAPORAN_BULANAN = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, BULAN: 4, ID_KELAS: 5, ID_SISWA: 6, HARI_EFEKTIF: 7, HADIR: 8, SAKIT: 9, IZIN: 10, ALPHA: 11, SIKAP: 12, DISIPLIN: 13, KEBERSIHAN: 14, TINGGI: 15, BERAT: 16, LITERASI: 17, EKSKUL: 18, CATATAN: 19, DIISI_OLEH: 20 };
+var COL_LAPORAN_BULANAN = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, BULAN: 4, ID_KELAS: 5, ID_SISWA: 6, HARI_EFEKTIF: 7, HADIR: 8, SAKIT: 9, IZIN: 10, ALPHA: 11, SIKAP: 12, DISIPLIN: 13, KEBERSIHAN: 14, TINGGI: 15, BERAT: 16, LITERASI: 17, EKSKUL: 18, CATATAN: 19, DIISI_OLEH: 20, TERLAMBAT: 21 };
+var COL_LAPBUL_PROG = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, BULAN: 4, ID_KELAS: 5, JENIS: 6, DATA_JSON: 7, EVALUASI: 8, DIISI_OLEH: 9 };
+var COL_ANEKDOT    = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, BULAN: 4, ID_KELAS: 5, ID_SISWA: 6, NAMA_SISWA: 7, TANGGAL: 8, KEJADIAN: 9, TINDAK_LANJUT: 10, DIISI_OLEH: 11 };
 var COL_SOAL_SAS   = { ID: 0, TIMESTAMP: 1, TAHUN: 2, SEMESTER: 3, ID_KELAS: 4, NAMA_KELAS: 5, ID_MAPEL: 6, NAMA_MAPEL: 7, ID_GURU: 8, NAMA_GURU: 9, NAMA_FILE: 10, MIME: 11, UKURAN: 12, DRIVE_ID: 13, DRIVE_URL: 14, CATATAN_GURU: 15, STATUS: 16, CATATAN_ADMIN: 17, UPDATED_AT: 18 };
 
 /**
@@ -272,22 +278,33 @@ function seedInitialDataConditional(ss, emptyFlags) {
   if (emptyFlags[SHEET_NAMES.MAPEL]) {
     var sheetMapel = ss.getSheetByName(SHEET_NAMES.MAPEL);
     if (sheetMapel && sheetMapel.getLastRow() <= 1) {
-      var defaultMapel = [
-        ['MPL-' + ym + '-001', 1, 'Muatan Nasional', 'Pendidikan Agama Islam', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-002', 2, 'Muatan Nasional', 'Pendidikan Pancasila', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-003', 3, 'Muatan Nasional', 'Bahasa Indonesia', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-004', 4, 'Muatan Nasional', 'Matematika', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-005', 5, 'Muatan Nasional', 'Ilmu Pengetahuan Alam dan Sosial', '3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-006', 6, 'Muatan Nasional', 'Seni dan Budaya', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-007', 7, 'Muatan Nasional', 'Pendidikan Jasmani, Olahraga, dan Kesehatan', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-008', 8, 'Muatan Lokal', 'Bahasa Inggris', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-009', 9, 'Muatan Lokal', 'Bahasa Arab', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-010', 10, 'Muatan Lokal', 'Budaya dan Bahasa Banjar', '1,2,3,4,5,6', 80, 'Aktif'],
-        ['MPL-' + ym + '-011', 11, 'Muatan Lokal', 'Teknologi Informasi dan Komunikasi', '1,2,3,4,5,6', 80, 'Aktif']
-      ];
+      var defaultMapel = getOfficialDefaultMapelRowsServer(ym);
       sheetMapel.getRange(2, 1, defaultMapel.length, DB_SCHEMA.MasterMapel.length).setValues(defaultMapel);
     }
   }
+}
+
+/**
+ * Daftar Mata Pelajaran resmi per jenjang sesuai struktur kurikulum sekolah
+ */
+function getOfficialDefaultMapelRowsServer(ym) {
+  var prefix = ym || Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyyMM');
+  return [
+    ['MPL-' + prefix + '-001', 1, 'Muatan Nasional', 'Pendidikan Agama Islam dan Budi Pekerti', '1,2,3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-002', 2, 'Muatan Nasional', 'Pendidikan Pancasila', '1,2,3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-003', 3, 'Muatan Nasional', 'Bahasa Indonesia', '1,2,3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-004', 4, 'Muatan Nasional', 'Matematika', '1,2,3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-005', 5, 'Muatan Nasional', 'Ilmu Pengetahuan Alam dan Sosial', '3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-006', 6, 'Muatan Nasional', 'Seni dan Budaya', '1,2,3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-007', 7, 'Muatan Nasional', 'Pendidikan Jasmani, Olahraga, dan Kesehatan', '1,2,3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-008', 8, 'Muatan Nasional', 'Bahasa Inggris', '3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-009', 9, 'Muatan Lokal', 'Bahasa Inggris', '1,2', 80, 'Aktif'],
+    ['MPL-' + prefix + '-010', 10, 'Muatan Lokal', 'Bahasa Arab', '1,2,3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-011', 11, 'Muatan Lokal', 'Budaya dan Bahasa Banjar', '1,2,3,4,5,6', 80, 'Aktif'],
+    ['MPL-' + prefix + '-012', 12, 'Muatan Lokal', 'Teknologi Informasi dan Komunikasi', '1,2,3,4', 80, 'Aktif'],
+    ['MPL-' + prefix + '-013', 13, 'Muatan Lokal', 'Koding dan Kecerdasan Artifisial', '5', 80, 'Aktif'],
+    ['MPL-' + prefix + '-014', 14, 'Muatan Lokal', 'Pendidikan Al Quran', '6', 80, 'Aktif']
+  ];
 }
 
 /**
@@ -380,9 +397,11 @@ function ensureDatabaseReady() {
   if (!needsSetup) {
     var shUser = ss.getSheetByName(SHEET_NAMES.PENGGUNA);
     var shSiswa = ss.getSheetByName(SHEET_NAMES.SISWA);
-    if (!shUser || !shSiswa ||
+    var shLb = ss.getSheetByName(SHEET_NAMES.LAPORAN_BULANAN);
+    if (!shUser || !shSiswa || !shLb ||
         shUser.getLastColumn() < DB_SCHEMA.DataPengguna.length ||
-        shSiswa.getLastColumn() < DB_SCHEMA.DataSiswa.length) {
+        shSiswa.getLastColumn() < DB_SCHEMA.DataSiswa.length ||
+        shLb.getLastColumn() < DB_SCHEMA.LaporanBulanan.length) {
       needsSetup = true;
     }
   }

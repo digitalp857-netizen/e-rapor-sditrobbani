@@ -34,11 +34,52 @@ function getDefaultAturanNilaiServer() {
   };
 }
 
+function getDefaultTargetProgramBulananServer() {
+  return {
+    numerasiMaxPerPekan: { '1': 10, '2': 15, '3': 20, '4': 30, '5': 30, '6': 30 },
+    literasiTarget: {
+      '1-2': { jumlah: 4, keterangan: 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua' },
+      '3-4': { jumlah: 1, keterangan: 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman' },
+      '5-6': { jumlah: 1, keterangan: 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman' }
+    },
+    myProjectTema: 'Green Today, Better Tomorrow'
+  };
+}
+
+function normalizeTargetProgramBulananServer(srcTp, defTp) {
+  var src = (srcTp && typeof srcTp === 'object') ? srcTp : {};
+  var def = defTp || getDefaultTargetProgramBulananServer();
+  var numOut = {};
+  var srcNum = (src.numerasiMaxPerPekan && typeof src.numerasiMaxPerPekan === 'object') ? src.numerasiMaxPerPekan : {};
+  for (var j = 1; j <= 6; j++) {
+    var k = String(j);
+    var v = parseInt(srcNum[k], 10);
+    numOut[k] = (!isNaN(v) && v >= 1 && v <= 200) ? v : def.numerasiMaxPerPekan[k];
+  }
+  var litOut = {};
+  var srcLit = (src.literasiTarget && typeof src.literasiTarget === 'object') ? src.literasiTarget : {};
+  ['1-2', '3-4', '5-6'].forEach(function (grp) {
+    var sObj = (srcLit[grp] && typeof srcLit[grp] === 'object') ? srcLit[grp] : {};
+    var dObj = def.literasiTarget[grp];
+    var jml = parseInt(sObj.jumlah, 10);
+    litOut[grp] = {
+      jumlah: (!isNaN(jml) && jml >= 1 && jml <= 50) ? jml : dObj.jumlah,
+      keterangan: sanitizeInputText(sObj.keterangan || dObj.keterangan, 220) || dObj.keterangan
+    };
+  });
+  return {
+    numerasiMaxPerPekan: numOut,
+    literasiTarget: litOut,
+    myProjectTema: sanitizeInputText(src.myProjectTema || def.myProjectTema, 160) || def.myProjectTema
+  };
+}
+
 function getDefaultAturanBulananServer() {
   return {
     hariEfektifDefault: 20,
     batasKehadiranMin: 90,
     batasAlphaMaks: 3,
+    targetProgram: getDefaultTargetProgramBulananServer(),
     sections: {
       kehadiran: true,
       sikap: true,
@@ -265,6 +306,7 @@ function getRaporSettings() {
           hariEfektifDefault: Number(pBul.hariEfektifDefault) > 0 ? Math.min(31, Number(pBul.hariEfektifDefault)) : defBulanan.hariEfektifDefault,
           batasKehadiranMin: Number(pBul.batasKehadiranMin) > 0 ? Math.min(100, Number(pBul.batasKehadiranMin)) : defBulanan.batasKehadiranMin,
           batasAlphaMaks: Number(pBul.batasAlphaMaks) > 0 ? Math.min(31, Number(pBul.batasAlphaMaks)) : defBulanan.batasAlphaMaks,
+          targetProgram: normalizeTargetProgramBulananServer(pBul.targetProgram, defBulanan.targetProgram),
           sections: {
             kehadiran: pBulSec.kehadiran !== false,
             sikap: pBulSec.sikap !== false,
@@ -407,6 +449,11 @@ function saveRaporSettings(payload) {
       if (inBul.hariEfektifDefault !== undefined && !isNaN(parseInt(inBul.hariEfektifDefault, 10))) nextBulanan.hariEfektifDefault = Math.max(1, Math.min(31, parseInt(inBul.hariEfektifDefault, 10)));
       if (inBul.batasKehadiranMin !== undefined && !isNaN(parseInt(inBul.batasKehadiranMin, 10))) nextBulanan.batasKehadiranMin = Math.max(1, Math.min(100, parseInt(inBul.batasKehadiranMin, 10)));
       if (inBul.batasAlphaMaks !== undefined && !isNaN(parseInt(inBul.batasAlphaMaks, 10))) nextBulanan.batasAlphaMaks = Math.max(1, Math.min(31, parseInt(inBul.batasAlphaMaks, 10)));
+      if (inBul.targetProgram !== undefined) {
+        nextBulanan.targetProgram = normalizeTargetProgramBulananServer(inBul.targetProgram, getDefaultTargetProgramBulananServer());
+      } else if (!nextBulanan.targetProgram) {
+        nextBulanan.targetProgram = getDefaultTargetProgramBulananServer();
+      }
       if (inBul.sections && typeof inBul.sections === 'object') {
         if (!nextBulanan.sections) nextBulanan.sections = {};
         ['kehadiran', 'sikap', 'fisik', 'literasi', 'qa', 'catatan'].forEach(function (sk) {
@@ -2148,6 +2195,93 @@ function deleteMapelItem(payload) {
     SpreadsheetApp.flush();
     invalidateAppCaches();
     return { status: 'success', message: 'Mata pelajaran "' + deletedName + '" berhasil dihapus.' };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Menyelaraskan daftar MasterMapel ke struktur resmi per jenjang (tanpa menghapus ID lama yang sudah dipakai)
+ */
+function syncOfficialMapelDefaultsServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureDatabaseReady();
+    if (!payload) return { status: 'error', message: 'Data permintaan kosong.' };
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.MAPEL);
+    if (!sheet) return { status: 'error', message: 'Sheet MasterMapel belum siap.' };
+
+    var numCols = DB_SCHEMA.MasterMapel.length;
+    var existingRows = sheet.getLastRow() > 1
+      ? sheet.getRange(2, 1, sheet.getLastRow() - 1, numCols).getDisplayValues()
+      : [];
+
+    var official = getOfficialDefaultMapelRowsServer();
+    var usedRowIdx = {};
+    var updates = {};
+    var appends = [];
+
+    for (var o = 0; o < official.length; o++) {
+      var def = official[o];
+      var defKlp = String(def[COL_MAPEL.KELOMPOK] || '').trim();
+      var defNama = String(def[COL_MAPEL.NAMA] || '').trim();
+      var defJen = String(def[COL_MAPEL.JENJANG] || '').trim();
+      var defUrut = def[COL_MAPEL.URUTAN];
+      var defKkm = def[COL_MAPEL.KKM];
+
+      var matchIdx = -1;
+      // Cari pasangan yang cocok (nama sama + kelompok sama, atau upgrade nama lama PAI)
+      for (var i = 0; i < existingRows.length; i++) {
+        if (usedRowIdx[i]) continue;
+        var exNama = String(existingRows[i][COL_MAPEL.NAMA] || '').trim();
+        var exKlp = String(existingRows[i][COL_MAPEL.KELOMPOK] || '').trim();
+        var isPaiLegacy = (defNama.toLowerCase() === 'pendidikan agama islam dan budi pekerti' && exNama.toLowerCase() === 'pendidikan agama islam');
+        if (isPaiLegacy || (exNama.toLowerCase() === defNama.toLowerCase() && exKlp === defKlp)) {
+          matchIdx = i;
+          break;
+        }
+      }
+      // Fallback untuk Bahasa Inggris lama (Muatan Lokal '1,2,3,4,5,6' -> tetap pakai ID lama untuk versi Lokal 1,2)
+      if (matchIdx === -1 && defNama.toLowerCase() === 'bahasa inggris') {
+        for (var j = 0; j < existingRows.length; j++) {
+          if (usedRowIdx[j]) continue;
+          if (String(existingRows[j][COL_MAPEL.NAMA] || '').trim().toLowerCase() === 'bahasa inggris' && defKlp === 'Muatan Lokal') {
+            matchIdx = j;
+            break;
+          }
+        }
+      }
+
+      if (matchIdx !== -1) {
+        usedRowIdx[matchIdx] = true;
+        var curId = String(existingRows[matchIdx][COL_MAPEL.ID] || '').trim();
+        var curKkm = parseInt(existingRows[matchIdx][COL_MAPEL.KKM], 10) || defKkm;
+        updates[String(matchIdx + 2)] = [curId, defUrut, defKlp, defNama, defJen, curKkm, 'Aktif'];
+      } else {
+        appends.push([null, defUrut, defKlp, defNama, defJen, defKkm, 'Aktif']);
+      }
+    }
+
+    if (Object.keys(updates).length > 0) batchUpdateSheetRowsFast(sheet, updates, numCols);
+    if (appends.length > 0) {
+      var allocId = createBatchIdAllocator(sheet, COL_MAPEL.ID, 'MPL');
+      for (var a = 0; a < appends.length; a++) appends[a][COL_MAPEL.ID] = allocId();
+      sheet.getRange(sheet.getLastRow() + 1, 1, appends.length, numCols).setValues(appends);
+    }
+
+    SpreadsheetApp.flush();
+    invalidateAppCaches();
+    return {
+      status: 'success',
+      message: 'Daftar mata pelajaran resmi per jenjang (14 entri) berhasil diterapkan (' + Object.keys(updates).length + ' diperbarui, ' + appends.length + ' ditambahkan).'
+    };
   } catch (err) {
     return { status: 'error', message: err.toString() };
   } finally {
