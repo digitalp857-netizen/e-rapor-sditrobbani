@@ -507,6 +507,11 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   - Membungkus bar filter dan banner biru `#dashGuruHeroBanner` dalam `#dashStickyTopWrap` (`sticky top-[58px] md:top-[76px] z-20`) serta mengontrol visibilitasnya di `loadDashboardData()` sehingga banner tetap menempel rapi di atas saat halaman di-scroll.
 - **Verifikasi & Auto-release** ke versi **`@37`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
 
+### Baris 4 Kartu KPI Sticky Dashboard Guru Mapel & Wali Kelas `@38`
+- **4 Kartu KPI Ikut Mengambang Bersama Filter & Banner ([view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html)):**
+  - Memindahkan grid 4 kartu KPI Wali Kelas (`#dashWaliKpiStickyStrip`) dan Guru Mapel (`#dashMapelKpiStickyStrip`) ke dalam `#dashStickyTopWrap` (`sticky top-[58px] md:top-[76px] z-20`) dengan latar `bg-[#f4f7fb]/95 backdrop-blur-sm` agar kartu tetap menempel rapi di bawah banner biru saat daftar tugas/siswa di-scroll.
+- **Verifikasi & Auto-release** ke versi **`@38`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
+
 
 
 

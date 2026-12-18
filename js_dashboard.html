@@ -166,10 +166,16 @@ function loadDashboardData(forceReload) {
   var admWrap = document.getElementById('dashAdminModeWrap');
   var guruWrap = document.getElementById('dashGuruModeWrap');
   var guruHero = document.getElementById('dashGuruHeroBanner');
+  var waliKpiSticky = document.getElementById('dashWaliKpiStickyStrip');
+  var mapelKpiSticky = document.getElementById('dashMapelKpiStickyStrip');
   if (admTabStrip) admTabStrip.classList.toggle('hidden', !isAdminSchoolMode);
   if (admWrap) admWrap.classList.toggle('hidden', !isAdminSchoolMode);
   if (guruWrap) guruWrap.classList.toggle('hidden', isAdminSchoolMode);
   if (guruHero) guruHero.classList.toggle('hidden', isAdminSchoolMode);
+  if (isAdminSchoolMode) {
+    if (waliKpiSticky) waliKpiSticky.classList.add('hidden');
+    if (mapelKpiSticky) mapelKpiSticky.classList.add('hidden');
+  }
 
   var tbR = document.getElementById('tbodyDashReadiness');
   var tbAtt = document.getElementById('tbodyDashGuruAttention');
@@ -241,10 +247,14 @@ function renderGuruDashboardSection(res) {
   var btnJumpBul = document.getElementById('btnGuruJumpBulanan');
   var waliWrap = document.getElementById('dashWaliSectionWrap');
   var mapelWrap = document.getElementById('dashMapelSectionWrap');
+  var waliKpiSticky = document.getElementById('dashWaliKpiStickyStrip');
+  var mapelKpiSticky = document.getElementById('dashMapelKpiStickyStrip');
 
   if (btnJumpBul) btnJumpBul.classList.toggle('hidden', isMapelOnly);
   if (waliWrap) waliWrap.classList.toggle('hidden', isMapelOnly);
   if (mapelWrap) mapelWrap.classList.toggle('hidden', !isMapelOnly);
+  if (waliKpiSticky) waliKpiSticky.classList.toggle('hidden', isMapelOnly);
+  if (mapelKpiSticky) mapelKpiSticky.classList.toggle('hidden', !isMapelOnly);
 
   if (eyebrowEl) {
     eyebrowEl.textContent = isMapelOnly
