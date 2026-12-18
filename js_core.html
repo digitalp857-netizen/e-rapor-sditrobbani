@@ -1820,7 +1820,7 @@ function renderHeaderDropdownRoleChips(u, isLoggedIn) {
   if (dChipsEl) {
     if (mapels.length > 0) {
       dChipsEl.innerHTML = mapels.map(function (mp) {
-        return '<span class="px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[10px] font-bold text-robbaniNavy">' + escapeHtml(mp) + '</span>';
+        return '<span class="px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[10px] font-bold text-robbaniNavy">' + escapeHtmlClient(mp) + '</span>';
       }).join('');
       dChipsEl.classList.remove('hidden');
     } else {

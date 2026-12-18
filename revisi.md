@@ -485,6 +485,12 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada seluruh file `.html` & **47/47 pemeriksaan `verify.js` lolos**.
 - **Auto-release Google Apps Script** ke versi **`@34`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
 
+### Hotfix `@35`: Perbaikan `escapeHtmlClient` pada Dropdown Profil Multi-Mapel
+- **Perbaikan `ReferenceError` pasca-login ([js_core.html](js_core.html#L1823)):**
+  - Mengubah pemanggilan `escapeHtml(mp)` menjadi `escapeHtmlClient(mp)` di `renderHeaderDropdownRoleChips()` agar `applyAuthUIState()` tidak terhenti setelah login, sehingga tombol `Keluar`, daftar kelas, dan seluruh inputan Laporan Bulanan tampil normal.
+- **Pencegahan regresi (`verify.js` Check #47):** Menambahkan pemeriksaan bahwa tidak ada pemanggilan `\bescapeHtml\(` di seluruh file `.html` dan menambahkan tes unit `renderHeaderDropdownRoleChips`.
+- **Auto-release Google Apps Script** ke versi **`@35`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
+
 
 
 
