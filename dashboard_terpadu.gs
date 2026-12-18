@@ -167,6 +167,8 @@ function getUnifiedDashboardData(payload) {
     var batasKehadiranMin = Number(aturanBulanan.batasKehadiranMin) || 90;
     var batasAlphaMaks = Number(aturanBulanan.batasAlphaMaks) || 3;
     var ketuntasan = { totalDinilai: 0, totalTuntas: 0, persenTuntas: 0, totalRemedial: 0, distribusi: { A: 0, B: 0, C: 0, D: 0 } };
+    var akMinScore = null;
+    var akMaxScore = null;
     var hmCellAgg = {};
     var stuSumMap = {};
     var stuMapelScore = {};
@@ -196,6 +198,8 @@ function getUnifiedDashboardData(payload) {
       var rNum = Number(rBulatRaw);
       totalAkFilled += 1;
       sumAkRapor += rNum;
+      if (akMinScore === null || rNum < akMinScore) akMinScore = rNum;
+      if (akMaxScore === null || rNum > akMaxScore) akMaxScore = rNum;
       akFilledSlotByKelas[aKelas] = (akFilledSlotByKelas[aKelas] || 0) + 1;
 
       var ms = mapelStatsMap[aMapel];
@@ -210,7 +214,7 @@ function getUnifiedDashboardData(payload) {
       else ketuntasan.distribusi.D += 1;
 
       var hmKey = aKelas + '|' + aMapel;
-      if (!hmCellAgg[hmKey]) hmCellAgg[hmKey] = { sum: 0, cnt: 0, tuntasCnt: 0 };
+      if (!hmCellAgg[hmKey]) hmCellAgg[hmKey] = { sum: 0, cnt: 0, tuntasCnt: 0, remedialCnt: 0 };
       hmCellAgg[hmKey].sum += rNum;
       hmCellAgg[hmKey].cnt += 1;
 
@@ -223,6 +227,7 @@ function getUnifiedDashboardData(payload) {
         ketuntasan.totalTuntas += 1;
         hmCellAgg[hmKey].tuntasCnt += 1;
       } else {
+        hmCellAgg[hmKey].remedialCnt += 1;
         stuSumMap[aSiswa].remList.push(mapelById[aMapel].namaMapel + ' (' + rNum + ')');
       }
 
@@ -508,9 +513,13 @@ function getUnifiedDashboardData(payload) {
 
       var lbM = String(lbr[COL_LAPORAN_BULANAN.BULAN] || '').trim().toLowerCase();
       if (lbM === bulanLow) {
-        if (!lbCurMonthByKelas[lbKls]) lbCurMonthByKelas[lbKls] = { eff: 0, hdr: 0, filled: 0 };
+        if (!lbCurMonthByKelas[lbKls]) lbCurMonthByKelas[lbKls] = { eff: 0, hdr: 0, s: 0, i: 0, a: 0, tel: 0, filled: 0 };
         lbCurMonthByKelas[lbKls].eff += lEff;
         lbCurMonthByKelas[lbKls].hdr += lHdr;
+        lbCurMonthByKelas[lbKls].s += lS;
+        lbCurMonthByKelas[lbKls].i += lI;
+        lbCurMonthByKelas[lbKls].a += lA;
+        lbCurMonthByKelas[lbKls].tel += lTel;
         lbCurMonthByKelas[lbKls].filled += 1;
         totBulEff += lEff; totBulHdr += lHdr; totBulS += lS; totBulI += lI; totBulA += lA; totBulTel += lTel;
       }
@@ -534,7 +543,10 @@ function getUnifiedDashboardData(payload) {
       var totalAlpha = lAgg ? lAgg.sumAl : (pdAlphaBySiswa[stItem.idSiswa] || 0);
       var kehadiranPct = (lAgg && lAgg.sumEf > 0) ? Math.round((lAgg.sumHd / lAgg.sumEf) * 100) : null;
       var remArr = (sSum && Array.isArray(sSum.remList)) ? sSum.remList : [];
-      if (remArr.length > 0 || totalAlpha >= batasAlphaMaks || (kehadiranPct !== null && kehadiranPct < batasKehadiranMin)) {
+      var needsWarning = auth.user.isGuruMapel
+        ? (remArr.length > 0)
+        : (remArr.length > 0 || totalAlpha >= batasAlphaMaks || (kehadiranPct !== null && kehadiranPct < batasKehadiranMin));
+      if (needsWarning) {
         earlyWarning.push({
           idSiswa: stItem.idSiswa,
           namaSiswa: formatNamaTitleCase(stItem.namaSiswa),
@@ -571,6 +583,7 @@ function getUnifiedDashboardData(payload) {
     }
     var skorSasDash = readSheetCachedFast(ss, SHEET_NAMES.SKOR_SAS, DB_SCHEMA.SkorSas.length);
     var qAggMap = {};
+    var sasAnalyzedCtxMap = {};
     for (var sk = 0; sk < skorSasDash.length; sk++) {
       var skr = skorSasDash[sk];
       if (String(skr[COL_SKOR_SAS.TAHUN] || '').trim() !== tahun) continue;
@@ -582,6 +595,7 @@ function getUnifiedDashboardData(payload) {
       if (!scopedKelasSet[skKls] || !mapelById[skMpl] || !siswaById[skSid]) continue;
       var arrSk = parseJsonSafeServer(skr[COL_SKOR_SAS.SKOR_JSON], []);
       if (!Array.isArray(arrSk) || arrSk.length === 0) continue;
+      sasAnalyzedCtxMap[skKls + '|' + skMpl] = true;
       var skCtx = skSem + '|' + skKls + '|' + skMpl;
       var expObj = konfExpByCtx[skCtx] || ((typeof expandSasQuestionList === 'function') ? expandSasQuestionList(null) : null);
       var qMeta = (expObj && Array.isArray(expObj.questions)) ? expObj.questions : [];
@@ -874,12 +888,38 @@ function getUnifiedDashboardData(payload) {
       }
     }
 
+    var defEfektifDash = Number(aturanBulanan.hariEfektifDefault || aturanBulanan.hariEfektif || 20) || 20;
     var classBulananMap = {};
     for (var cb = 0; cb < scopedKelasList.length; cb++) {
       var koB = scopedKelasList[cb];
       var sInK = (siswaByKelas[koB.idKelas] || []).length;
-      var lbK = lbCurMonthByKelas[koB.idKelas] || { eff: 0, hdr: 0, filled: 0 };
-      var hasKeh = lbK.filled > 0;
+      var lbK = lbCurMonthByKelas[koB.idKelas] || { eff: 0, hdr: 0, s: 0, i: 0, a: 0, tel: 0, filled: 0 };
+      var krRecB = progBulMap[koB.idKelas + '|' + bulanLow + '|KEHADIRAN_RINGKAS'];
+      var krD = (krRecB && krRecB.data && typeof krRecB.data === 'object') ? krRecB.data : null;
+      var hasKrB = Boolean(krD && (Number(krD.hariEfektif) > 0 || krD.izin !== undefined || krD.sakit !== undefined || krD.alfa !== undefined || krD.terlambat !== undefined));
+      var krEffB = 0, krHdrB = 0, krSB = 0, krIB = 0, krAB = 0, krTB = 0, krDisPctB = null;
+      if (hasKrB) {
+        var krHeB = Math.max(1, Number(krD.hariEfektif) || defEfektifDash);
+        var krStuB = sInK > 0 ? sInK : (Number(krD.jumlahSiswa) || 1);
+        krEffB = krHeB * krStuB;
+        krIB = Math.max(0, Number(krD.izin) || 0);
+        krSB = Math.max(0, Number(krD.sakit) || 0);
+        krAB = Math.max(0, Number(krD.alfa) || 0);
+        krTB = Math.max(0, Number(krD.terlambat) || 0);
+        krHdrB = Math.max(0, krEffB - (krIB + krSB + krAB));
+        krDisPctB = krEffB > 0 ? Math.round(((krEffB - krTB) / krEffB) * 1000) / 10 : null;
+        if (lbK.filled === 0) {
+          totBulEff += krEffB;
+          totBulHdr += krHdrB;
+          totBulS += krSB;
+          totBulI += krIB;
+          totBulA += krAB;
+          totBulTel += krTB;
+        }
+      }
+      var useEffB = hasKrB ? krEffB : lbK.eff;
+      var useHdrB = hasKrB ? krHdrB : lbK.hdr;
+      var hasKeh = Boolean(hasKrB || lbK.filled > 0);
       var hasQaB = Boolean(qaFilledByKelas[koB.idKelas] > 0 || progBulMap[koB.idKelas + '|' + bulanLow + '|QA_EVAL']);
       var hasAsikB = Boolean(progBulMap[koB.idKelas + '|' + bulanLow + '|ASIK']);
       var hasNumB = Boolean(progBulMap[koB.idKelas + '|' + bulanLow + '|NUMERASI']);
@@ -889,8 +929,13 @@ function getUnifiedDashboardData(payload) {
       var kompDone = (hasKeh ? 1 : 0) + (hasQaB ? 1 : 0) + (hasAsikB ? 1 : 0) + (hasNumB ? 1 : 0) + (hasLitB ? 1 : 0) + (hasAnkB ? 1 : 0) + (hasMpB ? 1 : 0);
       classBulananMap[koB.idKelas] = {
         totalSiswa: sInK,
-        filledKehadiran: lbK.filled,
-        hadirPct: lbK.eff > 0 ? Math.round((lbK.hdr / lbK.eff) * 100) : null,
+        filledKehadiran: hasKrB ? sInK : lbK.filled,
+        hadirPct: useEffB > 0 ? Math.round((useHdrB / useEffB) * 100) : null,
+        disiplinPct: hasKrB ? krDisPctB : (lbK.eff > 0 ? Math.round(((lbK.eff - (lbK.tel || 0)) / lbK.eff) * 1000) / 10 : null),
+        sakit: hasKrB ? krSB : (lbK.s || 0),
+        izin: hasKrB ? krIB : (lbK.i || 0),
+        alfa: hasKrB ? krAB : (lbK.a || 0),
+        terlambat: hasKrB ? krTB : (lbK.tel || 0),
         komponenTerisi: kompDone,
         komponenTotal: 7,
         detail: {
@@ -904,6 +949,243 @@ function getUnifiedDashboardData(payload) {
         }
       };
     }
+
+    var waliBulananRekap = null;
+    if (!auth.user.isGuruMapel && scopedKelasList.length > 0) {
+      var wkObj = scopedKelasList[0];
+      var wkId = wkObj.idKelas;
+      var wkStList = siswaByKelas[wkId] || [];
+      var wkTotStu = wkStList.length;
+      var wkCb = classBulananMap[wkId] || {};
+      var semUseRekap = semAll ? settings.semester : semester;
+      var qaMetaRekap = (Array.isArray(settings.qaAspekMeta) && settings.qaAspekMeta.length === 8)
+        ? settings.qaAspekMeta
+        : ((typeof getDefaultQaAspekMetaServer === 'function') ? getDefaultQaAspekMetaServer() : []);
+
+      // 1. Laporan QA (QA_EVAL bulan terpilih)
+      var qaRecW = progBulMap[wkId + '|' + bulanLow + '|QA_EVAL'];
+      var qaAspW = (qaRecW && qaRecW.data && qaRecW.data.aspekPct && typeof qaRecW.data.aspekPct === 'object') ? qaRecW.data.aspekPct : {};
+      var qaSumW = 0, qaCntW = 0, qaLowPct = null, qaLowLbl = '';
+      for (var qwi = 1; qwi <= 8; qwi++) {
+        var qwk = String(qwi);
+        var qvRaw = qaAspW[qwk];
+        if (qvRaw !== undefined && qvRaw !== '' && qvRaw !== null && !isNaN(Number(qvRaw))) {
+          var qvNum = Number(qvRaw);
+          qaSumW += qvNum;
+          qaCntW += 1;
+          if (qaLowPct === null || qvNum < qaLowPct) {
+            qaLowPct = qvNum;
+            var metaItem = qaMetaRekap[qwi - 1] || {};
+            qaLowLbl = String(metaItem.judul || metaItem.nama || ('Aspek ' + qwi));
+          }
+        }
+      }
+
+      // 2. ASIK bulan terpilih
+      var wkPekan = (typeof lbGetMonthEffectiveWeeksCountServer === 'function')
+        ? lbGetMonthEffectiveWeeksCountServer(tahun, semUseRekap, activeMonths, bulanAktif)
+        : 4;
+      var asikRecW = progBulMap[wkId + '|' + bulanLow + '|ASIK'];
+      var asikStuW = (asikRecW && asikRecW.data && asikRecW.data.students) ? asikRecW.data.students : {};
+      var asikHasData = Object.keys(asikStuW).length > 0 && wkTotStu > 0;
+      var asArbW = 0, asEngW = 0, asMaxW = wkTotStu * wkPekan;
+      if (asikHasData) {
+        for (var asi = 0; asi < wkStList.length; asi++) {
+          var ase = asikStuW[wkStList[asi].idSiswa] || {};
+          var aAr = Array.isArray(ase.arabic) ? ase.arabic : [];
+          var aEn = Array.isArray(ase.english) ? ase.english : [];
+          for (var awi = 0; awi < wkPekan; awi++) {
+            asArbW += (Number(aAr[awi]) > 0 ? 1 : 0);
+            asEngW += (Number(aEn[awi]) > 0 ? 1 : 0);
+          }
+        }
+      }
+
+      // 3 & 4. Target Jenjang Numerasi & Literasi
+      var wkTarget = (typeof lbResolveTargetForJenjangServer === 'function')
+        ? lbResolveTargetForJenjangServer(settings, wkObj.jenjang)
+        : { numerasiMaxPerPekan: 20, literasiJumlah: 2 };
+      var numRecW = progBulMap[wkId + '|' + bulanLow + '|NUMERASI'];
+      var numStuW = (numRecW && numRecW.data && numRecW.data.students) ? numRecW.data.students : {};
+      var numHasData = Object.keys(numStuW).length > 0 && wkTotStu > 0;
+      var numSumW = 0, numMaxW = wkTotStu * wkPekan * (Number(wkTarget.numerasiMaxPerPekan) || 20);
+      if (numHasData) {
+        for (var nsiW = 0; nsiW < wkStList.length; nsiW++) {
+          var nArrW = (numStuW[wkStList[nsiW].idSiswa] && Array.isArray(numStuW[wkStList[nsiW].idSiswa].weeks)) ? numStuW[wkStList[nsiW].idSiswa].weeks : [];
+          for (var nwiW = 0; nwiW < wkPekan; nwiW++) {
+            var nValW = Number(nArrW[nwiW]);
+            if (!isNaN(nValW) && nValW > 0) numSumW += nValW;
+          }
+        }
+      }
+
+      var litRecW = progBulMap[wkId + '|' + bulanLow + '|LITERASI'];
+      var litStuW = (litRecW && litRecW.data && litRecW.data.students) ? litRecW.data.students : {};
+      var litHasData = Object.keys(litStuW).length > 0 && wkTotStu > 0;
+      var litPctSumW = 0, litTuntasW = 0;
+      if (litHasData) {
+        for (var lsiW = 0; lsiW < wkStList.length; lsiW++) {
+          var lEntW = litStuW[wkStList[lsiW].idSiswa] || {};
+          var lTgtW = Number(lEntW.target) || Number(wkTarget.literasiJumlah) || 2;
+          var lReadW = Number(lEntW.dibaca) || 0;
+          litPctSumW += lTgtW > 0 ? Math.min(100, (lReadW / lTgtW) * 100) : 0;
+          if (lReadW >= lTgtW) litTuntasW += 1;
+        }
+      }
+
+      // 6. Catatan Anekdot kelas terpilih
+      var wkAnkBulan = 0, wkAnkSem = 0, wkAnkRecent = [];
+      for (var wai = anekdotAllDash.length - 1; wai >= 0; wai--) {
+        var waItem = anekdotAllDash[wai];
+        if (waItem.idKelas !== wkId) continue;
+        wkAnkSem += 1;
+        if (!waItem.bulan || String(waItem.bulan).toLowerCase() === bulanLow) wkAnkBulan += 1;
+        if (wkAnkRecent.length < 2) {
+          wkAnkRecent.push({
+            namaSiswa: waItem.namaSiswa,
+            tanggal: waItem.tanggal || waItem.bulan || '',
+            kejadian: waItem.kejadian
+          });
+        }
+      }
+
+      // 7. My Project & SLC semester ini
+      var mpRecW = progBulMap[wkId + '|semester|MY_PROJECT'];
+      var mpStuW = (mpRecW && mpRecW.data && mpRecW.data.students) ? mpRecW.data.students : {};
+      var mpCntW = 0, mpSlcSumW = 0, mpProjSumW = 0;
+      for (var mwi = 0; mwi < wkStList.length; mwi++) {
+        var mpEntW = mpStuW[wkStList[mwi].idSiswa];
+        if (!mpEntW) continue;
+        var slcAW = Array.isArray(mpEntW.slc) ? mpEntW.slc : [];
+        var prjAW = Array.isArray(mpEntW.project) ? mpEntW.project : [];
+        var sSW = 0, pSW = 0, anyW = false;
+        for (var siW = 0; siW < 7; siW++) { var svW = Number(slcAW[siW]) || 0; if (svW > 0) anyW = true; sSW += svW; }
+        for (var piW = 0; piW < 8; piW++) { var pvW = Number(prjAW[piW]) || 0; if (pvW > 0) anyW = true; pSW += pvW; }
+        if (anyW) { mpCntW += 1; mpSlcSumW += sSW; mpProjSumW += pSW; }
+      }
+
+      waliBulananRekap = {
+        idKelas: wkId,
+        namaKelas: wkObj.namaKelas,
+        bulanAktif: bulanAktif,
+        totalSiswa: wkTotStu,
+        qa: {
+          filled: qaCntW > 0,
+          filledCount: qaCntW,
+          avgPct: qaCntW > 0 ? Math.round((qaSumW / qaCntW) * 10) / 10 : null,
+          lowestAspekLabel: qaLowLbl,
+          lowestPct: qaLowPct,
+          evaluasiRtl: qaRecW ? (qaRecW.evaluasiRtl || '') : ''
+        },
+        asik: {
+          filled: asikHasData,
+          pekanCount: wkPekan,
+          arabicPct: (asikHasData && asMaxW > 0) ? Math.round((asArbW / asMaxW) * 100) : null,
+          englishPct: (asikHasData && asMaxW > 0) ? Math.round((asEngW / asMaxW) * 100) : null,
+          rataPct: (asikHasData && asMaxW > 0) ? Math.round(((asArbW + asEngW) / (asMaxW * 2)) * 100) : null
+        },
+        numerasi: {
+          filled: numHasData,
+          avgSkor: numHasData ? Math.round((numSumW / wkTotStu) * 10) / 10 : null,
+          persen: (numHasData && numMaxW > 0) ? Math.min(100, Math.round((numSumW / numMaxW) * 100)) : null,
+          targetPerPekan: Number(wkTarget.numerasiMaxPerPekan) || 20
+        },
+        literasi: {
+          filled: litHasData,
+          persenBulanan: litHasData ? Math.round(litPctSumW / wkTotStu) : null,
+          mencapaiCount: litHasData ? litTuntasW : 0,
+          totalSiswa: wkTotStu,
+          targetJumlah: Number(wkTarget.literasiJumlah) || 2
+        },
+        kehadiran: {
+          filled: Boolean(wkCb.detail && wkCb.detail.kehadiran),
+          persenHadir: wkCb.hadirPct !== undefined ? wkCb.hadirPct : null,
+          persenDisiplin: wkCb.disiplinPct !== undefined ? wkCb.disiplinPct : null,
+          sakit: wkCb.sakit || 0,
+          izin: wkCb.izin || 0,
+          alfa: wkCb.alfa || 0,
+          terlambat: wkCb.terlambat || 0
+        },
+        anekdot: {
+          countBulan: wkAnkBulan,
+          countSemester: wkAnkSem,
+          recent: wkAnkRecent
+        },
+        myProject: {
+          filled: mpCntW > 0,
+          dinilaiCount: mpCntW,
+          totalSiswa: wkTotStu,
+          avgTotal: mpCntW > 0 ? Math.round(((mpSlcSumW + mpProjSumW) / mpCntW) * 10) / 10 : null,
+          avgSlc: mpCntW > 0 ? Math.round((mpSlcSumW / mpCntW) * 10) / 10 : null,
+          avgProject: mpCntW > 0 ? Math.round((mpProjSumW / mpCntW) * 10) / 10 : null
+        }
+      };
+    }
+
+    // 13. Ringkasan Tugas Guru Mapel (kombinasi Kelas x Mapel yang diampu & status Analisis SAS)
+    var gmAssignments = [];
+    var gmSeenPair = {};
+    var addGmPair = function (koGm, mpGm) {
+      if (!koGm || !mpGm) return;
+      var pk = koGm.idKelas + '|' + mpGm.idMapel;
+      if (gmSeenPair[pk]) return;
+      gmSeenPair[pk] = true;
+      var stuCntGm = (siswaByKelas[koGm.idKelas] || []).length;
+      var agGm = hmCellAgg[pk] || { sum: 0, cnt: 0, tuntasCnt: 0, remedialCnt: 0 };
+      gmAssignments.push({
+        idKelas: koGm.idKelas,
+        namaKelas: koGm.namaKelas,
+        idMapel: mpGm.idMapel,
+        namaMapel: mpGm.namaMapel,
+        kkm: mpGm.kkmDefault || 80,
+        totalSiswa: stuCntGm,
+        filledCount: agGm.cnt || 0,
+        persenTerisi: stuCntGm > 0 ? Math.min(100, Math.round(((agGm.cnt || 0) / stuCntGm) * 100)) : 0,
+        avgNilai: agGm.cnt > 0 ? Math.round((agGm.sum / agGm.cnt) * 10) / 10 : 0,
+        tuntasCount: agGm.tuntasCnt || 0,
+        remedialCount: agGm.remedialCnt || 0,
+        hasAnalisisSas: Boolean(sasAnalyzedCtxMap[pk])
+      });
+    };
+    var mapelByLowName = {};
+    for (var mnl = 0; mnl < activeMapels.length; mnl++) {
+      mapelByLowName[String(activeMapels[mnl].namaMapel || '').trim().toLowerCase()] = activeMapels[mnl];
+    }
+    var userPenugasan = (auth.user && Array.isArray(auth.user.penugasanMapel)) ? auth.user.penugasanMapel : [];
+    if (userPenugasan.length > 0 && auth.user.isGuruMapel) {
+      for (var upi = 0; upi < userPenugasan.length; upi++) {
+        var upItem = userPenugasan[upi] || {};
+        var upKlsObj = scopedKelasSet[String(upItem.idKelas || '').trim()];
+        var upMplObj = mapelByLowName[String(upItem.namaMapel || '').trim().toLowerCase()];
+        if (upKlsObj && upMplObj) addGmPair(upKlsObj, upMplObj);
+      }
+    }
+    if (gmAssignments.length === 0) {
+      for (var gki = 0; gki < scopedKelasList.length; gki++) {
+        var gko = scopedKelasList[gki];
+        for (var gmi = 0; gmi < activeMapels.length; gmi++) {
+          var gmo = activeMapels[gmi];
+          if (gmo.jenjangBerlaku.indexOf(gko.jenjang) !== -1) {
+            addGmPair(gko, gmo);
+          }
+        }
+      }
+    }
+    gmAssignments.sort(function (a, b) {
+      var kc = String(a.namaKelas || '').localeCompare(String(b.namaKelas || ''));
+      return kc !== 0 ? kc : String(a.namaMapel || '').localeCompare(String(b.namaMapel || ''));
+    });
+    var sasAnalyzedCnt = 0;
+    for (var sai = 0; sai < gmAssignments.length; sai++) {
+      if (gmAssignments[sai].hasAnalisisSas) sasAnalyzedCnt += 1;
+    }
+    var guruMapelSummary = {
+      assignments: gmAssignments,
+      totalAssignments: gmAssignments.length,
+      sasAnalyzedCount: sasAnalyzedCnt,
+      minScore: akMinScore,
+      maxScore: akMaxScore
+    };
 
     var todoItems = [];
     for (var td = 0; td < scopedKelasList.length && todoItems.length < 12; td++) {
@@ -962,6 +1244,7 @@ function getUnifiedDashboardData(payload) {
       totalAlfa: totBulA,
       totalTerlambat: totBulTel,
       classBulananMap: classBulananMap,
+      waliBulananRekap: waliBulananRekap,
       recentAnekdot: recentAnekdot,
       todoItems: todoItems
     };
@@ -1005,6 +1288,7 @@ function getUnifiedDashboardData(payload) {
       selisihLmSas: selisihLmSas,
       readinessMatrix: readinessMatrix,
       bulananOverview: bulananOverview,
+      guruMapelSummary: guruMapelSummary,
       mapelStats: mapelStats,
       remedialList: remedialList,
       qaAspekStats: qaAspekStats,

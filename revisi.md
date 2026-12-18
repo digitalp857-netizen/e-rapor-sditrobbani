@@ -491,6 +491,17 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Pencegahan regresi (`verify.js` Check #47):** Menambahkan pemeriksaan bahwa tidak ada pemanggilan `\bescapeHtml\(` di seluruh file `.html` dan menambahkan tes unit `renderHeaderDropdownRoleChips`.
 - **Auto-release Google Apps Script** ke versi **`@35`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
 
+### Paket Dashboard Berbasis Peran Wali Kelas & Guru Mapel `@36`
+- **Rekap 7 Bagian Laporan Bulanan di Dashboard Wali Kelas ([dashboard_terpadu.gs](dashboard_terpadu.gs), [view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html)):**
+  - `getUnifiedDashboardData()` kini menghitung `waliBulananRekap` (memprioritaskan input `KEHADIRAN_RINGKAS` dan rekap per komponen `QA_EVAL`, `ASIK`, `NUMERASI`, `LITERASI`, `KEHADIRAN_RINGKAS`/per-siswa, `CatatanAnekdot`, dan `MY_PROJECT`).
+  - Menambahkan blok **Rekap Laporan Bulanan Kelas** (`#dashWaliBulananRekapCard` & `#dashWaliBulananRekapGrid`) tepat di bawah 4 KPI Wali Kelas dengan 7 kartu ringkasan interaktif yang langsung membuka tab Laporan Bulanan terkait saat diklik (`openLaporanBulananPartFromDash`).
+- **Dashboard Khusus Guru Mapel 100% Fokus Analisis SAS & Nilai ([dashboard_terpadu.gs](dashboard_terpadu.gs), [view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html)):**
+  - Filter **Bulan** dan tombol/kartu Laporan Bulanan disembunyikan untuk Guru Mapel non-Admin; periode header disederhanakan menjadi Tahun Ajaran, Semester & Kelas.
+  - Menampilkan 4 kartu KPI SAS simetris (`Progres Input Nilai`, `Rata-rata Mapel` + `Min/Maks`, `Ketuntasan KKM`, dan `Analisis Butir Soal SAS`), tabel **Progres Mapel & Kelas yang Saya Ajar** (`#tbodyDashMapelAssignments` dengan tombol pintas `Isi SAS →` ke konteks kelas-mapel via `openSasContextFromDash`), serta tabel **Siswa Perlu Remedial (Mapel Saya)** (`#tbodyDashMapelRemedial`) tanpa data absensi/alpha milik Wali Kelas (`earlyWarning` memfilter murni nilai di bawah KKM saat `isGuruMapel`).
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`75.85 KB < 300 KB`).
+- **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada seluruh file `.html` & **48/48 pemeriksaan `verify.js` lolos**.
+- **Auto-release Google Apps Script** ke versi **`@36`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
+
 
 
 
