@@ -793,6 +793,10 @@ if (typeof document !== 'undefined') {
     }
 
     if (key === 'ArrowUp' || key === 'ArrowDown' || (key === 'Enter' && tag !== 'TEXTAREA')) {
+      var isSpinGrid = gridBody.getAttribute('data-grid-arrow-spin') === '1';
+      if (isSpinGrid && tag === 'INPUT' && String(el.type || '').toLowerCase() === 'number' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+        return;
+      }
       if (tag === 'SELECT' && (key === 'ArrowUp' || key === 'ArrowDown')) return;
       if (tag === 'TEXTAREA' && (key === 'ArrowUp' || key === 'ArrowDown') && !ev.ctrlKey) return;
       var allRows = Array.prototype.slice.call(gridBody.querySelectorAll('tr'));
@@ -1754,6 +1758,37 @@ function startLoginShowcaseCarousel() {
   }, 4200);
 }
 
+function formatUserRoleDetailClient(u, compact) {
+  if (!u || !u.peran) return 'Silakan masuk akun';
+  var base = String(u.peran || '').trim();
+  var parts = [base];
+  var pLow = base.toLowerCase();
+  var klsName = String(u.namaKelas || '').trim();
+  var mapels = Array.isArray(u.mapelAmpu) ? u.mapelAmpu.filter(Boolean) : [];
+  if (mapels.length === 0 && Array.isArray(u.penugasanMapel)) {
+    u.penugasanMapel.forEach(function (pm) {
+      if (pm && pm.namaMapel && mapels.indexOf(pm.namaMapel) === -1) mapels.push(pm.namaMapel);
+    });
+  }
+  if (klsName) {
+    parts.push((pLow === 'wali kelas') ? ('Kelas ' + klsName) : ('Wali Kelas ' + klsName));
+  }
+  if (mapels.length > 0) {
+    var mpStr = compact
+      ? (mapels[0] + (mapels.length > 1 ? (' +' + (mapels.length - 1)) : ''))
+      : (mapels.slice(0, 2).join(', ') + (mapels.length > 2 ? (' +' + (mapels.length - 2)) : ''));
+    parts.push((pLow === 'guru mapel' ? '' : 'Mapel: ') + mpStr);
+  }
+  if (parts.length === 1 && pLow === 'admin') {
+    return compact ? 'Admin Sekolah' : 'Admin / Pimpinan Sekolah';
+  }
+  if (parts.length >= 2 && pLow === 'wali kelas' && klsName) {
+    var tail = parts.slice(2);
+    return 'Wali Kelas ' + klsName + (tail.length ? (' \u2022 ' + tail.join(' \u2022 ')) : '');
+  }
+  return parts.join(' \u2022 ');
+}
+
 function applyAuthUIState() {
   var u = APP_STATE.user;
   var isLoggedIn = Boolean(u && APP_STATE.sessionToken);
@@ -1799,19 +1834,11 @@ function applyAuthUIState() {
   if (btnChPass) btnChPass.classList.toggle('hidden', !isLoggedIn);
 
   var uName = isLoggedIn ? u.nama : 'Belum Login';
-  var uRole = 'Silakan masuk akun';
-  if (isLoggedIn) {
-    if (roles.isWaliKelas && u.namaKelas) {
-      uRole = u.peran + ' (' + u.namaKelas + ')';
-    } else if (roles.isGuruMapel && Array.isArray(u.mapelAmpu) && u.mapelAmpu.length > 0) {
-      uRole = 'Guru Mapel (' + u.mapelAmpu.slice(0, 2).join(', ') + (u.mapelAmpu.length > 2 ? ', +' + (u.mapelAmpu.length - 2) : '') + ')';
-    } else {
-      uRole = u.peran;
-    }
-  }
+  var uRoleFull = isLoggedIn ? formatUserRoleDetailClient(u, false) : 'Silakan masuk akun';
+  var uRoleShort = isLoggedIn ? formatUserRoleDetailClient(u, true) : 'Silakan masuk';
 
   document.getElementById('sidebarUserName').textContent = uName;
-  document.getElementById('sidebarUserRole').textContent = uRole;
+  document.getElementById('sidebarUserRole').textContent = uRoleShort;
   var hBulUser = document.getElementById('dashGuruUserName');
   var hRapUser = document.getElementById('dashHeroUserName');
   if (hBulUser) hBulUser.textContent = uName;
@@ -1836,9 +1863,9 @@ function applyAuthUIState() {
   var dPassEl = document.getElementById('btnHeaderDropdownPass');
   if (hInitEl) hInitEl.textContent = initials;
   if (hNameEl) hNameEl.textContent = shortName;
-  if (hRoleEl) hRoleEl.textContent = isLoggedIn ? (roles.isAdmin ? 'Administrator' : uRole) : 'Silakan masuk';
+  if (hRoleEl) hRoleEl.textContent = uRoleShort;
   if (dNameEl) dNameEl.textContent = uName;
-  if (dRoleEl) dRoleEl.textContent = uRole;
+  if (dRoleEl) dRoleEl.textContent = uRoleFull;
   if (dPassEl) dPassEl.classList.toggle('hidden', !isLoggedIn);
 
   document.getElementById('btnSidebarAuth').textContent = isLoggedIn ? 'Keluar' : 'Masuk';
@@ -1983,11 +2010,9 @@ function populateLoginUserDropdown(users) {
   var html = '<option value="">-- Pilih Pengguna --</option>';
   for (var i = 0; i < filtered.length; i++) {
     var u = filtered[i];
-    var extra = '';
-    if (u.namaKelas) extra = ' - Kls ' + u.namaKelas;
-    else if (Array.isArray(u.mapelAmpu) && u.mapelAmpu.length > 0) extra = ' - ' + u.mapelAmpu[0] + (u.mapelAmpu.length > 1 ? ' +' + (u.mapelAmpu.length - 1) : '');
-    if (u.tahunAjaran) extra += ' | ' + u.tahunAjaran;
-    var label = escapeHtmlClient(u.nama) + ' (' + escapeHtmlClient(u.peran) + escapeHtmlClient(extra) + ')';
+    var roleDet = formatUserRoleDetailClient(u, true);
+    if (u.tahunAjaran) roleDet += ' | ' + u.tahunAjaran;
+    var label = escapeHtmlClient(u.nama) + ' (' + escapeHtmlClient(roleDet) + ')';
     html += '<option value="' + escapeHtmlClient(u.idPengguna) + '">' + label + '</option>';
   }
   if (filtered.length === 0) {

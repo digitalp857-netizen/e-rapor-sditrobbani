@@ -4,7 +4,7 @@
 // ============================================================================
 var LB_STATE = {
   subTab: 'input',
-  activePart: 'kehadiran',
+  activePart: 'qa',
   tahunAjaran: '',
   semester: 'Ganjil',
   bulan: '',
@@ -12,6 +12,8 @@ var LB_STATE = {
   previewIdx: 0,
   workspace: null,
   draftBySiswa: {},
+  qaDraft: { aspekPct: {}, evaluasiRtl: '' },
+  kehadiranRingkasDraft: { hariEfektif: 20, izin: 0, sakit: 0, alfa: 0, terlambat: 0 },
   asikDraft: { students: {}, baseOtherMonths: {}, evaluasiRtl: '' },
   numerasiDraft: { students: {}, evaluasiRtl: '' },
   literasiDraft: { students: {}, evaluasiRtl: '' },
@@ -19,11 +21,10 @@ var LB_STATE = {
 };
 
 function getLbActiveMonths(semester) {
-  var set = APP_STATE.settings || {};
   if (String(semester || '').toLowerCase() === 'genap') {
-    return (Array.isArray(set.bulanGenap) && set.bulanGenap.length) ? set.bulanGenap.slice(0, 5) : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei'];
+    return ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
   }
-  return (Array.isArray(set.bulanGanjil) && set.bulanGanjil.length) ? set.bulanGanjil.slice(0, 5) : ['Juli', 'Agt', 'Sept', 'Okt', 'Nov'];
+  return ['Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 }
 
 function populateLbMonthsSelect(semester) {
@@ -86,7 +87,10 @@ function initLaporanBulananView(forceReload) {
     badge.textContent = roles.isAdmin ? 'Pimpinan / Admin (Akses Penuh)' : ('Wali Kelas ' + ((APP_STATE.user && APP_STATE.user.namaKelas) || ''));
   }
 
-  switchLbPart(LB_STATE.activePart || 'kehadiran', true);
+  var btnTarget = document.getElementById('btnLbLitAturTarget');
+  if (btnTarget) btnTarget.classList.toggle('hidden', !roles.isAdmin);
+
+  switchLbPart(LB_STATE.activePart || 'qa', true);
   loadLaporanBulananWorkspace(Boolean(forceReload));
 }
 
@@ -130,15 +134,15 @@ function switchLbSubTab(tab) {
 
 function switchLbPart(partKey, skipRender) {
   var map = {
-    kehadiran: 'lbPartKehadiran',
     qa: 'lbPartQa',
     asik: 'lbPartAsik',
     numerasi: 'lbPartNumerasi',
     literasi: 'lbPartLiterasi',
+    kehadiran: 'lbPartKehadiran',
     anekdot: 'lbPartAnekdot',
     myproject: 'lbPartMyProject'
   };
-  if (!map[partKey]) partKey = 'kehadiran';
+  if (!map[partKey]) partKey = 'qa';
   LB_STATE.activePart = partKey;
 
   Object.keys(map).forEach(function (k) {
@@ -159,11 +163,20 @@ function switchLbPart(partKey, skipRender) {
   }
 }
 
+function openLbLiterasiTargetSettings() {
+  if (typeof switchMainTab === 'function') {
+    switchMainTab('pengaturan');
+    if (typeof switchSettingsTab === 'function') {
+      setTimeout(function () { switchSettingsTab('bulanan'); }, 60);
+    }
+  }
+}
+
 function loadLaporanBulananWorkspace(forceReload) {
   if (!APP_STATE.sessionToken || !LB_STATE.idKelas) return;
   var tbody = document.getElementById('lbTableBody');
   if (tbody && forceReload !== false) {
-    tbody.innerHTML = '<tr><td colspan="18" class="p-6 text-center text-xs text-slate-500">Memuat Laporan Bulanan 7 bagian &amp; menarik data QA/LM...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="18" class="p-6 text-center text-xs text-slate-500">Memuat Laporan Bulanan 7 bagian...</td></tr>';
   }
   var reqToken = (typeof createRequestToken === 'function') ? createRequestToken('laporanBulanan') : 0;
   callServer('getLaporanBulananWorkspace', {
@@ -196,7 +209,28 @@ function loadLaporanBulananWorkspace(forceReload) {
     var pd = res.programData || {};
     var tp = res.targetProgram || {};
 
-    // 1. Draft Kehadiran & Pembiasaan
+    // 1. Draft QA Bulan Aktif (prioritaskan input manual yg tersimpan, fallback ke tarik otomatis NilaiQa)
+    var qaManMap = (pd.qaEval && pd.qaEval.data && pd.qaEval.data.aspekPct) ? pd.qaEval.data.aspekPct : {};
+    var qaAutoMap = (res.qaAutoBulanAktif && res.qaAutoBulanAktif.aspekPct) ? res.qaAutoBulanAktif.aspekPct : {};
+    var qaDraftPct = {};
+    for (var aNo = 1; aNo <= 8; aNo++) {
+      var ak = String(aNo);
+      var mVal = qaManMap[ak];
+      var aVal = qaAutoMap[ak];
+      if (mVal !== undefined && mVal !== '' && mVal !== null && !isNaN(Number(mVal))) {
+        qaDraftPct[ak] = Number(mVal);
+      } else if (aVal !== undefined && aVal !== '' && aVal !== null && !isNaN(Number(aVal))) {
+        qaDraftPct[ak] = Number(aVal);
+      } else {
+        qaDraftPct[ak] = '';
+      }
+    }
+    LB_STATE.qaDraft = {
+      aspekPct: qaDraftPct,
+      evaluasiRtl: (pd.qaEval && pd.qaEval.evaluasiRtl) ? pd.qaEval.evaluasiRtl : ''
+    };
+
+    // 2. Draft Kehadiran & Pembiasaan Per Siswa
     var drafts = {};
     students.forEach(function (st) {
       var rec = (res.recordsBySiswa && res.recordsBySiswa[st.idSiswa]) ? res.recordsBySiswa[st.idSiswa] : {};
@@ -226,9 +260,22 @@ function loadLaporanBulananWorkspace(forceReload) {
     });
     LB_STATE.draftBySiswa = drafts;
 
-    // 2. Draft ASIK
+    // Draft Kehadiran Ringkas Bulan Terpilih (prioritaskan KEHADIRAN_RINGKAS, fallback hasil hitung rincian siswa)
+    var krD = (pd.kehadiranRingkas && pd.kehadiranRingkas.data && typeof pd.kehadiranRingkas.data === 'object') ? pd.kehadiranRingkas.data : {};
+    var khCls = res.kehadiranKelas || {};
+    var hasKrSaved = Boolean(krD.hariEfektif !== undefined || krD.izin !== undefined || krD.sakit !== undefined || krD.alfa !== undefined || krD.terlambat !== undefined);
+    LB_STATE.kehadiranRingkasDraft = {
+      hariEfektif: hasKrSaved ? (Number(krD.hariEfektif) || defEfektif) : (Number(khCls.hariEfektif) || defEfektif),
+      izin: hasKrSaved ? (parseInt(krD.izin, 10) || 0) : (parseInt(khCls.totalIzin, 10) || 0),
+      sakit: hasKrSaved ? (parseInt(krD.sakit, 10) || 0) : (parseInt(khCls.totalSakit, 10) || 0),
+      alfa: hasKrSaved ? (parseInt(krD.alfa, 10) || 0) : (parseInt(khCls.totalAlfa, 10) || 0),
+      terlambat: hasKrSaved ? (parseInt(krD.terlambat, 10) || 0) : (parseInt(khCls.totalTerlambat, 10) || 0)
+    };
+
+    // 3. Draft ASIK
     var asikSavedStu = (pd.asik && pd.asik.data && pd.asik.data.students) ? pd.asik.data.students : {};
     var asikSemAll = pd.asikSemBySiswa || {};
+    var pekanEf = res.pekanEfektifBulan || 4;
     var asikStuDraft = {};
     var asikBaseOther = {};
     students.forEach(function (st) {
@@ -241,7 +288,7 @@ function loadLaporanBulananWorkspace(forceReload) {
         var ev = (Array.isArray(ent.english) && Number(ent.english[w]) > 0) ? 1 : 0;
         arb.push(av);
         eng.push(ev);
-        curMonthPts += (av + ev);
+        if (w < pekanEf) curMonthPts += (av + ev);
       }
       asikStuDraft[st.idSiswa] = { arabic: arb, english: eng };
       asikBaseOther[st.idSiswa] = Math.max(0, (Number(asikSemAll[st.idSiswa]) || 0) - curMonthPts);
@@ -252,7 +299,7 @@ function loadLaporanBulananWorkspace(forceReload) {
       evaluasiRtl: (pd.asik && pd.asik.evaluasiRtl) ? pd.asik.evaluasiRtl : ''
     };
 
-    // 3. Draft Numerasi
+    // 4. Draft Numerasi
     var numSavedStu = (pd.numerasi && pd.numerasi.data && pd.numerasi.data.students) ? pd.numerasi.data.students : {};
     var numStuDraft = {};
     students.forEach(function (st) {
@@ -269,7 +316,7 @@ function loadLaporanBulananWorkspace(forceReload) {
       evaluasiRtl: (pd.numerasi && pd.numerasi.evaluasiRtl) ? pd.numerasi.evaluasiRtl : ''
     };
 
-    // 4. Draft Literasi
+    // 5. Draft Literasi
     var litSavedStu = (pd.literasi && pd.literasi.data && pd.literasi.data.students) ? pd.literasi.data.students : {};
     var defLitTarget = Number(tp.literasiJumlah) || 1;
     var litStuDraft = {};
@@ -284,7 +331,7 @@ function loadLaporanBulananWorkspace(forceReload) {
       evaluasiRtl: (pd.literasi && pd.literasi.evaluasiRtl) ? pd.literasi.evaluasiRtl : ''
     };
 
-    // 5. Draft My Project & SLC
+    // 6. Draft My Project & SLC
     var mpSavedStu = (pd.myProject && pd.myProject.data && pd.myProject.data.students) ? pd.myProject.data.students : {};
     var mpStuDraft = {};
     students.forEach(function (st) {
@@ -304,16 +351,21 @@ function loadLaporanBulananWorkspace(forceReload) {
     LB_STATE.myProjectDraft = { students: mpStuDraft };
 
     var canEdit = Boolean(res.canEdit);
-    ['btnLbSaveBatch', 'btnLbSetEfektif', 'btnLbSaveQaEval', 'btnLbAsikQuickAll', 'btnLbSaveAsik', 'btnLbSaveNumerasi', 'btnLbSaveLiterasi', 'btnLbSaveAnekdot', 'btnLbSaveMyProject'].forEach(function (bid) {
+    [
+      'btnLbSaveBatch', 'btnLbSetEfektif', 'btnLbPullQaRapor', 'btnLbSaveQaEval',
+      'btnLbAsikQuickAll', 'btnLbSaveAsik', 'btnLbSaveNumerasi', 'btnLbSaveLiterasi',
+      'btnLbSyncFromStudents', 'btnLbSaveKehadiranRingkas', 'btnLbSaveAnekdot', 'btnLbSaveMyProject'
+    ].forEach(function (bid) {
       var bEl = document.getElementById(bid);
       if (bEl) bEl.disabled = !canEdit;
     });
 
-    renderLbInputTable();
     renderLbQaPart();
     renderLbAsikPart();
     renderLbNumerasiPart();
     renderLbLiterasiPart();
+    renderLbKehadiranRingkasCard();
+    renderLbInputTable();
     renderLbAnekdotPart();
     renderLbMyProjectPart();
     populateLbPreviewSelector();
@@ -332,12 +384,692 @@ function renderLbActivePart() {
   else if (p === 'literasi') renderLbLiterasiPart();
   else if (p === 'anekdot') renderLbAnekdotPart();
   else if (p === 'myproject') renderLbMyProjectPart();
-  else renderLbInputTable();
+  else {
+    renderLbKehadiranRingkasCard();
+    renderLbInputTable();
+  }
 }
 
 // ============================================================================
-// BAGIAN 1: KEHADIRAN, TERLAMBAT & PEMBIASAAN
+// BAGIAN 1: LAPORAN QA (KHUSUS BULAN TERPILIH, BISA INPUT LANGSUNG + TARIK)
 // ============================================================================
+function getLbQaAspekFullNames(ws) {
+  var defNames = [
+    'Akidah yang Lurus',
+    'Beribadah dengan Benar',
+    'Berkepribadian Matang dan Berakhlak Karimah',
+    'Bersungguh-sungguh dan Disiplin',
+    'Interaksi dengan Al-Qur\'an',
+    'Keterampilan Hidup',
+    'Wawasan yang Luas',
+    'Peduli terhadap Lingkungan'
+  ];
+  var meta = (ws && ws.settings && Array.isArray(ws.settings.qaAspekMeta) && ws.settings.qaAspekMeta.length === 8)
+    ? ws.settings.qaAspekMeta : [];
+  var out = [];
+  for (var i = 0; i < 8; i++) {
+    var m = meta[i] || {};
+    var nm = m.namaAspek || m.ketPendek || m.nama || defNames[i];
+    out.push(String(nm || defNames[i]));
+  }
+  return out;
+}
+
+function renderLbQaPart() {
+  var ws = LB_STATE.workspace;
+  var thead = document.getElementById('lbQaMonthlyThead');
+  var tbody = document.getElementById('lbQaMonthlyTbody');
+  if (!ws || !thead || !tbody) return;
+
+  var titleMonth = document.getElementById('lbQaTitleMonth');
+  if (titleMonth) titleMonth.textContent = ws.bulan || 'Terpilih';
+
+  var names = getLbQaAspekFullNames(ws);
+  var th = '<tr><th class="p-2 border border-slate-200 text-left min-w-[95px]">Bulan</th>';
+  for (var i = 0; i < 8; i++) {
+    th += '<th class="p-2 border border-slate-200 text-center min-w-[92px] whitespace-normal leading-tight">' + escapeHtmlClient(names[i]) + '</th>';
+  }
+  th += '<th class="p-2 border border-slate-200 text-center bg-sky-50 text-robbaniNavy min-w-[78px]">Rata-rata</th></tr>';
+  thead.innerHTML = th;
+
+  var map = LB_STATE.qaDraft.aspekPct || {};
+  var minVal = null, tot = 0, cnt = 0;
+  for (var a = 1; a <= 8; a++) {
+    var rv = map[String(a)];
+    if (rv !== '' && rv !== null && rv !== undefined && !isNaN(Number(rv))) {
+      var n = Number(rv);
+      if (minVal === null || n < minVal) minVal = n;
+      tot += n;
+      cnt += 1;
+    }
+  }
+  var dis = ws.canEdit ? '' : 'disabled ';
+  var tds = '<td class="p-2 border border-slate-200 font-extrabold bg-sky-50 text-robbaniNavy whitespace-nowrap">' +
+    escapeHtmlClient(ws.bulan) + ' <span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-robbaniBlue text-white">Aktif</span></td>';
+  for (var aNo = 1; aNo <= 8; aNo++) {
+    var ak = String(aNo);
+    var v = map[ak];
+    var isMin = (v !== '' && v !== null && v !== undefined && Number(v) === minVal && cnt > 1);
+    tds += '<td class="p-1.5 border border-slate-200 text-center ' + (isMin ? 'bg-rose-50' : '') + '">' +
+      '<div class="inline-flex items-center justify-center gap-0.5">' +
+        '<input type="number" min="0" max="100" step="0.1" value="' + (v !== '' && v !== undefined ? escapeHtmlClient(String(v)) : '') + '" ' + dis +
+        'placeholder="0" oninput="onLbQaAspekInput(\'' + ak + '\',this.value)" class="w-14 text-center py-1 border ' + (isMin ? 'border-rose-300 text-rose-700' : 'border-slate-200 text-slate-900') + ' rounded-lg font-extrabold bg-white">' +
+        '<span class="text-[10px] font-bold text-slate-400">%</span>' +
+      '</div></td>';
+  }
+  var avgStr = cnt > 0 ? ((Math.round((tot / cnt) * 10) / 10) + '%') : '-';
+  tds += '<td id="lbQaActiveAvgCell" class="p-2 border border-slate-200 text-center font-extrabold bg-sky-50 text-robbaniNavy tabular-nums">' + avgStr + '</td>';
+  tbody.innerHTML = '<tr>' + tds + '</tr>';
+
+  var lbl = document.getElementById('lbQaEvalMonthLabel');
+  if (lbl) lbl.textContent = ws.bulan || 'Bulan Aktif';
+  var evIn = document.getElementById('lbQaEvalInput');
+  if (evIn) {
+    evIn.value = LB_STATE.qaDraft.evaluasiRtl || '';
+    evIn.disabled = !ws.canEdit;
+  }
+}
+
+function onLbQaAspekInput(aspekNo, val) {
+  if (!LB_STATE.qaDraft.aspekPct) LB_STATE.qaDraft.aspekPct = {};
+  if (val === '' || val === null) {
+    LB_STATE.qaDraft.aspekPct[String(aspekNo)] = '';
+  } else {
+    var num = Math.max(0, Math.min(100, Number(val) || 0));
+    LB_STATE.qaDraft.aspekPct[String(aspekNo)] = num;
+  }
+  var map = LB_STATE.qaDraft.aspekPct;
+  var tot = 0, cnt = 0;
+  for (var a = 1; a <= 8; a++) {
+    var v = map[String(a)];
+    if (v !== '' && v !== null && v !== undefined && !isNaN(Number(v))) {
+      tot += Number(v);
+      cnt += 1;
+    }
+  }
+  var avgCell = document.getElementById('lbQaActiveAvgCell');
+  if (avgCell) avgCell.textContent = cnt > 0 ? ((Math.round((tot / cnt) * 10) / 10) + '%') : '-';
+}
+
+function pullLbQaFromRaporAction() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var autoMap = (ws.qaAutoBulanAktif && ws.qaAutoBulanAktif.aspekPct) ? ws.qaAutoBulanAktif.aspekPct : {};
+  var pulled = 0;
+  for (var a = 1; a <= 8; a++) {
+    var ak = String(a);
+    var av = autoMap[ak];
+    if (av !== undefined && av !== '' && av !== null && !isNaN(Number(av))) {
+      LB_STATE.qaDraft.aspekPct[ak] = Number(av);
+      pulled += 1;
+    }
+  }
+  renderLbQaPart();
+  if (pulled > 0) {
+    showToast('Nilai 8 aspek QA bulan ' + ws.bulan + ' berhasil ditarik dari Rapor QA.', 'success');
+  } else {
+    showToast('Belum ada nilai pada modul Rapor QA untuk bulan ' + ws.bulan + ' (Anda bisa isi langsung di tabel).', 'info');
+  }
+}
+
+function saveLbQaEvalAction() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var txt = (document.getElementById('lbQaEvalInput') || {}).value || '';
+  LB_STATE.qaDraft.evaluasiRtl = txt;
+  callServer('saveLaporanBulananProgramServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    bulan: ws.bulan,
+    idKelas: ws.kelasInfo.idKelas,
+    jenisProgram: 'QA_EVAL',
+    data: { aspekPct: LB_STATE.qaDraft.aspekPct },
+    evaluasiRtl: txt
+  }, { buttonId: 'btnLbSaveQaEval', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      invalidateLbDashboardCaches();
+      showToast(res.message, 'success');
+      loadLaporanBulananWorkspace(true);
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan Laporan QA.', 'error');
+    }
+  });
+}
+
+// ============================================================================
+// BAGIAN 2: ASIK (PEKAN OTOMATIS SESUAI KALENDER BULAN BERJALAN)
+// ============================================================================
+function renderLbAsikPart() {
+  var ws = LB_STATE.workspace;
+  var thead = document.getElementById('lbAsikThead');
+  var tbody = document.getElementById('lbAsikTbody');
+  if (!ws || !thead || !tbody) return;
+  var students = ws.students || [];
+  var canEdit = Boolean(ws.canEdit);
+  var pekanEf = Math.max(4, Math.min(5, Number(ws.pekanEfektifBulan) || 4));
+
+  var subBan = document.getElementById('lbAsikSubBanner');
+  if (subBan) {
+    subBan.textContent = 'Bulan ' + ws.bulan + ' memiliki ' + pekanEf + ' pekan efektif kalender (P1\u2013P' + pekanEf + '). Klik 0/1 untuk ketuntasan mingguan.';
+  }
+
+  var wkHdrA = '', wkHdrE = '';
+  for (var wh = 1; wh <= pekanEf; wh++) {
+    wkHdrA += '<th class="p-1.5 border border-slate-200 text-center bg-sky-50">P' + wh + '</th>';
+    wkHdrE += '<th class="p-1.5 border border-slate-200 text-center bg-emerald-50">P' + wh + '</th>';
+  }
+  thead.innerHTML =
+    '<tr>' +
+      '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 text-center w-9 min-w-[36px]">No</th>' +
+      '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 text-left min-w-[165px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Siswa</th>' +
+      '<th colspan="' + (pekanEf + 1) + '" class="p-1.5 border border-slate-200 text-center bg-sky-50 text-robbaniNavy">Arabic (' + pekanEf + ' Pekan)</th>' +
+      '<th colspan="' + (pekanEf + 1) + '" class="p-1.5 border border-slate-200 text-center bg-emerald-50 text-emerald-900">English (' + pekanEf + ' Pekan)</th>' +
+      '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-indigo-50 text-indigo-900">Skor Smt<br>(/30)</th>' +
+    '</tr>' +
+    '<tr>' +
+      wkHdrA + '<th class="p-1.5 border border-slate-200 text-center bg-sky-100 text-robbaniNavy">Jml</th>' +
+      wkHdrE + '<th class="p-1.5 border border-slate-200 text-center bg-emerald-100 text-emerald-900">Jml</th>' +
+    '</tr>';
+
+  var evIn = document.getElementById('lbAsikEvalInput');
+  if (evIn) {
+    evIn.value = LB_STATE.asikDraft.evaluasiRtl || '';
+    evIn.disabled = !canEdit;
+  }
+
+  if (students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="' + (pekanEf * 2 + 5) + '" class="p-6 text-center text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = students.map(function (st, idx) {
+    var d = LB_STATE.asikDraft.students[st.idSiswa] || { arabic: [0, 0, 0, 0, 0], english: [0, 0, 0, 0, 0] };
+    var sumA = 0, sumE = 0;
+    var arbCells = '';
+    var engCells = '';
+    for (var w = 0; w < pekanEf; w++) {
+      var av = Number(d.arabic[w]) > 0 ? 1 : 0;
+      var ev = Number(d.english[w]) > 0 ? 1 : 0;
+      sumA += av;
+      sumE += ev;
+      var aCls = av ? 'bg-robbaniBlue text-white font-extrabold' : 'bg-slate-100 text-slate-600 font-bold';
+      var eCls = ev ? 'bg-emerald-600 text-white font-extrabold' : 'bg-slate-100 text-slate-600 font-bold';
+      arbCells += '<td class="p-1 border border-slate-200 text-center"><button type="button" ' + (canEdit ? '' : 'disabled ') +
+        'onclick="toggleLbAsikCell(\'' + escapeHtmlClient(st.idSiswa) + '\',\'arabic\',' + w + ')" class="w-7 h-7 rounded-lg text-[11px] cursor-pointer ' + aCls + '">' + av + '</button></td>';
+      engCells += '<td class="p-1 border border-slate-200 text-center"><button type="button" ' + (canEdit ? '' : 'disabled ') +
+        'onclick="toggleLbAsikCell(\'' + escapeHtmlClient(st.idSiswa) + '\',\'english\',' + w + ')" class="w-7 h-7 rounded-lg text-[11px] cursor-pointer ' + eCls + '">' + ev + '</button></td>';
+    }
+    var baseOther = Number(LB_STATE.asikDraft.baseOtherMonths[st.idSiswa]) || 0;
+    var semTotal = Math.min(30, baseOther + sumA + sumE);
+
+    return '<tr class="hover:bg-slate-50">' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      arbCells +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-sky-50 text-robbaniNavy tabular-nums">' + sumA + '</td>' +
+      engCells +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-900 tabular-nums">' + sumE + '</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-indigo-50 text-indigo-900 tabular-nums">' + semTotal + '/30</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function toggleLbAsikCell(idSiswa, lang, wIdx) {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var d = LB_STATE.asikDraft.students[idSiswa];
+  if (!d || !d[lang]) return;
+  d[lang][wIdx] = Number(d[lang][wIdx]) > 0 ? 0 : 1;
+  renderLbAsikPart();
+}
+
+function fillLbAsikQuickAll() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var pekanEf = Math.max(4, Math.min(5, Number(ws.pekanEfektifBulan) || 4));
+  (ws.students || []).forEach(function (st) {
+    var d = LB_STATE.asikDraft.students[st.idSiswa];
+    if (!d) return;
+    for (var w = 0; w < 5; w++) {
+      var val = (w < pekanEf) ? 1 : 0;
+      d.arabic[w] = val;
+      d.english[w] = val;
+    }
+  });
+  renderLbAsikPart();
+  showToast('Nilai ASIK diisi 1 untuk ' + pekanEf + ' pekan efektif kalender bulan ' + ws.bulan + '.', 'info');
+}
+
+function saveLbAsikAction() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var rtl = (document.getElementById('lbAsikEvalInput') || {}).value || '';
+  callServer('saveLaporanBulananProgramServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    bulan: ws.bulan,
+    idKelas: ws.kelasInfo.idKelas,
+    jenisProgram: 'ASIK',
+    data: { students: LB_STATE.asikDraft.students },
+    evaluasiRtl: rtl
+  }, { buttonId: 'btnLbSaveAsik', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      invalidateLbDashboardCaches();
+      showToast(res.message, 'success');
+      loadLaporanBulananWorkspace(true);
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan ASIK.', 'error');
+    }
+  });
+}
+
+// ============================================================================
+// BAGIAN 3: NUMERASI (PEKAN OTOMATIS SESUAI KALENDER + TARGET JENJANG)
+// ============================================================================
+function renderLbNumerasiPart() {
+  var ws = LB_STATE.workspace;
+  var thead = document.getElementById('lbNumerasiThead');
+  var tbody = document.getElementById('lbNumerasiTbody');
+  var tfoot = document.getElementById('lbNumerasiTfoot');
+  if (!ws || !thead || !tbody || !tfoot) return;
+
+  var students = ws.students || [];
+  var canEdit = Boolean(ws.canEdit);
+  var tp = ws.targetProgram || {};
+  var maxPekan = Number(tp.numerasiMaxPerPekan) || 20;
+  var pekanEf = Math.max(4, Math.min(5, Number(ws.pekanEfektifBulan) || 4));
+  var maxMonth = maxPekan * pekanEf;
+
+  var wkTh = '';
+  for (var w = 1; w <= pekanEf; w++) {
+    wkTh += '<th class="p-2 border border-slate-200 text-center bg-sky-50">Pekan ' + w + '</th>';
+  }
+  thead.innerHTML = '<tr>' +
+    '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 text-center w-9 min-w-[36px]">No</th>' +
+    '<th class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 text-left min-w-[165px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Siswa</th>' +
+    wkTh +
+    '<th class="p-2 border border-slate-200 text-center bg-emerald-50 text-emerald-900">Total</th>' +
+    '<th class="p-2 border border-slate-200 text-center bg-indigo-50 text-indigo-900">% Capaian</th>' +
+  '</tr>';
+
+  var banner = document.getElementById('lbNumerasiTargetBanner');
+  if (banner) {
+    banner.textContent = 'Target Jenjang Kelas ' + (tp.jenjang || ws.kelasInfo.jenjang || '1') + ': Maks ' + maxPekan + ' soal/pekan × ' + pekanEf + ' pekan kalender (' + ws.bulan + ') = ' + maxMonth + '/bulan';
+  }
+  var evIn = document.getElementById('lbNumerasiEvalInput');
+  if (evIn) {
+    evIn.value = LB_STATE.numerasiDraft.evaluasiRtl || '';
+    evIn.disabled = !canEdit;
+  }
+
+  if (students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="' + (pekanEf + 4) + '" class="p-6 text-center text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
+    tfoot.innerHTML = '';
+    return;
+  }
+
+  var dis = canEdit ? '' : 'disabled ';
+  var weekSums = [0, 0, 0, 0, 0];
+  var grandTot = 0;
+
+  tbody.innerHTML = students.map(function (st, idx) {
+    var d = LB_STATE.numerasiDraft.students[st.idSiswa] || { weeks: ['', '', '', '', ''] };
+    var stuSum = 0;
+    var wkCols = '';
+    for (var w = 0; w < pekanEf; w++) {
+      var raw = d.weeks[w];
+      var num = (raw !== '' && raw !== null && !isNaN(Number(raw))) ? Number(raw) : 0;
+      stuSum += num;
+      weekSums[w] += num;
+      wkCols += '<td class="p-1 border border-slate-200 text-center"><input type="number" min="0" max="200" value="' + (raw !== '' ? escapeHtmlClient(String(raw)) : '') + '" ' + dis +
+        'placeholder="0" oninput="onLbNumerasiInput(\'' + escapeHtmlClient(st.idSiswa) + '\',' + w + ',this.value)" class="w-14 text-center py-1 border border-slate-200 rounded font-bold bg-white"></td>';
+    }
+    grandTot += stuSum;
+    var pct = maxMonth > 0 ? Math.min(100, Math.round((stuSum / maxMonth) * 100)) : 0;
+    return '<tr class="hover:bg-slate-50">' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      wkCols +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-900 tabular-nums" id="lbNumTot_' + escapeHtmlClient(st.idSiswa) + '">' + stuSum + '</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-indigo-50 text-indigo-900 tabular-nums" id="lbNumPct_' + escapeHtmlClient(st.idSiswa) + '">' + pct + '%</td>' +
+    '</tr>';
+  }).join('');
+
+  var avgTot = Math.round((grandTot / students.length) * 10) / 10;
+  var avgPct = (students.length * maxMonth) > 0 ? Math.min(100, Math.round((grandTot / (students.length * maxMonth)) * 100)) : 0;
+  var fHtml = '<tr><td colspan="2" class="p-2 border border-slate-200 text-right">Rata-rata Kelas</td>';
+  for (var wf = 0; wf < pekanEf; wf++) {
+    fHtml += '<td id="lbNumFootW' + wf + '" class="p-2 border border-slate-200 text-center tabular-nums">' + (Math.round((weekSums[wf] / students.length) * 10) / 10) + '</td>';
+  }
+  fHtml += '<td id="lbNumFootTot" class="p-2 border border-slate-200 text-center bg-emerald-100 text-emerald-900 tabular-nums">' + avgTot + '</td>';
+  fHtml += '<td id="lbNumFootPct" class="p-2 border border-slate-200 text-center bg-indigo-100 text-indigo-900 tabular-nums">' + avgPct + '%</td></tr>';
+  tfoot.innerHTML = fHtml;
+}
+
+function onLbNumerasiInput(idSiswa, wIdx, val) {
+  var d = LB_STATE.numerasiDraft.students[idSiswa];
+  if (!d) return;
+  d.weeks[wIdx] = (val === '' || val === null) ? '' : Math.max(0, Number(val) || 0);
+  var ws = LB_STATE.workspace || {};
+  var maxPekan = Number((ws.targetProgram && ws.targetProgram.numerasiMaxPerPekan) || 20);
+  var pekanEf = Math.max(4, Math.min(5, Number(ws.pekanEfektifBulan) || 4));
+  var maxMonth = maxPekan * pekanEf;
+
+  var stuSum = 0;
+  for (var w = 0; w < pekanEf; w++) {
+    if (d.weeks[w] !== '' && !isNaN(Number(d.weeks[w]))) stuSum += Number(d.weeks[w]);
+  }
+  var totEl = document.getElementById('lbNumTot_' + idSiswa);
+  var pctEl = document.getElementById('lbNumPct_' + idSiswa);
+  if (totEl) totEl.textContent = String(stuSum);
+  if (pctEl) pctEl.textContent = (maxMonth > 0 ? Math.min(100, Math.round((stuSum / maxMonth) * 100)) : 0) + '%';
+
+  var students = ws.students || [];
+  if (students.length > 0) {
+    var weekSums = [0, 0, 0, 0, 0], grandTot = 0;
+    for (var i = 0; i < students.length; i++) {
+      var stD = LB_STATE.numerasiDraft.students[students[i].idSiswa];
+      if (!stD) continue;
+      for (var k = 0; k < pekanEf; k++) {
+        var v = (stD.weeks[k] !== '' && !isNaN(Number(stD.weeks[k]))) ? Number(stD.weeks[k]) : 0;
+        weekSums[k] += v;
+        grandTot += v;
+      }
+    }
+    for (var wf = 0; wf < pekanEf; wf++) {
+      var fe = document.getElementById('lbNumFootW' + wf);
+      if (fe) fe.textContent = String(Math.round((weekSums[wf] / students.length) * 10) / 10);
+    }
+    var ft = document.getElementById('lbNumFootTot');
+    var fp = document.getElementById('lbNumFootPct');
+    if (ft) ft.textContent = String(Math.round((grandTot / students.length) * 10) / 10);
+    if (fp) fp.textContent = ((students.length * maxMonth) > 0 ? Math.min(100, Math.round((grandTot / (students.length * maxMonth)) * 100)) : 0) + '%';
+  }
+}
+
+function saveLbNumerasiAction() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var rtl = (document.getElementById('lbNumerasiEvalInput') || {}).value || '';
+  callServer('saveLaporanBulananProgramServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    bulan: ws.bulan,
+    idKelas: ws.kelasInfo.idKelas,
+    jenisProgram: 'NUMERASI',
+    data: { students: LB_STATE.numerasiDraft.students },
+    evaluasiRtl: rtl
+  }, { buttonId: 'btnLbSaveNumerasi', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      invalidateLbDashboardCaches();
+      showToast(res.message, 'success');
+      loadLaporanBulananWorkspace(true);
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan Numerasi.', 'error');
+    }
+  });
+}
+
+// ============================================================================
+// BAGIAN 4: LITERASI BULANAN (TARGET PER JENJANG 1-6)
+// ============================================================================
+function renderLbLiterasiPart() {
+  var ws = LB_STATE.workspace;
+  var tbody = document.getElementById('lbLiterasiTbody');
+  var tfoot = document.getElementById('lbLiterasiTfoot');
+  if (!ws || !tbody || !tfoot) return;
+
+  var students = ws.students || [];
+  var canEdit = Boolean(ws.canEdit);
+  var tp = ws.targetProgram || {};
+  var defTarget = Number(tp.literasiJumlah) || 1;
+
+  var banner = document.getElementById('lbLiterasiTargetBanner');
+  if (banner) banner.textContent = 'Target Kelas ' + (tp.jenjang || ws.kelasInfo.jenjang || '1') + ': ' + (tp.literasiKet || ('Membaca minimal ' + defTarget + ' buku'));
+  var evIn = document.getElementById('lbLiterasiEvalInput');
+  if (evIn) {
+    evIn.value = LB_STATE.literasiDraft.evaluasiRtl || '';
+    evIn.disabled = !canEdit;
+  }
+
+  if (students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
+    tfoot.innerHTML = '';
+    return;
+  }
+
+  var dis = canEdit ? '' : 'disabled ';
+  var sumLap = 0, tuntasCount = 0;
+
+  tbody.innerHTML = students.map(function (st, idx) {
+    var d = LB_STATE.literasiDraft.students[st.idSiswa] || { target: defTarget, dibaca: '' };
+    var tgt = Number(d.target) || defTarget;
+    var baca = (d.dibaca !== '' && d.dibaca !== null) ? (Number(d.dibaca) || 0) : 0;
+    var pAkt = tgt > 0 ? Math.round((baca / tgt) * 100) : 0;
+    var pLap = Math.min(100, pAkt);
+    sumLap += pLap;
+    if (baca >= tgt) tuntasCount += 1;
+
+    return '<tr class="hover:bg-slate-50">' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-600">' + tgt + '</td>' +
+      '<td class="p-1 border border-slate-200 text-center"><input type="number" min="0" max="50" step="1" value="' + (d.dibaca !== '' ? escapeHtmlClient(String(d.dibaca)) : '') + '" ' + dis +
+        'placeholder="0" oninput="onLbLiterasiInput(\'' + escapeHtmlClient(st.idSiswa) + '\',this.value)" class="w-16 text-center py-1 border border-sky-200 rounded font-extrabold bg-white"></td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-bold tabular-nums" id="lbLitAkt_' + escapeHtmlClient(st.idSiswa) + '">' + pAkt + '%</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-800 tabular-nums" id="lbLitLap_' + escapeHtmlClient(st.idSiswa) + '">' + pLap + '%</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center" id="lbLitStat_' + escapeHtmlClient(st.idSiswa) + '">' +
+        (baca >= tgt ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Mencapai Target</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Belum</span>') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+
+  var avgLap = Math.round(sumLap / students.length);
+  tfoot.innerHTML = '<tr>' +
+    '<td colspan="5" class="p-2 border border-slate-200 text-right">Rata-rata % Laporan Kelas &amp; Tuntas</td>' +
+    '<td id="lbLitFootPct" class="p-2 border border-slate-200 text-center bg-emerald-100 text-emerald-900 tabular-nums">' + avgLap + '%</td>' +
+    '<td id="lbLitFootTuntas" class="p-2 border border-slate-200 text-center tabular-nums">' + tuntasCount + ' / ' + students.length + ' tuntas</td>' +
+  '</tr>';
+}
+
+function onLbLiterasiInput(idSiswa, val) {
+  var d = LB_STATE.literasiDraft.students[idSiswa];
+  if (!d) return;
+  d.dibaca = (val === '' || val === null) ? '' : Math.max(0, Number(val) || 0);
+  var tgt = Number(d.target) || 1;
+  var baca = (d.dibaca !== '' && d.dibaca !== null) ? (Number(d.dibaca) || 0) : 0;
+  var pAkt = tgt > 0 ? Math.round((baca / tgt) * 100) : 0;
+  var pLap = Math.min(100, pAkt);
+
+  var aEl = document.getElementById('lbLitAkt_' + idSiswa);
+  var lEl = document.getElementById('lbLitLap_' + idSiswa);
+  var sEl = document.getElementById('lbLitStat_' + idSiswa);
+  if (aEl) aEl.textContent = pAkt + '%';
+  if (lEl) lEl.textContent = pLap + '%';
+  if (sEl) {
+    sEl.innerHTML = (baca >= tgt)
+      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Mencapai Target</span>'
+      : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Belum</span>';
+  }
+
+  var students = (LB_STATE.workspace && LB_STATE.workspace.students) ? LB_STATE.workspace.students : [];
+  if (students.length > 0) {
+    var sumLap = 0, tun = 0;
+    for (var i = 0; i < students.length; i++) {
+      var stD = LB_STATE.literasiDraft.students[students[i].idSiswa];
+      if (!stD) continue;
+      var stT = Number(stD.target) || 1;
+      var stB = (stD.dibaca !== '' && stD.dibaca !== null) ? (Number(stD.dibaca) || 0) : 0;
+      sumLap += Math.min(100, Math.round((stB / stT) * 100));
+      if (stB >= stT) tun += 1;
+    }
+    var fp = document.getElementById('lbLitFootPct');
+    var ft = document.getElementById('lbLitFootTuntas');
+    if (fp) fp.textContent = Math.round(sumLap / students.length) + '%';
+    if (ft) ft.textContent = tun + ' / ' + students.length + ' tuntas';
+  }
+}
+
+function saveLbLiterasiAction() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var rtl = (document.getElementById('lbLiterasiEvalInput') || {}).value || '';
+  callServer('saveLaporanBulananProgramServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    bulan: ws.bulan,
+    idKelas: ws.kelasInfo.idKelas,
+    jenisProgram: 'LITERASI',
+    data: { students: LB_STATE.literasiDraft.students },
+    evaluasiRtl: rtl
+  }, { buttonId: 'btnLbSaveLiterasi', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      invalidateLbDashboardCaches();
+      showToast(res.message, 'success');
+      loadLaporanBulananWorkspace(true);
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan Literasi.', 'error');
+    }
+  });
+}
+
+// ============================================================================
+// BAGIAN 5: KEHADIRAN & KEDISIPLINAN (RINGKAS BULAN TERPILIH + PER SISWA OPSIONAL)
+// ============================================================================
+function renderLbKehadiranRingkasCard() {
+  var ws = LB_STATE.workspace;
+  if (!ws) return;
+  var students = ws.students || [];
+  var stuCount = students.length;
+  var kd = LB_STATE.kehadiranRingkasDraft || { hariEfektif: 20, izin: 0, sakit: 0, alfa: 0, terlambat: 0 };
+
+  var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+  var setVal = function (id, val, disabled) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.value = String(val);
+      el.disabled = Boolean(disabled);
+    }
+  };
+
+  setTxt('lbKehRingkasMonthTitle', ws.bulan || 'Terpilih');
+  setTxt('lbKehRingkasMonthCell', ws.bulan || '-');
+  setTxt('lbLapJmlSiswa', String(stuCount));
+
+  var ro = !ws.canEdit;
+  setVal('lbKehHariEfektif', kd.hariEfektif || 20, ro);
+  setVal('lbKehIzin', kd.izin || 0, ro);
+  setVal('lbKehSakit', kd.sakit || 0, ro);
+  setVal('lbKehAlfa', kd.alfa || 0, ro);
+  setVal('lbKehTerlambat', kd.terlambat || 0, ro);
+
+  recalcLbKehadiranRingkasNumbers();
+}
+
+function recalcLbKehadiranRingkasNumbers() {
+  var ws = LB_STATE.workspace;
+  if (!ws) return;
+  var stuCount = (ws.students || []).length;
+  var kd = LB_STATE.kehadiranRingkasDraft || { hariEfektif: 20, izin: 0, sakit: 0, alfa: 0, terlambat: 0 };
+  var he = Math.max(1, Number(kd.hariEfektif) || 20);
+  var izin = Math.max(0, Number(kd.izin) || 0);
+  var sakit = Math.max(0, Number(kd.sakit) || 0);
+  var alfa = Math.max(0, Number(kd.alfa) || 0);
+  var telat = Math.max(0, Number(kd.terlambat) || 0);
+
+  var maxSlot = (stuCount > 0 ? stuCount : 1) * he;
+  var totAbsen = izin + sakit + alfa;
+  var hadirNet = Math.max(0, maxSlot - totAbsen);
+  var pctHadir = maxSlot > 0 ? Math.round((hadirNet / maxSlot) * 100) : 0;
+  var disiplinNet = Math.max(0, maxSlot - telat);
+  var pctDisiplin = maxSlot > 0 ? Math.round((disiplinNet / maxSlot) * 1000) / 10 : 100;
+
+  var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt('lbLapAbsen', String(totAbsen));
+  setTxt('lbLapMaxSlot', String(maxSlot));
+  setTxt('lbLapHadirNet', String(hadirNet));
+  setTxt('lbLapPctHadir', pctHadir + '%');
+  setTxt('lbLapMaxSlotDis', String(maxSlot));
+  setTxt('lbLapDisiplinNet', String(disiplinNet));
+  setTxt('lbLapPctDisiplin', pctDisiplin + '%');
+}
+
+function onLbKehadiranRingkasInput() {
+  var getNum = function (id, minV) {
+    var el = document.getElementById(id);
+    var v = parseInt(el ? el.value : '0', 10);
+    return isNaN(v) ? minV : Math.max(minV, v);
+  };
+  LB_STATE.kehadiranRingkasDraft = {
+    hariEfektif: Math.min(31, getNum('lbKehHariEfektif', 1)),
+    izin: getNum('lbKehIzin', 0),
+    sakit: getNum('lbKehSakit', 0),
+    alfa: getNum('lbKehAlfa', 0),
+    terlambat: getNum('lbKehTerlambat', 0)
+  };
+  recalcLbKehadiranRingkasNumbers();
+}
+
+function syncLbKehadiranFromStudents() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var students = ws.students || [];
+  var sumEf = 0, totS = 0, totI = 0, totA = 0, totTel = 0;
+  for (var i = 0; i < students.length; i++) {
+    var d = LB_STATE.draftBySiswa[students[i].idSiswa];
+    if (!d) continue;
+    sumEf += Number(d.hariEfektif || 20);
+    totS += Number(d.sakit || 0);
+    totI += Number(d.izin || 0);
+    totA += Number(d.alpha || 0);
+    totTel += Number(d.terlambat || 0);
+  }
+  LB_STATE.kehadiranRingkasDraft = {
+    hariEfektif: students.length > 0 ? Math.max(1, Math.round(sumEf / students.length)) : 20,
+    izin: totI,
+    sakit: totS,
+    alfa: totA,
+    terlambat: totTel
+  };
+  renderLbKehadiranRingkasCard();
+  showToast('Rekap kelas diperbarui dari rincian per siswa.', 'info');
+}
+
+function saveLbKehadiranRingkasAction() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var kd = LB_STATE.kehadiranRingkasDraft || {};
+  callServer('saveLaporanBulananProgramServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: ws.tahunAjaran,
+    semester: ws.semester,
+    bulan: ws.bulan,
+    idKelas: ws.kelasInfo.idKelas,
+    jenisProgram: 'KEHADIRAN_RINGKAS',
+    data: {
+      jumlahSiswa: (ws.students || []).length,
+      hariEfektif: Math.max(1, Math.min(31, Number(kd.hariEfektif) || 20)),
+      izin: Math.max(0, Number(kd.izin) || 0),
+      sakit: Math.max(0, Number(kd.sakit) || 0),
+      alfa: Math.max(0, Number(kd.alfa) || 0),
+      terlambat: Math.max(0, Number(kd.terlambat) || 0)
+    },
+    evaluasiRtl: ''
+  }, { buttonId: 'btnLbSaveKehadiranRingkas', loadingText: 'Menyimpan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      invalidateLbDashboardCaches();
+      showToast('Rekap kehadiran bulan ' + ws.bulan + ' berhasil disimpan.', 'success');
+      loadLaporanBulananWorkspace(true);
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyimpan kehadiran.', 'error');
+    }
+  });
+}
+
 function lbGradeOptionsHtml(val) {
   var opts = ['A', 'B', 'C'];
   return opts.map(function (o) {
@@ -471,8 +1203,6 @@ function recalcLbSummary() {
   }
   var pct = sumEf > 0 ? Math.round((sumHdr / sumEf) * 100) : 0;
   var disPct = sumEf > 0 ? Math.round(((Math.max(0, sumEf - totTel)) / sumEf) * 1000) / 10 : 100;
-  var heAvg = students.length > 0 ? Math.round(sumEf / students.length) : 20;
-  var totAbsen = totS + totI + totA;
 
   var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
   setTxt('lbKpiKehadiran', pct + '%');
@@ -480,15 +1210,7 @@ function recalcLbSummary() {
   setTxt('lbKpiSia', 'S:' + totS + ' | I:' + totI + ' | A:' + totA);
   setTxt('lbKpiTelatSub', 'Terlambat: ' + totTel + ' • Disiplin: ' + disPct + '%');
   setTxt('lbKpiTerisi', terisi + ' / ' + students.length);
-
-  setTxt('lbLapJmlSiswa', String(students.length));
-  setTxt('lbLapHariEfektif', String(heAvg));
-  setTxt('lbLapIsa', totI + ' / ' + totS + ' / ' + totA);
-  setTxt('lbLapAbsen', String(totAbsen));
-  setTxt('lbLapMaxSlot', String(sumEf));
-  setTxt('lbLapPctHadir', pct + '%');
-  setTxt('lbLapTelat', String(totTel));
-  setTxt('lbLapPctDisiplin', disPct + '%');
+  setTxt('lbKpiCompactSummary', 'Rincian siswa terisi: ' + terisi + '/' + students.length + ' (S:' + totS + ', I:' + totI + ', A:' + totA + ', Telat:' + totTel + ')');
 
   var progEl = document.getElementById('lbTabInputProg');
   if (progEl) progEl.textContent = terisi + '/' + students.length;
@@ -538,459 +1260,6 @@ function saveLaporanBulananAction() {
       loadLaporanBulananWorkspace(true);
     } else {
       showToast((res && res.message) ? res.message : 'Gagal menyimpan Laporan Bulanan.', 'error');
-    }
-  });
-}
-
-// ============================================================================
-// BAGIAN 2: LAPORAN QA BULANAN + EVALUASI / RTL
-// ============================================================================
-function renderLbQaPart() {
-  var ws = LB_STATE.workspace;
-  var thead = document.getElementById('lbQaMonthlyThead');
-  var tbody = document.getElementById('lbQaMonthlyTbody');
-  if (!ws || !thead || !tbody) return;
-
-  var aspekMeta = (ws.settings && Array.isArray(ws.settings.qaAspekMeta) && ws.settings.qaAspekMeta.length === 8)
-    ? ws.settings.qaAspekMeta
-    : [
-      { no: 1, nama: 'Akidah' }, { no: 2, nama: 'Ibadah' }, { no: 3, nama: 'Al-Quran' }, { no: 4, nama: 'Akhlak' },
-      { no: 5, nama: 'Kemandirian' }, { no: 6, nama: 'Komunikasi' }, { no: 7, nama: 'Kebersihan' }, { no: 8, nama: 'Literasi' }
-    ];
-
-  var th = '<tr><th class="p-2 border border-slate-200 text-left">Bulan</th>';
-  aspekMeta.forEach(function (a, i) {
-    var label = String((a && a.nama) || ('Aspek ' + (i + 1)));
-    if (label.length > 16) label = label.slice(0, 14) + '..';
-    th += '<th class="p-2 border border-slate-200 text-center" title="' + escapeHtmlClient((a && a.nama) || '') + '">' + (i + 1) + '. ' + escapeHtmlClient(label) + '</th>';
-  });
-  th += '<th class="p-2 border border-slate-200 text-center bg-sky-50 text-robbaniNavy">Rata-rata</th></tr>';
-  thead.innerHTML = th;
-
-  var rows = ws.qaBulananTable || [];
-  if (rows.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-slate-500">Belum ada data QA untuk kelas ini.</td></tr>';
-  } else {
-    tbody.innerHTML = rows.map(function (r) {
-      var minVal = null;
-      for (var k = 1; k <= 8; k++) {
-        var v = r.aspekPct ? r.aspekPct[String(k)] : null;
-        if (v !== null && v !== undefined && (minVal === null || v < minVal)) minVal = v;
-      }
-      var isCurrent = String(r.bulan || '').toLowerCase() === String(ws.bulan || '').toLowerCase();
-      var tds = '<td class="p-2 border border-slate-200 font-extrabold ' + (isCurrent ? 'bg-sky-50 text-robbaniNavy' : 'text-slate-800') + '">' +
-        escapeHtmlClient(r.bulan) + (isCurrent ? ' <span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-robbaniBlue text-white">Aktif</span>' : '') + '</td>';
-      for (var aNo = 1; aNo <= 8; aNo++) {
-        var val = r.aspekPct ? r.aspekPct[String(aNo)] : null;
-        var cls = 'p-2 border border-slate-200 text-center font-bold tabular-nums ';
-        if (val === null || val === undefined) {
-          cls += 'text-slate-400';
-          tds += '<td class="' + cls + '">-</td>';
-        } else {
-          if (val === minVal) cls += 'bg-rose-50 text-rose-700 font-extrabold';
-          else if (val >= 90) cls += 'text-emerald-700';
-          else cls += 'text-slate-800';
-          tds += '<td class="' + cls + '">' + val + '%</td>';
-        }
-      }
-      var avgStr = (r.avgPersen !== null && r.avgPersen !== undefined) ? (r.avgPersen + '%') : '-';
-      tds += '<td class="p-2 border border-slate-200 text-center font-extrabold bg-sky-50 text-robbaniNavy tabular-nums">' + avgStr + '</td>';
-      return '<tr>' + tds + '</tr>';
-    }).join('');
-  }
-
-  var lbl = document.getElementById('lbQaEvalMonthLabel');
-  if (lbl) lbl.textContent = ws.bulan || 'Bulan Aktif';
-  var evIn = document.getElementById('lbQaEvalInput');
-  if (evIn) {
-    evIn.value = (ws.programData && ws.programData.qaEval && ws.programData.qaEval.evaluasiRtl) ? ws.programData.qaEval.evaluasiRtl : '';
-    evIn.disabled = !ws.canEdit;
-  }
-}
-
-function saveLbQaEvalAction() {
-  var ws = LB_STATE.workspace;
-  if (!ws || !ws.canEdit) return;
-  var txt = (document.getElementById('lbQaEvalInput') || {}).value || '';
-  callServer('saveLaporanBulananProgramServer', {
-    sessionToken: APP_STATE.sessionToken,
-    tahunAjaran: ws.tahunAjaran,
-    semester: ws.semester,
-    bulan: ws.bulan,
-    idKelas: ws.kelasInfo.idKelas,
-    jenisProgram: 'QA_EVAL',
-    data: {},
-    evaluasiRtl: txt
-  }, { buttonId: 'btnLbSaveQaEval', loadingText: 'Menyimpan...' }).then(function (res) {
-    if (res && res.status === 'success') {
-      invalidateLbDashboardCaches();
-      showToast(res.message, 'success');
-      loadLaporanBulananWorkspace(true);
-    } else {
-      showToast((res && res.message) ? res.message : 'Gagal menyimpan evaluasi QA.', 'error');
-    }
-  });
-}
-
-// ============================================================================
-// BAGIAN 3: ASIK (ARABIC & ENGLISH MINGGUAN)
-// ============================================================================
-function renderLbAsikPart() {
-  var ws = LB_STATE.workspace;
-  var tbody = document.getElementById('lbAsikTbody');
-  if (!ws || !tbody) return;
-  var students = ws.students || [];
-  var canEdit = Boolean(ws.canEdit);
-  var pekanEf = ws.pekanEfektifBulan || 4;
-
-  var evIn = document.getElementById('lbAsikEvalInput');
-  if (evIn) {
-    evIn.value = LB_STATE.asikDraft.evaluasiRtl || '';
-    evIn.disabled = !canEdit;
-  }
-
-  if (students.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="15" class="p-6 text-center text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
-    return;
-  }
-
-  tbody.innerHTML = students.map(function (st, idx) {
-    var d = LB_STATE.asikDraft.students[st.idSiswa] || { arabic: [0, 0, 0, 0, 0], english: [0, 0, 0, 0, 0] };
-    var sumA = 0, sumE = 0;
-    var arbCells = '';
-    var engCells = '';
-    for (var w = 0; w < 5; w++) {
-      var av = Number(d.arabic[w]) > 0 ? 1 : 0;
-      var ev = Number(d.english[w]) > 0 ? 1 : 0;
-      sumA += av;
-      sumE += ev;
-      var isExtra = (w >= pekanEf);
-      var aCls = av ? 'bg-robbaniBlue text-white font-extrabold' : (isExtra ? 'bg-slate-50 text-slate-300 border border-slate-200' : 'bg-slate-100 text-slate-600 font-bold');
-      var eCls = ev ? 'bg-emerald-600 text-white font-extrabold' : (isExtra ? 'bg-slate-50 text-slate-300 border border-slate-200' : 'bg-slate-100 text-slate-600 font-bold');
-      arbCells += '<td class="p-1 border border-slate-200 text-center"><button type="button" ' + (canEdit ? '' : 'disabled ') +
-        'onclick="toggleLbAsikCell(\'' + escapeHtmlClient(st.idSiswa) + '\',\'arabic\',' + w + ')" class="w-7 h-7 rounded-lg text-[11px] cursor-pointer ' + aCls + '">' + av + '</button></td>';
-      engCells += '<td class="p-1 border border-slate-200 text-center"><button type="button" ' + (canEdit ? '' : 'disabled ') +
-        'onclick="toggleLbAsikCell(\'' + escapeHtmlClient(st.idSiswa) + '\',\'english\',' + w + ')" class="w-7 h-7 rounded-lg text-[11px] cursor-pointer ' + eCls + '">' + ev + '</button></td>';
-    }
-    var baseOther = Number(LB_STATE.asikDraft.baseOtherMonths[st.idSiswa]) || 0;
-    var semTotal = Math.min(30, baseOther + sumA + sumE);
-
-    return '<tr class="hover:bg-slate-50">' +
-      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
-      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
-      arbCells +
-      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-sky-50 text-robbaniNavy tabular-nums">' + sumA + '</td>' +
-      engCells +
-      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-900 tabular-nums">' + sumE + '</td>' +
-      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-indigo-50 text-indigo-900 tabular-nums">' + semTotal + '/30</td>' +
-    '</tr>';
-  }).join('');
-}
-
-function toggleLbAsikCell(idSiswa, lang, wIdx) {
-  var ws = LB_STATE.workspace;
-  if (!ws || !ws.canEdit) return;
-  var d = LB_STATE.asikDraft.students[idSiswa];
-  if (!d || !d[lang]) return;
-  d[lang][wIdx] = Number(d[lang][wIdx]) > 0 ? 0 : 1;
-  renderLbAsikPart();
-}
-
-function fillLbAsikQuickAll() {
-  var ws = LB_STATE.workspace;
-  if (!ws || !ws.canEdit) return;
-  var pekanEf = ws.pekanEfektifBulan || 4;
-  (ws.students || []).forEach(function (st) {
-    var d = LB_STATE.asikDraft.students[st.idSiswa];
-    if (!d) return;
-    for (var w = 0; w < 5; w++) {
-      var val = (w < pekanEf) ? 1 : 0;
-      d.arabic[w] = val;
-      d.english[w] = val;
-    }
-  });
-  renderLbAsikPart();
-  showToast('Nilai ASIK diisi 1 untuk ' + pekanEf + ' pekan efektif.', 'info');
-}
-
-function saveLbAsikAction() {
-  var ws = LB_STATE.workspace;
-  if (!ws || !ws.canEdit) return;
-  var rtl = (document.getElementById('lbAsikEvalInput') || {}).value || '';
-  callServer('saveLaporanBulananProgramServer', {
-    sessionToken: APP_STATE.sessionToken,
-    tahunAjaran: ws.tahunAjaran,
-    semester: ws.semester,
-    bulan: ws.bulan,
-    idKelas: ws.kelasInfo.idKelas,
-    jenisProgram: 'ASIK',
-    data: { students: LB_STATE.asikDraft.students },
-    evaluasiRtl: rtl
-  }, { buttonId: 'btnLbSaveAsik', loadingText: 'Menyimpan...' }).then(function (res) {
-    if (res && res.status === 'success') {
-      invalidateLbDashboardCaches();
-      showToast(res.message, 'success');
-      loadLaporanBulananWorkspace(true);
-    } else {
-      showToast((res && res.message) ? res.message : 'Gagal menyimpan ASIK.', 'error');
-    }
-  });
-}
-
-// ============================================================================
-// BAGIAN 4: NUMERASI MINGGUAN
-// ============================================================================
-function renderLbNumerasiPart() {
-  var ws = LB_STATE.workspace;
-  var tbody = document.getElementById('lbNumerasiTbody');
-  var tfoot = document.getElementById('lbNumerasiTfoot');
-  if (!ws || !tbody || !tfoot) return;
-
-  var students = ws.students || [];
-  var canEdit = Boolean(ws.canEdit);
-  var tp = ws.targetProgram || {};
-  var maxPekan = Number(tp.numerasiMaxPerPekan) || 20;
-  var pekanEf = ws.pekanEfektifBulan || 4;
-  var maxMonth = maxPekan * pekanEf;
-
-  var banner = document.getElementById('lbNumerasiTargetBanner');
-  if (banner) {
-    banner.textContent = 'Target Jenjang Kelas ' + (tp.jenjang || ws.kelasInfo.jenjang || '1') + ': Maks ' + maxPekan + ' soal/pekan × ' + pekanEf + ' pekan efektif = ' + maxMonth + '/bulan';
-  }
-  var evIn = document.getElementById('lbNumerasiEvalInput');
-  if (evIn) {
-    evIn.value = LB_STATE.numerasiDraft.evaluasiRtl || '';
-    evIn.disabled = !canEdit;
-  }
-
-  if (students.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
-    tfoot.innerHTML = '';
-    return;
-  }
-
-  var dis = canEdit ? '' : 'disabled ';
-  var weekSums = [0, 0, 0, 0, 0];
-  var grandTot = 0;
-
-  tbody.innerHTML = students.map(function (st, idx) {
-    var d = LB_STATE.numerasiDraft.students[st.idSiswa] || { weeks: ['', '', '', '', ''] };
-    var stuSum = 0;
-    var wkCols = '';
-    for (var w = 0; w < 5; w++) {
-      var raw = d.weeks[w];
-      var num = (raw !== '' && raw !== null && !isNaN(Number(raw))) ? Number(raw) : 0;
-      stuSum += num;
-      weekSums[w] += num;
-      wkCols += '<td class="p-1 border border-slate-200 text-center"><input type="number" min="0" max="100" value="' + (raw !== '' ? escapeHtmlClient(String(raw)) : '') + '" ' + dis +
-        'placeholder="0" oninput="onLbNumerasiInput(\'' + escapeHtmlClient(st.idSiswa) + '\',' + w + ',this.value)" class="w-14 text-center py-1 border border-slate-200 rounded font-bold bg-white"></td>';
-    }
-    grandTot += stuSum;
-    var pct = maxMonth > 0 ? Math.min(100, Math.round((stuSum / maxMonth) * 100)) : 0;
-    return '<tr class="hover:bg-slate-50">' +
-      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
-      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
-      wkCols +
-      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-900 tabular-nums" id="lbNumTot_' + escapeHtmlClient(st.idSiswa) + '">' + stuSum + '</td>' +
-      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-indigo-50 text-indigo-900 tabular-nums" id="lbNumPct_' + escapeHtmlClient(st.idSiswa) + '">' + pct + '%</td>' +
-    '</tr>';
-  }).join('');
-
-  var avgTot = Math.round((grandTot / students.length) * 10) / 10;
-  var avgPct = (students.length * maxMonth) > 0 ? Math.min(100, Math.round((grandTot / (students.length * maxMonth)) * 100)) : 0;
-  var fHtml = '<tr><td colspan="2" class="p-2 border border-slate-200 text-right">Rata-rata Kelas</td>';
-  for (var wf = 0; wf < 5; wf++) {
-    fHtml += '<td id="lbNumFootW' + wf + '" class="p-2 border border-slate-200 text-center tabular-nums">' + (Math.round((weekSums[wf] / students.length) * 10) / 10) + '</td>';
-  }
-  fHtml += '<td id="lbNumFootTot" class="p-2 border border-slate-200 text-center bg-emerald-100 text-emerald-900 tabular-nums">' + avgTot + '</td>';
-  fHtml += '<td id="lbNumFootPct" class="p-2 border border-slate-200 text-center bg-indigo-100 text-indigo-900 tabular-nums">' + avgPct + '%</td></tr>';
-  tfoot.innerHTML = fHtml;
-}
-
-function onLbNumerasiInput(idSiswa, wIdx, val) {
-  var d = LB_STATE.numerasiDraft.students[idSiswa];
-  if (!d) return;
-  d.weeks[wIdx] = (val === '' || val === null) ? '' : Math.max(0, Number(val) || 0);
-  var ws = LB_STATE.workspace || {};
-  var maxPekan = Number((ws.targetProgram && ws.targetProgram.numerasiMaxPerPekan) || 20);
-  var maxMonth = maxPekan * (ws.pekanEfektifBulan || 4);
-
-  var stuSum = 0;
-  for (var w = 0; w < 5; w++) {
-    if (d.weeks[w] !== '' && !isNaN(Number(d.weeks[w]))) stuSum += Number(d.weeks[w]);
-  }
-  var totEl = document.getElementById('lbNumTot_' + idSiswa);
-  var pctEl = document.getElementById('lbNumPct_' + idSiswa);
-  if (totEl) totEl.textContent = String(stuSum);
-  if (pctEl) pctEl.textContent = (maxMonth > 0 ? Math.min(100, Math.round((stuSum / maxMonth) * 100)) : 0) + '%';
-
-  var students = ws.students || [];
-  if (students.length > 0) {
-    var weekSums = [0, 0, 0, 0, 0], grandTot = 0;
-    for (var i = 0; i < students.length; i++) {
-      var stD = LB_STATE.numerasiDraft.students[students[i].idSiswa];
-      if (!stD) continue;
-      for (var k = 0; k < 5; k++) {
-        var v = (stD.weeks[k] !== '' && !isNaN(Number(stD.weeks[k]))) ? Number(stD.weeks[k]) : 0;
-        weekSums[k] += v;
-        grandTot += v;
-      }
-    }
-    for (var wf = 0; wf < 5; wf++) {
-      var fe = document.getElementById('lbNumFootW' + wf);
-      if (fe) fe.textContent = String(Math.round((weekSums[wf] / students.length) * 10) / 10);
-    }
-    var ft = document.getElementById('lbNumFootTot');
-    var fp = document.getElementById('lbNumFootPct');
-    if (ft) ft.textContent = String(Math.round((grandTot / students.length) * 10) / 10);
-    if (fp) fp.textContent = ((students.length * maxMonth) > 0 ? Math.min(100, Math.round((grandTot / (students.length * maxMonth)) * 100)) : 0) + '%';
-  }
-}
-
-function saveLbNumerasiAction() {
-  var ws = LB_STATE.workspace;
-  if (!ws || !ws.canEdit) return;
-  var rtl = (document.getElementById('lbNumerasiEvalInput') || {}).value || '';
-  callServer('saveLaporanBulananProgramServer', {
-    sessionToken: APP_STATE.sessionToken,
-    tahunAjaran: ws.tahunAjaran,
-    semester: ws.semester,
-    bulan: ws.bulan,
-    idKelas: ws.kelasInfo.idKelas,
-    jenisProgram: 'NUMERASI',
-    data: { students: LB_STATE.numerasiDraft.students },
-    evaluasiRtl: rtl
-  }, { buttonId: 'btnLbSaveNumerasi', loadingText: 'Menyimpan...' }).then(function (res) {
-    if (res && res.status === 'success') {
-      invalidateLbDashboardCaches();
-      showToast(res.message, 'success');
-      loadLaporanBulananWorkspace(true);
-    } else {
-      showToast((res && res.message) ? res.message : 'Gagal menyimpan Numerasi.', 'error');
-    }
-  });
-}
-
-// ============================================================================
-// BAGIAN 5: LITERASI BULANAN
-// ============================================================================
-function renderLbLiterasiPart() {
-  var ws = LB_STATE.workspace;
-  var tbody = document.getElementById('lbLiterasiTbody');
-  var tfoot = document.getElementById('lbLiterasiTfoot');
-  if (!ws || !tbody || !tfoot) return;
-
-  var students = ws.students || [];
-  var canEdit = Boolean(ws.canEdit);
-  var tp = ws.targetProgram || {};
-  var defTarget = Number(tp.literasiJumlah) || 1;
-
-  var banner = document.getElementById('lbLiterasiTargetBanner');
-  if (banner) banner.textContent = 'Target Jenjang ' + (tp.literasiGroup || '') + ': ' + (tp.literasiKet || ('Membaca minimal ' + defTarget + ' buku'));
-  var evIn = document.getElementById('lbLiterasiEvalInput');
-  if (evIn) {
-    evIn.value = LB_STATE.literasiDraft.evaluasiRtl || '';
-    evIn.disabled = !canEdit;
-  }
-
-  if (students.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">Belum ada siswa aktif di kelas ini.</td></tr>';
-    tfoot.innerHTML = '';
-    return;
-  }
-
-  var dis = canEdit ? '' : 'disabled ';
-  var sumLap = 0, tuntasCount = 0;
-
-  tbody.innerHTML = students.map(function (st, idx) {
-    var d = LB_STATE.literasiDraft.students[st.idSiswa] || { target: defTarget, dibaca: '' };
-    var tgt = Number(d.target) || defTarget;
-    var baca = (d.dibaca !== '' && d.dibaca !== null) ? (Number(d.dibaca) || 0) : 0;
-    var pAkt = tgt > 0 ? Math.round((baca / tgt) * 100) : 0;
-    var pLap = Math.min(100, pAkt);
-    sumLap += pLap;
-    if (baca >= tgt) tuntasCount += 1;
-
-    return '<tr class="hover:bg-slate-50">' +
-      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
-      '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
-      '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-600">' + tgt + '</td>' +
-      '<td class="p-1 border border-slate-200 text-center"><input type="number" min="0" max="50" step="1" value="' + (d.dibaca !== '' ? escapeHtmlClient(String(d.dibaca)) : '') + '" ' + dis +
-        'placeholder="0" oninput="onLbLiterasiInput(\'' + escapeHtmlClient(st.idSiswa) + '\',this.value)" class="w-16 text-center py-1 border border-sky-200 rounded font-extrabold bg-white"></td>' +
-      '<td class="p-1.5 border border-slate-200 text-center font-bold tabular-nums" id="lbLitAkt_' + escapeHtmlClient(st.idSiswa) + '">' + pAkt + '%</td>' +
-      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-800 tabular-nums" id="lbLitLap_' + escapeHtmlClient(st.idSiswa) + '">' + pLap + '%</td>' +
-      '<td class="p-1.5 border border-slate-200 text-center" id="lbLitStat_' + escapeHtmlClient(st.idSiswa) + '">' +
-        (baca >= tgt ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Mencapai Target</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Belum</span>') +
-      '</td>' +
-    '</tr>';
-  }).join('');
-
-  var avgLap = Math.round(sumLap / students.length);
-  tfoot.innerHTML = '<tr>' +
-    '<td colspan="5" class="p-2 border border-slate-200 text-right">Rata-rata % Laporan Kelas &amp; Tuntas</td>' +
-    '<td id="lbLitFootPct" class="p-2 border border-slate-200 text-center bg-emerald-100 text-emerald-900 tabular-nums">' + avgLap + '%</td>' +
-    '<td id="lbLitFootTuntas" class="p-2 border border-slate-200 text-center tabular-nums">' + tuntasCount + ' / ' + students.length + ' tuntas</td>' +
-  '</tr>';
-}
-
-function onLbLiterasiInput(idSiswa, val) {
-  var d = LB_STATE.literasiDraft.students[idSiswa];
-  if (!d) return;
-  d.dibaca = (val === '' || val === null) ? '' : Math.max(0, Number(val) || 0);
-  var tgt = Number(d.target) || 1;
-  var baca = (d.dibaca !== '' && d.dibaca !== null) ? (Number(d.dibaca) || 0) : 0;
-  var pAkt = tgt > 0 ? Math.round((baca / tgt) * 100) : 0;
-  var pLap = Math.min(100, pAkt);
-
-  var aEl = document.getElementById('lbLitAkt_' + idSiswa);
-  var lEl = document.getElementById('lbLitLap_' + idSiswa);
-  var sEl = document.getElementById('lbLitStat_' + idSiswa);
-  if (aEl) aEl.textContent = pAkt + '%';
-  if (lEl) lEl.textContent = pLap + '%';
-  if (sEl) {
-    sEl.innerHTML = (baca >= tgt)
-      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Mencapai Target</span>'
-      : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Belum</span>';
-  }
-
-  var students = (LB_STATE.workspace && LB_STATE.workspace.students) ? LB_STATE.workspace.students : [];
-  if (students.length > 0) {
-    var sumLap = 0, tun = 0;
-    for (var i = 0; i < students.length; i++) {
-      var stD = LB_STATE.literasiDraft.students[students[i].idSiswa];
-      if (!stD) continue;
-      var stT = Number(stD.target) || 1;
-      var stB = (stD.dibaca !== '' && stD.dibaca !== null) ? (Number(stD.dibaca) || 0) : 0;
-      sumLap += Math.min(100, Math.round((stB / stT) * 100));
-      if (stB >= stT) tun += 1;
-    }
-    var fp = document.getElementById('lbLitFootPct');
-    var ft = document.getElementById('lbLitFootTuntas');
-    if (fp) fp.textContent = Math.round(sumLap / students.length) + '%';
-    if (ft) ft.textContent = tun + ' / ' + students.length + ' tuntas';
-  }
-}
-
-function saveLbLiterasiAction() {
-  var ws = LB_STATE.workspace;
-  if (!ws || !ws.canEdit) return;
-  var rtl = (document.getElementById('lbLiterasiEvalInput') || {}).value || '';
-  callServer('saveLaporanBulananProgramServer', {
-    sessionToken: APP_STATE.sessionToken,
-    tahunAjaran: ws.tahunAjaran,
-    semester: ws.semester,
-    bulan: ws.bulan,
-    idKelas: ws.kelasInfo.idKelas,
-    jenisProgram: 'LITERASI',
-    data: { students: LB_STATE.literasiDraft.students },
-    evaluasiRtl: rtl
-  }, { buttonId: 'btnLbSaveLiterasi', loadingText: 'Menyimpan...' }).then(function (res) {
-    if (res && res.status === 'success') {
-      invalidateLbDashboardCaches();
-      showToast(res.message, 'success');
-      loadLaporanBulananWorkspace(true);
-    } else {
-      showToast((res && res.message) ? res.message : 'Gagal menyimpan Literasi.', 'error');
     }
   });
 }
@@ -1118,7 +1387,7 @@ function deleteLbAnekdot(idAnekdot) {
 }
 
 // ============================================================================
-// BAGIAN 7: MY PROJECT & SLC (SEMESTER, SKALA 1-4 -> /60)
+// BAGIAN 7: MY PROJECT & SLC (SEMESTER, SKALA 1-4 -> /60, NAVIGASI ENTER/SPIN)
 // ============================================================================
 function renderLbMyProjectPart() {
   var ws = LB_STATE.workspace;
@@ -1145,13 +1414,13 @@ function renderLbMyProjectPart() {
     for (var s = 0; s < 7; s++) {
       var sv = d.slc[s];
       if (sv !== '' && sv !== undefined && !isNaN(Number(sv))) slcSum += Number(sv);
-      slcCols += '<td class="p-0.5 border border-slate-200 text-center"><input type="number" min="1" max="4" value="' + (sv !== '' && sv !== undefined ? escapeHtmlClient(String(sv)) : '') + '" ' + dis +
+      slcCols += '<td class="p-0.5 border border-slate-200 text-center"><input type="number" min="1" max="4" step="1" value="' + (sv !== '' && sv !== undefined ? escapeHtmlClient(String(sv)) : '') + '" ' + dis +
         'oninput="onLbMyProjectInput(\'' + escapeHtmlClient(st.idSiswa) + '\',\'slc\',' + s + ',this.value)" class="w-9 text-center py-1 border border-slate-200 rounded font-bold bg-white"></td>';
     }
     for (var p = 0; p < 8; p++) {
       var pv = d.project[p];
       if (pv !== '' && pv !== undefined && !isNaN(Number(pv))) prjSum += Number(pv);
-      prjCols += '<td class="p-0.5 border border-slate-200 text-center"><input type="number" min="1" max="4" value="' + (pv !== '' && pv !== undefined ? escapeHtmlClient(String(pv)) : '') + '" ' + dis +
+      prjCols += '<td class="p-0.5 border border-slate-200 text-center"><input type="number" min="1" max="4" step="1" value="' + (pv !== '' && pv !== undefined ? escapeHtmlClient(String(pv)) : '') + '" ' + dis +
         'oninput="onLbMyProjectInput(\'' + escapeHtmlClient(st.idSiswa) + '\',\'project\',' + p + ',this.value)" class="w-9 text-center py-1 border border-slate-200 rounded font-bold bg-white"></td>';
     }
     var grand = slcSum + prjSum;

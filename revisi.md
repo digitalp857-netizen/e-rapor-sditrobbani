@@ -449,5 +449,24 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada seluruh file `.html` & **45/45 pemeriksaan `verify.js` lolos**.
 - **Auto-release Google Apps Script** ke versi **`@32`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
 
+### Paket Penyempurnaan Laporan Bulanan, Literasi 1–6, My Project & Jabatan Lengkap `@33` (`2026-12-18`)
+- **Urutan Tab Laporan Bulanan Sesuai Sheet Excel & 6 Bulan Penuh/Semester ([laporan_bulanan.gs](laporan_bulanan.gs), [view_laporan_bulanan.html](view_laporan_bulanan.html), [js_laporan_bulanan.html](js_laporan_bulanan.html)):**
+  - Urutan 7 sub-tab di dalam `① Input` disamakan persis dengan workbook Excel resmi: `1. Laporan QA`, `2. ASIK`, `3. Numerasi`, `4. Literasi`, `5. Kehadiran`, `6. Catatan Anekdot`, dan `7. My Project & SLC`.
+  - Pilihan bulan Laporan Bulanan dilengkapi 6 bulan penuh per semester: **Ganjil (`Juli`–`Desember`)** & **Genap (`Januari`–`Juni`)** tanpa mengubah bulan 5-kolom milik Rapor QA (`NilaiQa`).
+- **Laporan QA & Kehadiran Khusus Bulan Terpilih & Input Langsung ([laporan_bulanan.gs](laporan_bulanan.gs), [view_laporan_bulanan.html](view_laporan_bulanan.html), [js_laporan_bulanan.html](js_laporan_bulanan.html)):**
+  - **Laporan QA (`#lbPartQa`):** Hanya menampilkan 1 baris bulan terpilih dengan 8 kolom input langsung persentase QA bernama aspek lengkap + *Evaluasi & Tindak Lanjut pada Poin Paling Rendah* serta tombol **Tarik Otomatis dari Rapor QA** (`pullLbQaFromRaporAction`) tanpa memindahkan halaman.
+  - **Kehadiran (`#lbPartKehadiran`):** Menampilkan tabel rekap 1 baris khusus bulan terpilih sesuai format LAPBUL Excel (`Hari Efektif`, `Izin`, `Sakit`, `Alfa`, `Terlambat` → otomatis `% Kehadiran` & `% Kedisiplinan` via `KEHADIRAN_RINGKAS`), sedangkan rincian per siswa tersedia di panel lipat opsional `#lbKehadiranSiswaBody`.
+- **Pekan Kalender Otomatis untuk ASIK & Numerasi ([laporan_bulanan.gs](laporan_bulanan.gs), [js_laporan_bulanan.html](js_laporan_bulanan.html)):**
+  - `lbGetMonthEffectiveWeeksCountServer` dan `lbMonthToNumServer` menghitung jumlah pekan efektif kalender (`4` atau `5` pekan) dari Tahun Ajaran + Bulan berjalan; kolom `P1..P4` atau `P1..P5` di ASIK & Numerasi menyesuaikan dinamis.
+- **Target Buku Literasi Dipecah Per Jenjang 1–6 ([master.gs](master.gs), [view_pengaturan.html](view_pengaturan.html), [js_master.html](js_master.html), [view_laporan_bulanan.html](view_laporan_bulanan.html)):**
+  - Target Literasi di Pengaturan > Laporan Bulanan kini dapat diatur terpisah untuk **Kelas 1 s.d. Kelas 6** (`#setLitTarget1`..`#setLitTarget6`) lengkap dengan tombol pintas Admin di tab Literasi.
+- **Navigasi My Project & Tampilan Jabatan/Role Lengkap ([js_core.html](js_core.html), [dashboard_terpadu.gs](dashboard_terpadu.gs), [view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html)):**
+  - Menambahkan `data-grid-arrow-spin="1"` pada `#lbMyProjectTbody` agar panah `↑`/`↓` mengubah angka skala `1–4` sedangkan tombol `Enter` langsung turun ke siswa berikutnya di kolom yang sama.
+  - Menambahkan `formatUserRoleDetailClient` di [js_core.html](js_core.html) (Sidebar, Header, Dropdown Profil & Login) serta daftar akun guru lengkap `guruList` (`#dashProfGuruList`) pada Rincian Kelas & Mapel Admin, plus strip ringkasan rata-rata Kelas 1–6 & Sekolah (`#dashRekapJenjangSummary`) di Tab 2 Rekap Bulanan Seluruh Kelas.
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`75 KB < 300 KB`).
+- **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada seluruh file `.html` & **46/46 pemeriksaan `verify.js` lolos**.
+- **Auto-release Google Apps Script** ke versi **`@33`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
+
+
 
 

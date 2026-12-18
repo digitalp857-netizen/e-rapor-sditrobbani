@@ -204,15 +204,23 @@
         if (elNum) elNum.value = numMap[String(nj)] !== undefined ? numMap[String(nj)] : defNum[String(nj)];
       }
       var litMap = tp.literasiTarget || {};
-      var l12 = litMap['1-2'] || {};
-      var l34 = litMap['3-4'] || {};
-      var l56 = litMap['5-6'] || {};
-      if (document.getElementById('setLitTarget12')) document.getElementById('setLitTarget12').value = l12.jumlah || 4;
-      if (document.getElementById('setLitKet12')) document.getElementById('setLitKet12').value = l12.keterangan || 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua';
-      if (document.getElementById('setLitTarget34')) document.getElementById('setLitTarget34').value = l34.jumlah || 1;
-      if (document.getElementById('setLitKet34')) document.getElementById('setLitKet34').value = l34.keterangan || 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman';
-      if (document.getElementById('setLitTarget56')) document.getElementById('setLitTarget56').value = l56.jumlah || 1;
-      if (document.getElementById('setLitKet56')) document.getElementById('setLitKet56').value = l56.keterangan || 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman';
+      var defLitArr = {
+        '1': { jumlah: 4, ket: 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua' },
+        '2': { jumlah: 4, ket: 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua' },
+        '3': { jumlah: 1, ket: 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman' },
+        '4': { jumlah: 1, ket: 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman' },
+        '5': { jumlah: 1, ket: 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman' },
+        '6': { jumlah: 1, ket: 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman' }
+      };
+      for (var lj = 1; lj <= 6; lj++) {
+        var lk = String(lj);
+        var lGrp = lj <= 2 ? '1-2' : (lj <= 4 ? '3-4' : '5-6');
+        var lObj = litMap[lk] || litMap[lGrp] || {};
+        var tIn = document.getElementById('setLitTarget' + lk);
+        var kIn = document.getElementById('setLitKet' + lk);
+        if (tIn) tIn.value = lObj.jumlah || defLitArr[lk].jumlah;
+        if (kIn) kIn.value = lObj.keterangan || defLitArr[lk].ket;
+      }
       if (document.getElementById('setMyProjectTema')) document.getElementById('setMyProjectTema').value = tp.myProjectTema || 'Green Today, Better Tomorrow';
       if (typeof populateAllTahunAjaranSelects === 'function') populateAllTahunAjaranSelects(set);
       document.getElementById('setTahunAjaran').value = set.tahunAjaran || '2025/2026';
@@ -375,17 +383,29 @@
             '6': Math.max(1, Number((document.getElementById('setNumMax6') || {}).value) || 30)
           },
           literasiTarget: {
-            '1-2': {
-              jumlah: Math.max(1, Number((document.getElementById('setLitTarget12') || {}).value) || 4),
-              keterangan: ((document.getElementById('setLitKet12') || {}).value || '').trim() || 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua'
+            '1': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget1') || {}).value) || 4),
+              keterangan: ((document.getElementById('setLitKet1') || {}).value || '').trim() || 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua'
             },
-            '3-4': {
-              jumlah: Math.max(1, Number((document.getElementById('setLitTarget34') || {}).value) || 1),
-              keterangan: ((document.getElementById('setLitKet34') || {}).value || '').trim() || 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman'
+            '2': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget2') || {}).value) || 4),
+              keterangan: ((document.getElementById('setLitKet2') || {}).value || '').trim() || 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua'
             },
-            '5-6': {
-              jumlah: Math.max(1, Number((document.getElementById('setLitTarget56') || {}).value) || 1),
-              keterangan: ((document.getElementById('setLitKet56') || {}).value || '').trim() || 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman'
+            '3': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget3') || {}).value) || 1),
+              keterangan: ((document.getElementById('setLitKet3') || {}).value || '').trim() || 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman'
+            },
+            '4': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget4') || {}).value) || 1),
+              keterangan: ((document.getElementById('setLitKet4') || {}).value || '').trim() || 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman'
+            },
+            '5': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget5') || {}).value) || 1),
+              keterangan: ((document.getElementById('setLitKet5') || {}).value || '').trim() || 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman'
+            },
+            '6': {
+              jumlah: Math.max(1, Number((document.getElementById('setLitTarget6') || {}).value) || 1),
+              keterangan: ((document.getElementById('setLitKet6') || {}).value || '').trim() || 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman'
             }
           },
           myProjectTema: ((document.getElementById('setMyProjectTema') || {}).value || '').trim() || 'Green Today, Better Tomorrow'

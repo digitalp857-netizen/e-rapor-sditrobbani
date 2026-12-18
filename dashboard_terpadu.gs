@@ -650,12 +650,14 @@ function getUnifiedDashboardData(payload) {
       if (pko.namaWaliKelas) addGuruToKelasSet(pko.idKelas, pko.namaWaliKelas);
     }
 
+    var profGuruList = [];
     for (var pu = 0; pu < usrRows.length; pu++) {
       var ur = usrRows[pu];
       if (String(ur[COL_PENGGUNA.STATUS] || '').trim().toLowerCase() !== 'aktif') continue;
       var uNameG = String(ur[COL_PENGGUNA.NAMA] || ur[COL_PENGGUNA.ID] || '').trim();
       var uKid = String(ur[COL_PENGGUNA.ID_KELAS] || '').trim();
-      var rTxt = String(ur[COL_PENGGUNA.PERAN] || '').toLowerCase();
+      var peranRaw = String(ur[COL_PENGGUNA.PERAN] || '').trim() || 'Guru';
+      var rTxt = peranRaw.toLowerCase();
       var isAdmU = rTxt.indexOf('admin') !== -1;
       var isWaliU = rTxt.indexOf('wali') !== -1;
       var isGmU = rTxt.indexOf('mapel') !== -1;
@@ -670,16 +672,45 @@ function getUnifiedDashboardData(payload) {
         addGuruToKelasSet(kAmpuArr[ka], uNameG);
       }
       var penugasanArr = parseJsonArraySafe(ur[COL_PENGGUNA.PENUGASAN_MAPEL]);
+      var guruMapelNames = parseJsonArraySafe(ur[COL_PENGGUNA.MAPEL_AMPU]);
+      var guruKelasNames = [];
       for (var pn = 0; pn < penugasanArr.length; pn++) {
         var pnObj = penugasanArr[pn] || {};
+        if (pnObj.namaMapel && guruMapelNames.indexOf(pnObj.namaMapel) === -1) guruMapelNames.push(pnObj.namaMapel);
         var pnKls = Array.isArray(pnObj.kelasIds) ? pnObj.kelasIds : [];
         if (pnKls.length > 0) {
-          for (var pki = 0; pki < pnKls.length; pki++) addGuruToKelasSet(pnKls[pki], uNameG);
+          for (var pki = 0; pki < pnKls.length; pki++) {
+            addGuruToKelasSet(pnKls[pki], uNameG);
+            var pkRef = profKelasActiveSet[pnKls[pki]];
+            if (pkRef && guruKelasNames.indexOf(pkRef.namaKelas) === -1) guruKelasNames.push(pkRef.namaKelas);
+          }
         } else if (isGmU) {
           for (var akIdx = 0; akIdx < profKelasAll.length; akIdx++) addGuruToKelasSet(profKelasAll[akIdx].idKelas, uNameG);
         }
       }
+      var kWaliRef = uKid ? (kelasMap[uKid] || null) : null;
+      var kWaliNama = kWaliRef ? kWaliRef.namaKelas : '';
+      var roleParts = [];
+      roleParts.push(peranRaw);
+      if (kWaliNama) roleParts.push('Wali Kelas ' + kWaliNama);
+      if (guruMapelNames.length > 0) {
+        roleParts.push('Mapel: ' + guruMapelNames.join(', ') + (guruKelasNames.length > 0 ? (' (Kls ' + guruKelasNames.slice(0, 6).join(', ') + (guruKelasNames.length > 6 ? ', +' + (guruKelasNames.length - 6) : '') + ')') : ''));
+      }
+      profGuruList.push({
+        nama: uNameG,
+        peran: peranRaw,
+        namaKelas: kWaliNama,
+        mapelAmpu: guruMapelNames,
+        kelasAmpuNames: guruKelasNames,
+        roleSummary: roleParts.join(' • '),
+        sortRank: isAdmU ? 0 : (isWaliU ? 1 : 2)
+      });
     }
+    profGuruList.sort(function (a, b) {
+      if (a.sortRank !== b.sortRank) return a.sortRank - b.sortRank;
+      if (a.namaKelas !== b.namaKelas) return String(a.namaKelas || 'ZZ').localeCompare(String(b.namaKelas || 'ZZ'));
+      return String(a.nama || '').localeCompare(String(b.nama || ''));
+    });
 
     var profTotalSiswa = 0;
     for (var ps = 0; ps < sRows.length; ps++) {
@@ -767,7 +798,8 @@ function getUnifiedDashboardData(payload) {
       totalGuruMapel: auth.user.isAdmin ? totMapelAktif : 0,
       totalAdmin: auth.user.isAdmin ? totAdminAktif : 0,
       perJenjang: auth.user.isAdmin ? profPerJenjang : [],
-      perRombel: auth.user.isAdmin ? profPerRombel : []
+      perRombel: auth.user.isAdmin ? profPerRombel : [],
+      guruList: auth.user.isAdmin ? profGuruList : []
     };
 
     // 11. Leger Nilai Semua Siswa Kelas Terpilih (khusus Admin ketika memilih 1 kelas)

@@ -38,9 +38,12 @@ function getDefaultTargetProgramBulananServer() {
   return {
     numerasiMaxPerPekan: { '1': 10, '2': 15, '3': 20, '4': 30, '5': 30, '6': 30 },
     literasiTarget: {
-      '1-2': { jumlah: 4, keterangan: 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua' },
-      '3-4': { jumlah: 1, keterangan: 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman' },
-      '5-6': { jumlah: 1, keterangan: 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman' }
+      '1': { jumlah: 4, keterangan: 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua' },
+      '2': { jumlah: 4, keterangan: 'Membaca minimal 4 judul buku cerita sederhana bersama orang tua' },
+      '3': { jumlah: 1, keterangan: 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman' },
+      '4': { jumlah: 1, keterangan: 'Membaca minimal 1 buku yang berhalaman minimal 40 halaman' },
+      '5': { jumlah: 1, keterangan: 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman' },
+      '6': { jumlah: 1, keterangan: 'Membaca minimal 1 buku yang berhalaman minimal 50 halaman' }
     },
     myProjectTema: 'Green Today, Better Tomorrow'
   };
@@ -58,15 +61,19 @@ function normalizeTargetProgramBulananServer(srcTp, defTp) {
   }
   var litOut = {};
   var srcLit = (src.literasiTarget && typeof src.literasiTarget === 'object') ? src.literasiTarget : {};
-  ['1-2', '3-4', '5-6'].forEach(function (grp) {
-    var sObj = (srcLit[grp] && typeof srcLit[grp] === 'object') ? srcLit[grp] : {};
-    var dObj = def.literasiTarget[grp];
+  for (var lj = 1; lj <= 6; lj++) {
+    var lk = String(lj);
+    var legacyGrp = lj <= 2 ? '1-2' : (lj <= 4 ? '3-4' : '5-6');
+    var sObj = (srcLit[lk] && typeof srcLit[lk] === 'object')
+      ? srcLit[lk]
+      : ((srcLit[legacyGrp] && typeof srcLit[legacyGrp] === 'object') ? srcLit[legacyGrp] : {});
+    var dObj = def.literasiTarget[lk] || { jumlah: 1, keterangan: '' };
     var jml = parseInt(sObj.jumlah, 10);
-    litOut[grp] = {
+    litOut[lk] = {
       jumlah: (!isNaN(jml) && jml >= 1 && jml <= 50) ? jml : dObj.jumlah,
       keterangan: sanitizeInputText(sObj.keterangan || dObj.keterangan, 220) || dObj.keterangan
     };
-  });
+  }
   return {
     numerasiMaxPerPekan: numOut,
     literasiTarget: litOut,
