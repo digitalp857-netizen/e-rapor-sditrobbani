@@ -1758,25 +1758,30 @@ function startLoginShowcaseCarousel() {
   }, 4200);
 }
 
+function collectUserMapelNamesClient(u) {
+  var mapels = Array.isArray(u && u.mapelAmpu) ? u.mapelAmpu.filter(Boolean) : [];
+  if (mapels.length === 0 && Array.isArray(u && u.penugasanMapel)) {
+    u.penugasanMapel.forEach(function (pm) {
+      if (pm && pm.namaMapel && mapels.indexOf(pm.namaMapel) === -1) mapels.push(pm.namaMapel);
+    });
+  }
+  return mapels;
+}
+
 function formatUserRoleDetailClient(u, compact) {
   if (!u || !u.peran) return 'Silakan masuk akun';
   var base = String(u.peran || '').trim();
   var parts = [base];
   var pLow = base.toLowerCase();
   var klsName = String(u.namaKelas || '').trim();
-  var mapels = Array.isArray(u.mapelAmpu) ? u.mapelAmpu.filter(Boolean) : [];
-  if (mapels.length === 0 && Array.isArray(u.penugasanMapel)) {
-    u.penugasanMapel.forEach(function (pm) {
-      if (pm && pm.namaMapel && mapels.indexOf(pm.namaMapel) === -1) mapels.push(pm.namaMapel);
-    });
-  }
+  var mapels = collectUserMapelNamesClient(u);
   if (klsName) {
     parts.push((pLow === 'wali kelas') ? ('Kelas ' + klsName) : ('Wali Kelas ' + klsName));
   }
   if (mapels.length > 0) {
-    var mpStr = compact
-      ? (mapels[0] + (mapels.length > 1 ? (' +' + (mapels.length - 1)) : ''))
-      : (mapels.slice(0, 2).join(', ') + (mapels.length > 2 ? (' +' + (mapels.length - 2)) : ''));
+    var mpStr = mapels.length > 2
+      ? (mapels.length + ' Mapel')
+      : mapels.join(', ');
     parts.push((pLow === 'guru mapel' ? '' : 'Mapel: ') + mpStr);
   }
   if (parts.length === 1 && pLow === 'admin') {
@@ -1787,6 +1792,42 @@ function formatUserRoleDetailClient(u, compact) {
     return 'Wali Kelas ' + klsName + (tail.length ? (' \u2022 ' + tail.join(' \u2022 ')) : '');
   }
   return parts.join(' \u2022 ');
+}
+
+function renderHeaderDropdownRoleChips(u, isLoggedIn) {
+  var dRoleEl = document.getElementById('headerDropdownRole');
+  var dChipsEl = document.getElementById('headerDropdownMapelChips');
+  if (!isLoggedIn || !u || !u.peran) {
+    if (dRoleEl) dRoleEl.textContent = 'Silakan masuk akun';
+    if (dChipsEl) {
+      dChipsEl.innerHTML = '';
+      dChipsEl.classList.add('hidden');
+    }
+    return;
+  }
+  var base = String(u.peran || '').trim();
+  var pLow = base.toLowerCase();
+  var klsName = String(u.namaKelas || '').trim();
+  var mapels = collectUserMapelNamesClient(u);
+  var mainParts = [];
+  if (pLow === 'admin') mainParts.push('Admin / Pimpinan Sekolah');
+  else if (pLow === 'wali kelas') mainParts.push(klsName ? ('Wali Kelas ' + klsName) : 'Wali Kelas');
+  else mainParts.push(base || 'Guru Mata Pelajaran');
+  if (pLow !== 'wali kelas' && klsName) mainParts.push('Wali Kelas ' + klsName);
+  if (dRoleEl) {
+    dRoleEl.textContent = mainParts.join(' \u2022 ') + (mapels.length > 0 ? (' (' + mapels.length + ' Mapel)') : '');
+  }
+  if (dChipsEl) {
+    if (mapels.length > 0) {
+      dChipsEl.innerHTML = mapels.map(function (mp) {
+        return '<span class="px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[10px] font-bold text-robbaniNavy">' + escapeHtml(mp) + '</span>';
+      }).join('');
+      dChipsEl.classList.remove('hidden');
+    } else {
+      dChipsEl.innerHTML = '';
+      dChipsEl.classList.add('hidden');
+    }
+  }
 }
 
 function applyAuthUIState() {
@@ -1866,6 +1907,7 @@ function applyAuthUIState() {
   if (hRoleEl) hRoleEl.textContent = uRoleShort;
   if (dNameEl) dNameEl.textContent = uName;
   if (dRoleEl) dRoleEl.textContent = uRoleFull;
+  renderHeaderDropdownRoleChips(u, isLoggedIn);
   if (dPassEl) dPassEl.classList.toggle('hidden', !isLoggedIn);
 
   document.getElementById('btnSidebarAuth').textContent = isLoggedIn ? 'Keluar' : 'Masuk';

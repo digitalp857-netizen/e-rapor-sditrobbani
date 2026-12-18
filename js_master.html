@@ -222,6 +222,8 @@
         if (kIn) kIn.value = lObj.keterangan || defLitArr[lk].ket;
       }
       if (document.getElementById('setMyProjectTema')) document.getElementById('setMyProjectTema').value = tp.myProjectTema || 'Green Today, Better Tomorrow';
+      if (document.getElementById('setGeminiApiKey')) document.getElementById('setGeminiApiKey').value = '';
+      refreshGeminiApiKeyBadgeUI(set);
       if (typeof populateAllTahunAjaranSelects === 'function') populateAllTahunAjaranSelects(set);
       document.getElementById('setTahunAjaran').value = set.tahunAjaran || '2025/2026';
       onLogoUrlInput('setLogoHeaderUrl', 'prevLogoHeader');
@@ -343,6 +345,23 @@
     loadSettingsRaporForm();
   }
 
+  function refreshGeminiApiKeyBadgeUI(setObj) {
+    var active = Boolean(setObj && setObj.geminiAiConfigured);
+    var st = document.getElementById('setGeminiKeyStatus');
+    var btn = document.getElementById('btnClearGeminiKey');
+    if (st) {
+      st.textContent = active ? 'Aktif (Gemini AI)' : 'Mode Perapi Lokal';
+      st.className = active
+        ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold whitespace-nowrap'
+        : 'px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 text-[10px] font-extrabold whitespace-nowrap';
+    }
+    if (btn) btn.classList.toggle('hidden', !active);
+  }
+
+  function clearGeminiApiKeyAction() {
+    savePartialRaporSettings({ clearGeminiApiKey: true }, 'btnClearGeminiKey', 'Gemini API Key dihapus (kembali ke mode perapi lokal).');
+  }
+
   function savePartialRaporSettings(partialPayload, btnId, successMsg) {
     var payload = Object.assign({}, APP_STATE.settings || {}, partialPayload || {}, {
       sessionToken: APP_STATE.sessionToken
@@ -350,6 +369,8 @@
     callServer('saveRaporSettings', payload, { buttonId: btnId, loadingText: 'Menyimpan...' }).then(function (res) {
       if (res && res.status === 'success') {
         APP_STATE.settings = res.settings;
+        if (document.getElementById('setGeminiApiKey')) document.getElementById('setGeminiApiKey').value = '';
+        refreshGeminiApiKeyBadgeUI(res.settings);
         invalidateClientCache('all');
         if (typeof updateHeaderAndFilterControls === 'function') updateHeaderAndFilterControls();
         showToast(successMsg || 'Pengaturan berhasil disimpan.', 'success');
@@ -365,7 +386,8 @@
     var tplLines = document.getElementById('setTemplateCatatanWaliText')
       ? document.getElementById('setTemplateCatatanWaliText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean)
       : undefined;
-    savePartialRaporSettings({
+    var gemKeyVal = ((document.getElementById('setGeminiApiKey') || {}).value || '').trim();
+    var bodyPayload = {
       bulanGanjil: bGanjil,
       bulanGenap: bGenap,
       templateCatatanWali: tplLines,
@@ -419,7 +441,9 @@
           catatan: document.getElementById('setBulananSecCatatan') ? document.getElementById('setBulananSecCatatan').checked : true
         }
       }
-    }, 'btnSaveBulananSettings', 'Aturan Laporan Bulanan & Template Catatan berhasil disimpan.');
+    };
+    if (gemKeyVal) bodyPayload.geminiApiKey = gemKeyVal;
+    savePartialRaporSettings(bodyPayload, 'btnSaveBulananSettings', 'Aturan Laporan Bulanan & Template Catatan berhasil disimpan.');
   }
 
   function submitCetakSettingsForm() {

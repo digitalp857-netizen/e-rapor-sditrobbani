@@ -209,18 +209,14 @@ function loadLaporanBulananWorkspace(forceReload) {
     var pd = res.programData || {};
     var tp = res.targetProgram || {};
 
-    // 1. Draft QA Bulan Aktif (prioritaskan input manual yg tersimpan, fallback ke tarik otomatis NilaiQa)
+    // 1. Draft QA Bulan Aktif (murni data input Laporan Bulanan, tidak menimpa dari Rapor QA)
     var qaManMap = (pd.qaEval && pd.qaEval.data && pd.qaEval.data.aspekPct) ? pd.qaEval.data.aspekPct : {};
-    var qaAutoMap = (res.qaAutoBulanAktif && res.qaAutoBulanAktif.aspekPct) ? res.qaAutoBulanAktif.aspekPct : {};
     var qaDraftPct = {};
     for (var aNo = 1; aNo <= 8; aNo++) {
       var ak = String(aNo);
       var mVal = qaManMap[ak];
-      var aVal = qaAutoMap[ak];
       if (mVal !== undefined && mVal !== '' && mVal !== null && !isNaN(Number(mVal))) {
         qaDraftPct[ak] = Number(mVal);
-      } else if (aVal !== undefined && aVal !== '' && aVal !== null && !isNaN(Number(aVal))) {
-        qaDraftPct[ak] = Number(aVal);
       } else {
         qaDraftPct[ak] = '';
       }
@@ -352,9 +348,10 @@ function loadLaporanBulananWorkspace(forceReload) {
 
     var canEdit = Boolean(res.canEdit);
     [
-      'btnLbSaveBatch', 'btnLbSetEfektif', 'btnLbPullQaRapor', 'btnLbSaveQaEval',
+      'btnLbSaveBatch', 'btnLbSetEfektif', 'btnLbSaveQaEval',
       'btnLbAsikQuickAll', 'btnLbSaveAsik', 'btnLbSaveNumerasi', 'btnLbSaveLiterasi',
-      'btnLbSyncFromStudents', 'btnLbSaveKehadiranRingkas', 'btnLbSaveAnekdot', 'btnLbSaveMyProject'
+      'btnLbSyncFromStudents', 'btnLbSaveKehadiranRingkas', 'btnLbRefineAnekdotAi', 'btnLbSaveAnekdot',
+      'btnLbMpAll3', 'btnLbMpAll4', 'btnLbSaveMyProject'
     ].forEach(function (bid) {
       var bEl = document.getElementById(bid);
       if (bEl) bEl.disabled = !canEdit;
@@ -417,21 +414,13 @@ function getLbQaAspekFullNames(ws) {
 
 function renderLbQaPart() {
   var ws = LB_STATE.workspace;
-  var thead = document.getElementById('lbQaMonthlyThead');
-  var tbody = document.getElementById('lbQaMonthlyTbody');
-  if (!ws || !thead || !tbody) return;
+  var grid = document.getElementById('lbQaCardsGrid');
+  if (!ws || !grid) return;
 
   var titleMonth = document.getElementById('lbQaTitleMonth');
   if (titleMonth) titleMonth.textContent = ws.bulan || 'Terpilih';
 
   var names = getLbQaAspekFullNames(ws);
-  var th = '<tr><th class="p-2 border border-slate-200 text-left min-w-[95px]">Bulan</th>';
-  for (var i = 0; i < 8; i++) {
-    th += '<th class="p-2 border border-slate-200 text-center min-w-[92px] whitespace-normal leading-tight">' + escapeHtmlClient(names[i]) + '</th>';
-  }
-  th += '<th class="p-2 border border-slate-200 text-center bg-sky-50 text-robbaniNavy min-w-[78px]">Rata-rata</th></tr>';
-  thead.innerHTML = th;
-
   var map = LB_STATE.qaDraft.aspekPct || {};
   var minVal = null, tot = 0, cnt = 0;
   for (var a = 1; a <= 8; a++) {
@@ -444,22 +433,33 @@ function renderLbQaPart() {
     }
   }
   var dis = ws.canEdit ? '' : 'disabled ';
-  var tds = '<td class="p-2 border border-slate-200 font-extrabold bg-sky-50 text-robbaniNavy whitespace-nowrap">' +
-    escapeHtmlClient(ws.bulan) + ' <span class="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-robbaniBlue text-white">Aktif</span></td>';
+  var cardsHtml = '';
   for (var aNo = 1; aNo <= 8; aNo++) {
     var ak = String(aNo);
     var v = map[ak];
     var isMin = (v !== '' && v !== null && v !== undefined && Number(v) === minVal && cnt > 1);
-    tds += '<td class="p-1.5 border border-slate-200 text-center ' + (isMin ? 'bg-rose-50' : '') + '">' +
-      '<div class="inline-flex items-center justify-center gap-0.5">' +
-        '<input type="number" min="0" max="100" step="0.1" value="' + (v !== '' && v !== undefined ? escapeHtmlClient(String(v)) : '') + '" ' + dis +
-        'placeholder="0" oninput="onLbQaAspekInput(\'' + ak + '\',this.value)" class="w-14 text-center py-1 border ' + (isMin ? 'border-rose-300 text-rose-700' : 'border-slate-200 text-slate-900') + ' rounded-lg font-extrabold bg-white">' +
-        '<span class="text-[10px] font-bold text-slate-400">%</span>' +
-      '</div></td>';
+    cardsHtml += '<div id="lbQaCard_' + ak + '" class="p-3 rounded-2xl border ' + (isMin ? 'bg-rose-50/70 border-rose-300' : 'bg-slate-50/70 border-slate-200') + ' flex flex-col justify-between gap-2.5">' +
+      '<div class="space-y-1">' +
+        '<div class="flex items-center justify-between gap-1.5">' +
+          '<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-extrabold text-robbaniNavy">Aspek ' + aNo + '</span>' +
+          '<span id="lbQaMinBadge_' + ak + '" class="' + (isMin ? '' : 'hidden ') + 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[9.5px] font-extrabold">Poin Terendah</span>' +
+        '</div>' +
+        '<div class="text-xs font-extrabold text-slate-900 leading-snug">' + escapeHtmlClient(names[aNo - 1]) + '</div>' +
+      '</div>' +
+      '<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70">' +
+        '<span class="text-[11px] font-bold text-slate-500">Capaian</span>' +
+        '<div class="inline-flex items-center gap-1">' +
+          '<input type="number" id="lbQaInp_' + ak + '" min="0" max="100" step="0.1" value="' + (v !== '' && v !== undefined ? escapeHtmlClient(String(v)) : '') + '" ' + dis +
+          'placeholder="0" oninput="onLbQaAspekInput(\'' + ak + '\',this.value)" class="w-16 text-center py-1.5 border ' + (isMin ? 'border-rose-300 text-rose-700' : 'border-slate-200 text-slate-900') + ' rounded-xl font-extrabold bg-white">' +
+          '<span class="text-xs font-bold text-slate-500">%</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
   }
-  var avgStr = cnt > 0 ? ((Math.round((tot / cnt) * 10) / 10) + '%') : '-';
-  tds += '<td id="lbQaActiveAvgCell" class="p-2 border border-slate-200 text-center font-extrabold bg-sky-50 text-robbaniNavy tabular-nums">' + avgStr + '</td>';
-  tbody.innerHTML = '<tr>' + tds + '</tr>';
+  grid.innerHTML = cardsHtml;
+
+  var avgCell = document.getElementById('lbQaActiveAvgCell');
+  if (avgCell) avgCell.textContent = cnt > 0 ? ((Math.round((tot / cnt) * 10) / 10) + '%') : '-';
 
   var lbl = document.getElementById('lbQaEvalMonthLabel');
   if (lbl) lbl.textContent = ws.bulan || 'Bulan Aktif';
@@ -479,37 +479,29 @@ function onLbQaAspekInput(aspekNo, val) {
     LB_STATE.qaDraft.aspekPct[String(aspekNo)] = num;
   }
   var map = LB_STATE.qaDraft.aspekPct;
-  var tot = 0, cnt = 0;
+  var minVal = null, tot = 0, cnt = 0;
   for (var a = 1; a <= 8; a++) {
     var v = map[String(a)];
     if (v !== '' && v !== null && v !== undefined && !isNaN(Number(v))) {
-      tot += Number(v);
+      var nv = Number(v);
+      if (minVal === null || nv < minVal) minVal = nv;
+      tot += nv;
       cnt += 1;
     }
   }
+  for (var k = 1; k <= 8; k++) {
+    var ak = String(k);
+    var kv = map[ak];
+    var isMin = (kv !== '' && kv !== null && kv !== undefined && Number(kv) === minVal && cnt > 1);
+    var card = document.getElementById('lbQaCard_' + ak);
+    var badge = document.getElementById('lbQaMinBadge_' + ak);
+    var inp = document.getElementById('lbQaInp_' + ak);
+    if (card) card.className = 'p-3 rounded-2xl border ' + (isMin ? 'bg-rose-50/70 border-rose-300' : 'bg-slate-50/70 border-slate-200') + ' flex flex-col justify-between gap-2.5';
+    if (badge) badge.classList.toggle('hidden', !isMin);
+    if (inp) inp.className = 'w-16 text-center py-1.5 border ' + (isMin ? 'border-rose-300 text-rose-700' : 'border-slate-200 text-slate-900') + ' rounded-xl font-extrabold bg-white';
+  }
   var avgCell = document.getElementById('lbQaActiveAvgCell');
   if (avgCell) avgCell.textContent = cnt > 0 ? ((Math.round((tot / cnt) * 10) / 10) + '%') : '-';
-}
-
-function pullLbQaFromRaporAction() {
-  var ws = LB_STATE.workspace;
-  if (!ws || !ws.canEdit) return;
-  var autoMap = (ws.qaAutoBulanAktif && ws.qaAutoBulanAktif.aspekPct) ? ws.qaAutoBulanAktif.aspekPct : {};
-  var pulled = 0;
-  for (var a = 1; a <= 8; a++) {
-    var ak = String(a);
-    var av = autoMap[ak];
-    if (av !== undefined && av !== '' && av !== null && !isNaN(Number(av))) {
-      LB_STATE.qaDraft.aspekPct[ak] = Number(av);
-      pulled += 1;
-    }
-  }
-  renderLbQaPart();
-  if (pulled > 0) {
-    showToast('Nilai 8 aspek QA bulan ' + ws.bulan + ' berhasil ditarik dari Rapor QA.', 'success');
-  } else {
-    showToast('Belum ada nilai pada modul Rapor QA untuk bulan ' + ws.bulan + ' (Anda bisa isi langsung di tabel).', 'info');
-  }
 }
 
 function saveLbQaEvalAction() {
@@ -613,6 +605,32 @@ function renderLbAsikPart() {
       '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-indigo-50 text-indigo-900 tabular-nums">' + semTotal + '/30</td>' +
     '</tr>';
   }).join('');
+  updateLbAsikToggleBtnUI();
+}
+
+function isLbAsikAllOne() {
+  var ws = LB_STATE.workspace;
+  var students = (ws && ws.students) ? ws.students : [];
+  if (students.length === 0) return false;
+  var pekanEf = Math.max(4, Math.min(5, Number(ws.pekanEfektifBulan) || 4));
+  for (var i = 0; i < students.length; i++) {
+    var d = LB_STATE.asikDraft.students[students[i].idSiswa];
+    if (!d) return false;
+    for (var w = 0; w < pekanEf; w++) {
+      if (Number(d.arabic[w]) <= 0 || Number(d.english[w]) <= 0) return false;
+    }
+  }
+  return true;
+}
+
+function updateLbAsikToggleBtnUI() {
+  var btn = document.getElementById('btnLbAsikQuickAll');
+  if (!btn) return;
+  var allOne = isLbAsikAllOne();
+  btn.textContent = allOne ? 'Reset (Semua 0)' : 'Semua 1 (Pekan Efektif)';
+  btn.className = allOne
+    ? 'px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 font-extrabold cursor-pointer'
+    : 'px-3 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-lime-900 font-bold cursor-pointer';
 }
 
 function toggleLbAsikCell(idSiswa, lang, wIdx) {
@@ -628,17 +646,18 @@ function fillLbAsikQuickAll() {
   var ws = LB_STATE.workspace;
   if (!ws || !ws.canEdit) return;
   var pekanEf = Math.max(4, Math.min(5, Number(ws.pekanEfektifBulan) || 4));
+  var shouldReset = isLbAsikAllOne();
   (ws.students || []).forEach(function (st) {
     var d = LB_STATE.asikDraft.students[st.idSiswa];
     if (!d) return;
     for (var w = 0; w < 5; w++) {
-      var val = (w < pekanEf) ? 1 : 0;
+      var val = (!shouldReset && w < pekanEf) ? 1 : 0;
       d.arabic[w] = val;
       d.english[w] = val;
     }
   });
   renderLbAsikPart();
-  showToast('Nilai ASIK diisi 1 untuk ' + pekanEf + ' pekan efektif kalender bulan ' + ws.bulan + '.', 'info');
+  showToast(shouldReset ? ('Nilai ASIK bulan ' + ws.bulan + ' direset ke 0.') : ('Nilai ASIK diisi 1 untuk ' + pekanEf + ' pekan efektif kalender bulan ' + ws.bulan + '.'), 'info');
 }
 
 function saveLbAsikAction() {
@@ -957,7 +976,6 @@ function renderLbKehadiranRingkasCard() {
   };
 
   setTxt('lbKehRingkasMonthTitle', ws.bulan || 'Terpilih');
-  setTxt('lbKehRingkasMonthCell', ws.bulan || '-');
   setTxt('lbLapJmlSiswa', String(stuCount));
 
   var ro = !ws.canEdit;
@@ -993,6 +1011,7 @@ function recalcLbKehadiranRingkasNumbers() {
   setTxt('lbLapMaxSlot', String(maxSlot));
   setTxt('lbLapHadirNet', String(hadirNet));
   setTxt('lbLapPctHadir', pctHadir + '%');
+  setTxt('lbLapTelatVal', String(telat));
   setTxt('lbLapMaxSlotDis', String(maxSlot));
   setTxt('lbLapDisiplinNet', String(disiplinNet));
   setTxt('lbLapPctDisiplin', pctDisiplin + '%');
@@ -1332,6 +1351,37 @@ function editLbAnekdot(idAnekdot) {
   setVal('lbAnekdotRtl', found.tindakLanjut);
 }
 
+function refineLbAnekdotWithAiAction() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var sel = document.getElementById('lbAnekdotSiswaSel');
+  var namaSiswa = (sel && sel.selectedIndex > 0) ? sel.options[sel.selectedIndex].text : '';
+  var kejEl = document.getElementById('lbAnekdotKejadian');
+  var rtlEl = document.getElementById('lbAnekdotRtl');
+  var kejadian = (kejEl ? kejEl.value : '').trim();
+  var tindakLanjut = (rtlEl ? rtlEl.value : '').trim();
+  if (!kejadian || kejadian.length < 3) {
+    showToast('Ketik catatan singkat kejadian terlebih dahulu sebelum disempurnakan AI.', 'warning');
+    return;
+  }
+  callServer('refineCatatanAnekdotAiServer', {
+    sessionToken: APP_STATE.sessionToken,
+    namaSiswa: namaSiswa,
+    kejadian: kejadian,
+    tindakLanjut: tindakLanjut
+  }, { buttonId: 'btnLbRefineAnekdotAi', loadingText: 'Menyempurnakan...' }).then(function (res) {
+    if (res && res.status === 'success') {
+      if (kejEl && res.kejadian) kejEl.value = res.kejadian;
+      if (rtlEl && res.tindakLanjut) rtlEl.value = res.tindakLanjut;
+      showToast(res.mode === 'gemini'
+        ? 'Catatan anekdot disempurnakan oleh Gemini AI.'
+        : 'Catatan dirapikan otomatis (isi Gemini API Key di Pengaturan untuk mode Gemini AI).', 'success');
+    } else {
+      showToast((res && res.message) ? res.message : 'Gagal menyempurnakan catatan anekdot.', 'error');
+    }
+  });
+}
+
 function saveLbAnekdotAction() {
   var ws = LB_STATE.workspace;
   if (!ws || !ws.canEdit) return;
@@ -1434,6 +1484,43 @@ function renderLbMyProjectPart() {
       '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-indigo-50 text-indigo-900 tabular-nums" id="lbMpTot_' + escapeHtmlClient(st.idSiswa) + '">' + grand + '/60</td>' +
     '</tr>';
   }).join('');
+  updateLbMyProjectToggleBtnsUI();
+}
+
+function isLbMyProjectAllScore(targetScore) {
+  var ws = LB_STATE.workspace;
+  var students = (ws && ws.students) ? ws.students : [];
+  if (students.length === 0) return false;
+  for (var i = 0; i < students.length; i++) {
+    var d = LB_STATE.myProjectDraft.students[students[i].idSiswa];
+    if (!d || !Array.isArray(d.slc) || !Array.isArray(d.project)) return false;
+    for (var s = 0; s < 7; s++) {
+      if (Number(d.slc[s]) !== targetScore) return false;
+    }
+    for (var p = 0; p < 8; p++) {
+      if (Number(d.project[p]) !== targetScore) return false;
+    }
+  }
+  return true;
+}
+
+function updateLbMyProjectToggleBtnsUI() {
+  var b3 = document.getElementById('btnLbMpAll3');
+  var b4 = document.getElementById('btnLbMpAll4');
+  var isAll3 = isLbMyProjectAllScore(3);
+  var isAll4 = isLbMyProjectAllScore(4);
+  if (b3) {
+    b3.textContent = isAll3 ? 'Reset' : 'Semua 3';
+    b3.className = isAll3
+      ? 'px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 font-extrabold cursor-pointer'
+      : 'px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer';
+  }
+  if (b4) {
+    b4.textContent = isAll4 ? 'Reset' : 'Semua 4';
+    b4.className = isAll4
+      ? 'px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 font-extrabold cursor-pointer'
+      : 'px-2.5 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-lime-900 font-bold cursor-pointer';
+  }
 }
 
 function onLbMyProjectInput(idSiswa, grp, idx, val) {
@@ -1455,20 +1542,21 @@ function onLbMyProjectInput(idSiswa, grp, idx, val) {
   if (sEl) sEl.textContent = String(sSum);
   if (pEl) pEl.textContent = String(pSum);
   if (tEl) tEl.textContent = (sSum + pSum) + '/60';
+  updateLbMyProjectToggleBtnsUI();
 }
 
-function fillLbMyProjectQuickAll(val) {
+function toggleLbMyProjectQuickAll(val) {
   var ws = LB_STATE.workspace;
   if (!ws || !ws.canEdit) return;
   var score = Math.max(1, Math.min(4, Number(val) || 3));
+  var shouldReset = isLbMyProjectAllScore(score);
   (ws.students || []).forEach(function (st) {
-    LB_STATE.myProjectDraft.students[st.idSiswa] = {
-      slc: [score, score, score, score, score, score, score],
-      project: [score, score, score, score, score, score, score, score]
-    };
+    LB_STATE.myProjectDraft.students[st.idSiswa] = shouldReset
+      ? { slc: ['', '', '', '', '', '', ''], project: ['', '', '', '', '', '', '', ''] }
+      : { slc: [score, score, score, score, score, score, score], project: [score, score, score, score, score, score, score, score] };
   });
   renderLbMyProjectPart();
-  showToast('Semua kriteria SLC & My Project diisi skala ' + score + '.', 'info');
+  showToast(shouldReset ? 'Semua nilai SLC & My Project dikosongkan.' : ('Semua kriteria SLC & My Project diisi skala ' + score + '.'), 'info');
 }
 
 function saveLbMyProjectAction() {

@@ -355,7 +355,8 @@ function getRaporSettings() {
           qa2: sanitizeInputText(pJd.qa2 || defJudulDok.qa2, 100),
           outstanding: sanitizeInputText(pJd.outstanding || defJudulDok.outstanding, 100)
         },
-        templateCatatanWali: pTplW.length > 0 ? pTplW : defTplWali
+        templateCatatanWali: pTplW.length > 0 ? pTplW : defTplWali,
+        geminiAiConfigured: Boolean(props.getProperty('ROS_GEMINI_API_KEY'))
       };
     }
   } catch (e) {
@@ -401,7 +402,8 @@ function getRaporSettings() {
     driveFolderSoalSasId: '',
     kontrolUnduhan: defKontrol,
     judulDokumen: defJudulDok,
-    templateCatatanWali: defTplWali
+    templateCatatanWali: defTplWali,
+    geminiAiConfigured: Boolean(PropertiesService.getScriptProperties().getProperty('ROS_GEMINI_API_KEY'))
   };
 }
 
@@ -562,6 +564,15 @@ function saveRaporSettings(payload) {
       }
     }
 
+    if (payload.clearGeminiApiKey === true) {
+      PropertiesService.getScriptProperties().deleteProperty('ROS_GEMINI_API_KEY');
+    } else if (payload.geminiApiKey !== undefined) {
+      var cleanGemKey = sanitizeInputText(payload.geminiApiKey, 200);
+      if (cleanGemKey) {
+        PropertiesService.getScriptProperties().setProperty('ROS_GEMINI_API_KEY', cleanGemKey);
+      }
+    }
+
     var updated = {
       namaAplikasi: sanitizeInputText(payload.namaAplikasi, 80) || existing.namaAplikasi || 'Raporin.id',
       namaSekolah: sanitizeInputText(payload.namaSekolah, 120) || existing.namaSekolah,
@@ -605,6 +616,7 @@ function saveRaporSettings(payload) {
     };
 
     PropertiesService.getScriptProperties().setProperty(APP_SETTINGS_PROP_KEY, JSON.stringify(updated));
+    updated.geminiAiConfigured = Boolean(PropertiesService.getScriptProperties().getProperty('ROS_GEMINI_API_KEY'));
     invalidateAppCaches();
 
     return {

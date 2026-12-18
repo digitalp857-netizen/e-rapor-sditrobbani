@@ -800,6 +800,137 @@ function saveCatatanAnekdotServer(payload) {
   }
 }
 
+function refineCatatanAnekdotLocalServer(namaSiswa, kejadianRaw, tindakLanjutRaw) {
+  var studentLabel = String(namaSiswa || '').trim() || 'Ananda';
+  var normalizeInformal = function (txt) {
+    var s = String(txt || '').trim().replace(/\s+/g, ' ');
+    if (!s) return '';
+    var map = [
+      [/\byg\b/gi, 'yang'],
+      [/\bdgn\b/gi, 'dengan'],
+      [/\bortu\b/gi, 'orang tua'],
+      [/\bsdh\b/gi, 'sudah'],
+      [/\bblm\b/gi, 'belum'],
+      [/\bkrn\b/gi, 'karena'],
+      [/\btp\b/gi, 'tetapi'],
+      [/\butk\b/gi, 'untuk'],
+      [/\bdlm\b/gi, 'dalam'],
+      [/\bsgt\b/gi, 'sangat'],
+      [/\bbgt\b/gi, 'sekali'],
+      [/\btemen\b/gi, 'teman'],
+      [/\btmn\b/gi, 'teman'],
+      [/\btdk\b/gi, 'tidak'],
+      [/\bgk\b/gi, 'tidak'],
+      [/\bga\b/gi, 'tidak'],
+      [/\bnggak\b/gi, 'tidak'],
+      [/\bgak\b/gi, 'tidak'],
+      [/\banak\b/gi, 'Ananda'],
+      [/\bsiswa\b/gi, 'Ananda'],
+      [/\bmurid\b/gi, 'Ananda'],
+      [/\bnyembunyiin\b/gi, 'menyembunyikan'],
+      [/\bngambil\b/gi, 'mengambil'],
+      [/\bdikasih\b/gi, 'diberikan'],
+      [/\bngomong\b/gi, 'berbicara'],
+      [/\bberantem\b/gi, 'berselisih'],
+      [/\bbkn\b/gi, 'bukan'],
+      [/\bkpd\b/gi, 'kepada'],
+      [/\bsdh\b/gi, 'sudah']
+    ];
+    for (var i = 0; i < map.length; i++) {
+      s = s.replace(map[i][0], map[i][1]);
+    }
+    s = s.replace(/\s+([.,!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
+    if (s) s = s.charAt(0).toUpperCase() + s.slice(1);
+    if (s && !/[.!?]$/.test(s)) s += '.';
+    return s;
+  };
+
+  var kej = normalizeInformal(kejadianRaw);
+  if (kej && studentLabel && kej.toLowerCase().indexOf(studentLabel.toLowerCase()) === -1 && !/^Ananda\b/i.test(kej)) {
+    kej = 'Pada kegiatan pengamatan di kelas, ' + studentLabel + ' ' + kej.charAt(0).toLowerCase() + kej.slice(1);
+  }
+  var rtl = normalizeInformal(tindakLanjutRaw);
+  if (!rtl) {
+    rtl = 'Wali kelas memberikan pendampingan secara persuasif serta menanamkan pembiasaan adab yang baik, disertai komunikasi berkala bersama orang tua untuk pembinaan bersama.';
+  } else if (!/^Wali kelas|^Guru|^Dilakukan/i.test(rtl)) {
+    rtl = 'Wali kelas telah menindaklanjuti dengan ' + rtl.charAt(0).toLowerCase() + rtl.slice(1);
+  }
+  return { kejadian: kej, tindakLanjut: rtl };
+}
+
+function refineCatatanAnekdotAiServer(payload) {
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+    if (auth.user.isGuruMapel) {
+      return { status: 'error', message: 'Akses ditolak: Catatan Anekdot khusus Admin dan Wali Kelas.' };
+    }
+
+    var namaSiswa = sanitizeInputText(payload.namaSiswa, 140) || 'Ananda';
+    var kejadian = sanitizeInputText(payload.kejadian, 1000);
+    var tindakLanjut = sanitizeInputText(payload.tindakLanjut, 1000);
+    if (!kejadian || kejadian.length < 3) {
+      return { status: 'error', message: 'Tuliskan uraian singkat kejadian terlebih dahulu (minimal 3 karakter).' };
+    }
+
+    var apiKey = String(PropertiesService.getScriptProperties().getProperty('ROS_GEMINI_API_KEY') || '').trim();
+    if (apiKey) {
+      try {
+        var promptText = 'Anda adalah asisten penyusun Catatan Anekdot pendidikan SD Islam Terpadu (SDIT Robbani).\n' +
+          'Rapikan catatan guru berikut menjadi bahasa laporan pendidik Indonesia yang santun, objektif, konstruktif, dan bebas singkatan informal.\n' +
+          'Nama peserta didik: ' + namaSiswa + '\n' +
+          'Draf kejadian: ' + kejadian + '\n' +
+          'Draf tindak lanjut (boleh kosong): ' + (tindakLanjut || '(kosong — buatkan saran tindak lanjut pembinaan yang relevan dan hangat)') + '\n\n' +
+          'Kembalikan HANYA JSON murni tanpa penjelasan lain dengan format tepat:\n' +
+          '{"kejadian":"...","tindakLanjut":"..."}';
+
+        var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(apiKey);
+        var resp = UrlFetchApp.fetch(url, {
+          method: 'post',
+          contentType: 'application/json',
+          muteHttpExceptions: true,
+          payload: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.4, maxOutputTokens: 512 }
+          })
+        });
+        if (resp && resp.getResponseCode() >= 200 && resp.getResponseCode() < 300) {
+          var bodyObj = JSON.parse(resp.getContentText() || '{}');
+          var rawText = (bodyObj.candidates && bodyObj.candidates[0] && bodyObj.candidates[0].content && bodyObj.candidates[0].content.parts && bodyObj.candidates[0].content.parts[0] && bodyObj.candidates[0].content.parts[0].text)
+            ? String(bodyObj.candidates[0].content.parts[0].text) : '';
+          var jsonClean = rawText.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+          var mJson = jsonClean.match(/\{[\s\S]*\}/);
+          if (mJson) jsonClean = mJson[0];
+          var aiParsed = JSON.parse(jsonClean);
+          if (aiParsed && String(aiParsed.kejadian || '').trim()) {
+            return {
+              status: 'success',
+              mode: 'gemini',
+              kejadian: sanitizeInputText(aiParsed.kejadian, 1000),
+              tindakLanjut: sanitizeInputText(aiParsed.tindakLanjut || tindakLanjut, 1000)
+            };
+          }
+        }
+      } catch (aiErr) {
+        Logger.log('Fallback lokal AI anekdot: ' + aiErr.toString());
+      }
+    }
+
+    var localRes = refineCatatanAnekdotLocalServer(namaSiswa, kejadian, tindakLanjut);
+    return {
+      status: 'success',
+      mode: 'lokal',
+      kejadian: localRes.kejadian,
+      tindakLanjut: localRes.tindakLanjut
+    };
+  } catch (err) {
+    Logger.log('Error refineCatatanAnekdotAiServer: ' + err.toString());
+    return { status: 'error', message: err.toString() };
+  }
+}
+
 function deleteCatatanAnekdotServer(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);

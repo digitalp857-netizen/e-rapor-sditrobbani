@@ -104,33 +104,27 @@
     </div>
 
     <!-- ================================================================== -->
-    <!-- BAGIAN 1: LAPORAN QA (INPUT BULAN TERPILIH + TARIK OTOMATIS RAPOR) -->
+    <!-- BAGIAN 1: LAPORAN QA (GRID KARTU 4x2 BULAN TERPILIH, NO SCROLL)    -->
     <!-- ================================================================== -->
     <div id="lbPartQa" class="space-y-4">
-      <div class="card-surface p-4 space-y-3 text-xs">
+      <div class="card-surface p-4 space-y-3.5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-extrabold text-slate-900">Laporan Capaian Quality Assurance (QA) &mdash; Bulan <span id="lbQaTitleMonth">Terpilih</span></h3>
-            <p class="text-[11px] text-slate-500">Isi persentase 8 Aspek QA (0&ndash;100%) secara langsung pada kolom di bawah atau tarik otomatis dari Rapor QA kelas ini.</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm font-extrabold text-slate-900">Laporan Capaian Quality Assurance (QA) &mdash; Bulan <span id="lbQaTitleMonth">Terpilih</span></h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniNavy text-[11px] font-extrabold">Rata-rata: <span id="lbQaActiveAvgCell">-</span></span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Isi persentase 8 Aspek QA (0&ndash;100%) langsung pada kartu di bawah. Aspek terendah ditandai otomatis untuk evaluasi.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btnLbPullQaRapor" onclick="pullLbQaFromRaporAction()"
-              class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-robbaniBlue font-bold cursor-pointer">
-              Tarik Otomatis dari Rapor QA
-            </button>
-            <button type="button" id="btnLbSaveQaEval" onclick="saveLbQaEvalAction()"
-              class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
-              Simpan Laporan QA
-            </button>
-          </div>
+          <button type="button" id="btnLbSaveQaEval" onclick="saveLbQaEvalAction()"
+            class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
+            Simpan Laporan QA
+          </button>
         </div>
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full border-collapse text-xs">
-            <thead id="lbQaMonthlyThead" class="bg-slate-100 text-slate-800 text-[10px] font-extrabold uppercase"></thead>
-            <tbody id="lbQaMonthlyTbody" class="divide-y divide-slate-100 bg-white"></tbody>
-          </table>
-        </div>
-        <div class="space-y-1.5 pt-1">
+
+        <div id="lbQaCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <div class="space-y-1.5 pt-1 border-t border-slate-100">
           <label for="lbQaEvalInput" class="block text-xs font-extrabold text-slate-800">
             Evaluasi &amp; Tindak Lanjut pada Poin Paling Rendah (<span id="lbQaEvalMonthLabel">Bulan Aktif</span>)
           </label>
@@ -259,15 +253,15 @@
     <!-- ================================================================== -->
     <div id="lbPartKehadiran" class="hidden space-y-4">
 
-      <!-- Form Utama: Rekapitulasi Kehadiran & Kedisiplinan Bulan Terpilih (Format Excel) -->
-      <div id="lbKehadiranKelasCard" class="card-surface p-4 space-y-3 text-xs">
+      <!-- Form Utama: Rekapitulasi Kehadiran & Kedisiplinan Bulan Terpilih (2 Panel Tanpa Scroll Samping) -->
+      <div id="lbKehadiranKelasCard" class="card-surface p-4 space-y-3.5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <h3 class="text-sm font-extrabold text-slate-900">Rekapitulasi Kehadiran &amp; Kedisiplinan &mdash; Bulan <span id="lbKehRingkasMonthTitle">Terpilih</span></h3>
               <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">Jumlah Siswa: <span id="lbLapJmlSiswa">0</span></span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-0.5">Cukup isi Hari Efektif, Izin, Sakit, Alfa &amp; Keterlambatan bulan terpilih. Persentase terhitung otomatis sesuai format LAPBUL Excel.</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Isi 5 angka di panel kiri; persentase kehadiran &amp; kedisiplinan terhitung otomatis di panel kanan.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btnLbSyncFromStudents" onclick="syncLbKehadiranFromStudents()"
@@ -281,62 +275,65 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full border-collapse text-xs">
-            <thead class="text-[10px] font-extrabold uppercase text-slate-800">
-              <tr>
-                <th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 text-left">Bulan</th>
-                <th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 text-center">Jml Hari Efektif</th>
-                <th colspan="7" class="p-1.5 border border-slate-200 bg-sky-100/80 text-robbaniNavy text-center">Kehadiran</th>
-                <th colspan="4" class="p-1.5 border border-slate-200 bg-emerald-100/80 text-emerald-900 text-center">Kedisiplinan</th>
-              </tr>
-              <tr>
-                <th class="p-1.5 border border-slate-200 bg-sky-50 text-center">Jml Izin</th>
-                <th class="p-1.5 border border-slate-200 bg-sky-50 text-center">Jml Sakit</th>
-                <th class="p-1.5 border border-slate-200 bg-sky-50 text-center">Jml Alfa</th>
-                <th class="p-1.5 border border-slate-200 bg-sky-50 text-center">Jml Ketidakhadiran</th>
-                <th class="p-1.5 border border-slate-200 bg-sky-50 text-center">Efektif &times; Siswa</th>
-                <th class="p-1.5 border border-slate-200 bg-sky-50 text-center">Max &minus; Absen</th>
-                <th class="p-1.5 border border-slate-200 bg-sky-100 text-center text-robbaniNavy">% Hadir</th>
-                <th class="p-1.5 border border-slate-200 bg-emerald-50 text-center">Jml Terlambat</th>
-                <th class="p-1.5 border border-slate-200 bg-emerald-50 text-center">Efektif &times; Siswa</th>
-                <th class="p-1.5 border border-slate-200 bg-emerald-50 text-center">Max &minus; Telat</th>
-                <th class="p-1.5 border border-slate-200 bg-emerald-100 text-center text-emerald-900">% Disiplin</th>
-              </tr>
-            </thead>
-            <tbody class="bg-white">
-              <tr>
-                <td id="lbKehRingkasMonthCell" class="p-2 border border-slate-200 font-extrabold text-slate-900 whitespace-nowrap">-</td>
-                <td class="p-1.5 border border-slate-200 text-center">
-                  <input type="number" id="lbKehHariEfektif" min="1" max="31" value="20" oninput="onLbKehadiranRingkasInput()"
-                    class="w-16 text-center py-1.5 border border-robbaniBlue/40 rounded-lg font-extrabold bg-sky-50/40 text-slate-900">
-                </td>
-                <td class="p-1.5 border border-slate-200 text-center">
-                  <input type="number" id="lbKehIzin" min="0" max="999" value="0" oninput="onLbKehadiranRingkasInput()"
-                    class="w-14 text-center py-1.5 border border-slate-200 rounded-lg font-bold bg-white">
-                </td>
-                <td class="p-1.5 border border-slate-200 text-center">
-                  <input type="number" id="lbKehSakit" min="0" max="999" value="0" oninput="onLbKehadiranRingkasInput()"
-                    class="w-14 text-center py-1.5 border border-slate-200 rounded-lg font-bold bg-white">
-                </td>
-                <td class="p-1.5 border border-slate-200 text-center">
-                  <input type="number" id="lbKehAlfa" min="0" max="999" value="0" oninput="onLbKehadiranRingkasInput()"
-                    class="w-14 text-center py-1.5 border border-rose-200 rounded-lg font-extrabold text-rose-700 bg-white">
-                </td>
-                <td id="lbLapAbsen" class="p-2 border border-slate-200 text-center font-extrabold text-rose-700 tabular-nums">0</td>
-                <td id="lbLapMaxSlot" class="p-2 border border-slate-200 text-center font-bold text-slate-700 tabular-nums">0</td>
-                <td id="lbLapHadirNet" class="p-2 border border-slate-200 text-center font-bold text-slate-800 tabular-nums">0</td>
-                <td id="lbLapPctHadir" class="p-2 border border-slate-200 text-center font-extrabold bg-sky-50 text-robbaniNavy tabular-nums">0%</td>
-                <td class="p-1.5 border border-slate-200 text-center">
-                  <input type="number" id="lbKehTerlambat" min="0" max="999" value="0" oninput="onLbKehadiranRingkasInput()"
-                    class="w-14 text-center py-1.5 border border-orange-200 rounded-lg font-extrabold text-orange-700 bg-white">
-                </td>
-                <td id="lbLapMaxSlotDis" class="p-2 border border-slate-200 text-center font-bold text-slate-700 tabular-nums">0</td>
-                <td id="lbLapDisiplinNet" class="p-2 border border-slate-200 text-center font-bold text-slate-800 tabular-nums">0</td>
-                <td id="lbLapPctDisiplin" class="p-2 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-700 tabular-nums">100%</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+          <!-- Panel Kiri: Input Angka Bulan Terpilih -->
+          <div class="lg:col-span-6 p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-2.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-700">Input Data Bulan Terpilih</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label for="lbKehHariEfektif" class="block text-[10px] font-bold text-slate-600 mb-1">Hari Efektif</label>
+                <input type="number" id="lbKehHariEfektif" min="1" max="31" value="20" oninput="onLbKehadiranRingkasInput()"
+                  class="w-full text-center py-2 border border-robbaniBlue/40 rounded-xl font-extrabold bg-white text-slate-900">
+              </div>
+              <div>
+                <label for="lbKehIzin" class="block text-[10px] font-bold text-slate-600 mb-1">Jumlah Izin</label>
+                <input type="number" id="lbKehIzin" min="0" max="999" value="0" oninput="onLbKehadiranRingkasInput()"
+                  class="w-full text-center py-2 border border-slate-200 rounded-xl font-bold bg-white">
+              </div>
+              <div>
+                <label for="lbKehSakit" class="block text-[10px] font-bold text-slate-600 mb-1">Jumlah Sakit</label>
+                <input type="number" id="lbKehSakit" min="0" max="999" value="0" oninput="onLbKehadiranRingkasInput()"
+                  class="w-full text-center py-2 border border-slate-200 rounded-xl font-bold bg-white">
+              </div>
+              <div>
+                <label for="lbKehAlfa" class="block text-[10px] font-bold text-rose-700 mb-1">Jumlah Alfa</label>
+                <input type="number" id="lbKehAlfa" min="0" max="999" value="0" oninput="onLbKehadiranRingkasInput()"
+                  class="w-full text-center py-2 border border-rose-200 rounded-xl font-extrabold text-rose-700 bg-white">
+              </div>
+              <div class="col-span-2 sm:col-span-2">
+                <label for="lbKehTerlambat" class="block text-[10px] font-bold text-orange-700 mb-1">Jumlah Keterlambatan</label>
+                <input type="number" id="lbKehTerlambat" min="0" max="999" value="0" oninput="onLbKehadiranRingkasInput()"
+                  class="w-full text-center py-2 border border-orange-200 rounded-xl font-extrabold text-orange-700 bg-white">
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Kanan: 2 Kartu Hasil Hitung Otomatis -->
+          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200 flex flex-col justify-between space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase text-robbaniNavy">Kehadiran</span>
+                <span id="lbLapPctHadir" class="text-2xl font-extrabold text-robbaniNavy tabular-nums">0%</span>
+              </div>
+              <div class="space-y-1 text-[11px] border-t border-sky-200/70 pt-2">
+                <div class="flex justify-between"><span class="text-slate-600">Jml Ketidakhadiran</span><span id="lbLapAbsen" class="font-extrabold text-rose-700 tabular-nums">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-600">Efektif &times; Siswa</span><span id="lbLapMaxSlot" class="font-bold text-slate-800 tabular-nums">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-600">Total Max &minus; Absen</span><span id="lbLapHadirNet" class="font-extrabold text-robbaniBlue tabular-nums">0</span></div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase text-emerald-900">Kedisiplinan</span>
+                <span id="lbLapPctDisiplin" class="text-2xl font-extrabold text-emerald-700 tabular-nums">100%</span>
+              </div>
+              <div class="space-y-1 text-[11px] border-t border-emerald-200/70 pt-2">
+                <div class="flex justify-between"><span class="text-slate-600">Jml Keterlambatan</span><span id="lbLapTelatVal" class="font-extrabold text-orange-700 tabular-nums">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-600">Efektif &times; Siswa</span><span id="lbLapMaxSlotDis" class="font-bold text-slate-800 tabular-nums">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-600">Total Max &minus; Telat</span><span id="lbLapDisiplinNet" class="font-extrabold text-emerald-700 tabular-nums">0</span></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -482,7 +479,11 @@
               class="w-full border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:border-robbaniBlue"></textarea>
           </div>
         </div>
-        <div class="flex justify-end">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" id="btnLbRefineAnekdotAi" onclick="refineLbAnekdotWithAiAction()"
+            class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-extrabold cursor-pointer">
+            Sempurnakan dengan AI
+          </button>
           <button type="button" id="btnLbSaveAnekdot" onclick="saveLbAnekdotAction()"
             class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
             Simpan Catatan Anekdot
@@ -523,8 +524,8 @@
           <p class="text-[10px] text-slate-500 mt-0.5">Navigasi cepat: tekan panah &uarr; / &darr; untuk ubah nilai 1&ndash;4, &larr; / &rarr; pindah kolom, dan <strong>Enter</strong> untuk turun ke siswa berikutnya.</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="fillLbMyProjectQuickAll(3)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Semua 3</button>
-          <button type="button" onclick="fillLbMyProjectQuickAll(4)" class="px-2.5 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-lime-900 font-bold cursor-pointer">Semua 4</button>
+          <button type="button" id="btnLbMpAll3" onclick="toggleLbMyProjectQuickAll(3)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Semua 3</button>
+          <button type="button" id="btnLbMpAll4" onclick="toggleLbMyProjectQuickAll(4)" class="px-2.5 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-lime-900 font-bold cursor-pointer">Semua 4</button>
           <button type="button" id="btnLbSaveMyProject" onclick="saveLbMyProjectAction()"
             class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
             Simpan My Project &amp; SLC

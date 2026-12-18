@@ -467,6 +467,24 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada seluruh file `.html` & **46/46 pemeriksaan `verify.js` lolos**.
 - **Auto-release Google Apps Script** ke versi **`@33`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
 
+### Paket Penyempurnaan Laporan Bulanan Tanpa Scroll, Toggle Reset, AI Anekdot Hybrid & Dropdown Multi-Mapel `@34`
+- **Laporan QA Berdiri Sendiri & Kartu Grid 4×2 Tanpa Scroll ([view_laporan_bulanan.html](view_laporan_bulanan.html), [js_laporan_bulanan.html](js_laporan_bulanan.html)):**
+  - Menghapus tombol **Tarik Otomatis dari Rapor QA** (`btnLbPullQaRapor` / `pullLbQaFromRaporAction`) dan auto-override `qaAutoBulanAktif` dari Laporan Bulanan QA agar data QA bulanan murni berdiri sendiri (arah tarik Rapor ← Laporan Bulanan akan dibahas pada tahap berikutnya).
+  - Mengubah input 8 aspek QA dari tabel memanjang menjadi tata letak **4×2 kartu grid responsif** (`#lbQaCardsGrid`) lengkap dengan rata-rata bulan aktif (`#lbQaActiveAvgCell`) dan evaluasi poin terendah.
+- **Kehadiran & Kedisiplinan 2-Panel Non-Scrolling ([view_laporan_bulanan.html](view_laporan_bulanan.html), [js_laporan_bulanan.html](js_laporan_bulanan.html)):**
+  - Mengganti tabel horizontal Kehadiran dengan **2-panel tanpa scroll horizontal**: panel kiri berisi 5 input ringkas (`Hari Efektif`, `Izin`, `Sakit`, `Alfa`, `Terlambat`) + jumlah siswa, dan panel kanan berisi 2 kartu kalkulasi otomatis (`% Kehadiran` via `#lbLapPctHadir` & `% Kedisiplinan` via `#lbLapPctDisiplin` + `#lbLapTelatVal`).
+- **Tombol Cepat Toggle `Semua ↔ Reset` di ASIK & My Project + SLC ([view_laporan_bulanan.html](view_laporan_bulanan.html), [js_laporan_bulanan.html](js_laporan_bulanan.html)):**
+  - **ASIK (`#btnLbAsikQuickAll`):** otomatis berubah dari **Semua 1 (Pekan Efektif)** menjadi **Reset (Semua 0)** saat seluruh sel pekan efektif bernilai `1`, dan kembali ke **Semua 1 (Pekan Efektif)** setelah direset (`isLbAsikAllOne`, `updateLbAsikToggleBtnUI`, `fillLbAsikQuickAll`).
+  - **My Project & SLC (`#btnLbMpAll3`, `#btnLbMpAll4`):** otomatis beralih menjadi **Reset `3`/`4` → `0`** saat seluruh skor kriteria berisi `3` atau `4`, dan kembali menjadi **Semua 3** / **Semua 4** setelah direset (`isLbMyProjectAllScore`, `updateLbMyProjectToggleBtnsUI`, `toggleLbMyProjectQuickAll`).
+- **Penyempurnaan Catatan Anekdot dengan AI Hybrid ([laporan_bulanan.gs](laporan_bulanan.gs), [master.gs](master.gs), [view_pengaturan.html](view_pengaturan.html), [js_master.html](js_master.html), [view_laporan_bulanan.html](view_laporan_bulanan.html), [js_laporan_bulanan.html](js_laporan_bulanan.html)):**
+  - Menambahkan tombol **✨ Sempurnakan dengan AI** (`#btnLbRefineAnekdotAi` → `refineLbAnekdotWithAiAction`) di Form Catatan Anekdot.
+  - Menggunakan arsitektur Hybrid (`refineCatatanAnekdotAiServer`): memanggil Gemini 2.0 Flash via `UrlFetchApp.fetch` apabila `ROS_GEMINI_API_KEY` dikonfigurasi di Pengaturan > Laporan Bulanan (`#setGeminiApiKey`, `#setGeminiKeyStatus`, `#btnClearGeminiKey`), dan otomatis jatuh ke **penyusun narasi lokal** (`refineCatatanAnekdotLocalServer`) bila kunci AI belum diisi/offline. API Key disimpan privat di `PropertiesService.getScriptProperties()` (`geminiAiConfigured` boolean only, anti-leak).
+- **Dropdown Profil & Multi-Mapel Anti-Sesak ([index.html](index.html), [js_core.html](js_core.html)):**
+  - Jika guru mengampu lebih dari 2 mata pelajaran, tampilan ringkas Sidebar/Header/Login otomatis diringkas menjadi `N Mapel` (`formatUserRoleDetailClient`), sementara daftar lengkap seluruh mapel yang diampu ditampilkan rapi sebagai **pil/chip terbungkus** di dalam `#headerProfileDropdown` (`#headerDropdownMapelChips` via `renderHeaderDropdownRoleChips`).
+- **`css.html`:** Kompilasi ulang Tailwind CSS (`75.45 KB < 300 KB`).
+- **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada seluruh file `.html` & **47/47 pemeriksaan `verify.js` lolos**.
+- **Auto-release Google Apps Script** ke versi **`@34`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
+
 
 
 
