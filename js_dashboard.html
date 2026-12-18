@@ -165,9 +165,11 @@ function loadDashboardData(forceReload) {
   var admTabStrip = document.getElementById('dashAdminTabStrip');
   var admWrap = document.getElementById('dashAdminModeWrap');
   var guruWrap = document.getElementById('dashGuruModeWrap');
+  var guruHero = document.getElementById('dashGuruHeroBanner');
   if (admTabStrip) admTabStrip.classList.toggle('hidden', !isAdminSchoolMode);
   if (admWrap) admWrap.classList.toggle('hidden', !isAdminSchoolMode);
   if (guruWrap) guruWrap.classList.toggle('hidden', isAdminSchoolMode);
+  if (guruHero) guruHero.classList.toggle('hidden', isAdminSchoolMode);
 
   var tbR = document.getElementById('tbodyDashReadiness');
   var tbAtt = document.getElementById('tbodyDashGuruAttention');

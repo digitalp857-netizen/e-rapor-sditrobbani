@@ -502,6 +502,11 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Verifikasi penuh `verify.js` & tag HTML:** `0` mismatch tag HTML pada seluruh file `.html` & **48/48 pemeriksaan `verify.js` lolos**.
 - **Auto-release Google Apps Script** ke versi **`@36`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` dan sinkronisasi GitHub `origin/main` + Vercel.
 
+### Penyempurnaan Banner Sticky Dashboard Guru & Wali Kelas `@37`
+- **Banner "Selamat Datang" Ikut Sticky Tanpa Tumpang Tindih ([view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html)):**
+  - Membungkus bar filter dan banner biru `#dashGuruHeroBanner` dalam `#dashStickyTopWrap` (`sticky top-[58px] md:top-[76px] z-20`) serta mengontrol visibilitasnya di `loadDashboardData()` sehingga banner tetap menempel rapi di atas saat halaman di-scroll.
+- **Verifikasi & Auto-release** ke versi **`@37`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
+
 
 
 
