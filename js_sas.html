@@ -21,7 +21,10 @@ var SAS_STATE = {
   inlineDraftWeights: [],
   draftLmItems: [],
   draftScoresBySiswa: {},
-  draftAkadBySiswa: {}
+  draftAkadBySiswa: {},
+  soalItems: [],
+  soalJenjangFilter: '',
+  soalJenjangSummary: []
 };
 
 function sasRound2(n) {
@@ -122,70 +125,28 @@ function getSasAllowedMapelForClass(idKelas) {
   var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, isGuruMapel: false };
   var u = APP_STATE.user || {};
 
-  // Admin melihat seluruh mapel jenjang kelas tersebut (termasuk pengelompokan Diajar Sendiri vs Guru Lain)
-  if (roles.isAdmin) {
-    return allMapel;
-  }
-
-  // Untuk Guru Mapel / Wali Kelas di Analisis SAS & Daftar Nilai: tampilkan HANYA mapel yang diajar sesuai penugasan
+  // Untuk SEMUA peran (Admin, Wali Kelas, Guru Mapel): tampilkan HANYA mapel yang benar-benar diampu pada kelas tersebut
   var hasExplicitAsg = (Array.isArray(u.penugasanMapel) && u.penugasanMapel.length > 0) ||
     (Array.isArray(u.mapelAmpu) && u.mapelAmpu.length > 0);
-  if (hasExplicitAsg) {
-    return allMapel.filter(function (m) {
-      return isSasMapelTaughtByMe(idKelas, m);
-    });
-  }
-  if (roles.isWaliKelas && u.idKelas && idKelas === u.idKelas) {
-    return allMapel;
-  }
-  return [];
+  if (!hasExplicitAsg) return [];
+  return allMapel.filter(function (m) {
+    return isSasMapelTaughtByMe(idKelas, m);
+  });
 }
 
 function populateSasMapelDropdown() {
   var selMpl = document.getElementById('sasFilterMapel');
   if (!selMpl) return;
-  var allMapel = getSasAllowedMapelForClass(SAS_STATE.idKelas);
-  var mineList = [];
-  var otherList = [];
-  for (var m = 0; m < allMapel.length; m++) {
-    if (isSasMapelTaughtByMe(SAS_STATE.idKelas, allMapel[m])) mineList.push(allMapel[m]);
-    else otherList.push(allMapel[m]);
-  }
-
+  var myMapels = getSasAllowedMapelForClass(SAS_STATE.idKelas);
   var mHtml = '';
-  if (mineList.length > 0 && otherList.length > 0) {
-    mHtml += '<optgroup label="&#9733; Mapel Diajar Sendiri">';
-    for (var i = 0; i < mineList.length; i++) {
-      mHtml += '<option value="' + escapeHtmlClient(mineList[i].idMapel) + '">&#9733; ' + escapeHtmlClient(mineList[i].namaMapel) + ' (Diajar Sendiri)</option>';
-    }
-    mHtml += '</optgroup>';
-    mHtml += '<optgroup label="Mapel Guru Lain">';
-    for (var j = 0; j < otherList.length; j++) {
-      mHtml += '<option value="' + escapeHtmlClient(otherList[j].idMapel) + '">' + escapeHtmlClient(otherList[j].namaMapel) + ' (Guru Lain)</option>';
-    }
-    mHtml += '</optgroup>';
-  } else if (mineList.length > 0) {
-    mHtml += '<optgroup label="&#9733; Mapel Diajar Sendiri">';
-    for (var k = 0; k < mineList.length; k++) {
-      mHtml += '<option value="' + escapeHtmlClient(mineList[k].idMapel) + '">&#9733; ' + escapeHtmlClient(mineList[k].namaMapel) + '</option>';
-    }
-    mHtml += '</optgroup>';
-  } else if (otherList.length > 0) {
-    mHtml += '<optgroup label="Daftar Mata Pelajaran">';
-    for (var n = 0; n < otherList.length; n++) {
-      mHtml += '<option value="' + escapeHtmlClient(otherList[n].idMapel) + '">' + escapeHtmlClient(otherList[n].namaMapel) + '</option>';
-    }
-    mHtml += '</optgroup>';
+  for (var i = 0; i < myMapels.length; i++) {
+    mHtml += '<option value="' + escapeHtmlClient(myMapels[i].idMapel) + '">' + escapeHtmlClient(myMapels[i].namaMapel) + '</option>';
   }
-
-  selMpl.innerHTML = mHtml || '<option value="">Belum ada mapel</option>';
+  selMpl.innerHTML = mHtml || '<option value="">Tidak ada mapel diampu di kelas ini</option>';
   if (SAS_STATE.idMapel && selMpl.querySelector('option[value="' + SAS_STATE.idMapel + '"]')) {
     selMpl.value = SAS_STATE.idMapel;
-  } else if (mineList.length > 0) {
-    SAS_STATE.idMapel = mineList[0].idMapel;
-    selMpl.value = SAS_STATE.idMapel;
-  } else if (allMapel.length > 0) {
-    SAS_STATE.idMapel = allMapel[0].idMapel;
+  } else if (myMapels.length > 0) {
+    SAS_STATE.idMapel = myMapels[0].idMapel;
     selMpl.value = SAS_STATE.idMapel;
   } else {
     SAS_STATE.idMapel = '';
@@ -249,9 +210,20 @@ function populateSasFilterDropdowns() {
 
   var roleBadge = document.getElementById('sasRoleBadge');
   if (roleBadge) {
-    if (roles.isAdmin) roleBadge.textContent = 'Mode Pantau (Admin)';
-    else if (roles.isWaliKelas) roleBadge.textContent = 'Wali Kelas (Kelola & Pantau Kelas)';
-    else roleBadge.textContent = 'Guru Mapel (Akses Penuh)';
+    var hasMapelHere = Boolean(SAS_STATE.idMapel);
+    if (!hasMapelHere) {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-extrabold';
+      roleBadge.textContent = 'Belum Ada Mapel Diampu';
+    } else if (roles.isAdmin) {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold';
+      roleBadge.textContent = 'Mapel Diampu (Admin)';
+    } else if (roles.isWaliKelas) {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold';
+      roleBadge.textContent = 'Mapel Diampu (Wali Kelas)';
+    } else {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold';
+      roleBadge.textContent = 'Mapel Diampu';
+    }
   }
 }
 
@@ -528,19 +500,15 @@ function applySasWorkspace(ws) {
   var roleBadge = document.getElementById('sasRoleBadge');
   if (roleBadge) {
     var isMineMapel = isSasMapelTaughtByMe(SAS_STATE.idKelas, ws.mapelInfo);
-    var guruLabel = (ws.config && ws.config.namaGuru) ? (' — ' + ws.config.namaGuru) : '';
     if (isMineMapel) {
       roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold';
-      roleBadge.textContent = '\u2605 Mapel Diajar Sendiri (Edit Penuh)';
+      roleBadge.textContent = 'Mapel Diampu (Edit Penuh)';
     } else if (rolesNow.isAdmin) {
-      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-extrabold';
-      roleBadge.textContent = 'Mapel Guru Lain' + guruLabel + ' (Akses Admin)';
-    } else if (rolesNow.isWaliKelas) {
-      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-extrabold';
-      roleBadge.textContent = 'Mapel Guru Lain' + guruLabel + ' (Mode Pantau)';
-    } else {
       roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-robbaniBlue text-[10px] font-extrabold';
-      roleBadge.textContent = 'Guru Mapel (Akses Penuh)';
+      roleBadge.textContent = 'Admin (Akses Penuh)';
+    } else {
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-extrabold';
+      roleBadge.textContent = 'Tidak Diampu';
     }
   }
   updateSasTabProgress();
@@ -1420,7 +1388,7 @@ function renderDaftarNilaiTable() {
       hintEl.innerHTML = 'Atur jumlah &amp; materi Lingkup Materi melalui tombol <strong>&#9881; Pengaturan &amp; Alat</strong>. Gunakan tombol panah &larr; &rarr; &uarr; &darr; untuk berpindah sel.';
     } else {
       var gNama = (cfg && cfg.namaGuru) ? String(cfg.namaGuru).trim() : '';
-      hintEl.innerHTML = '<span class="text-amber-800">Mode Pantau (Mapel Guru Lain' + (gNama ? (' &mdash; ' + escapeHtmlClient(gNama)) : '') + ').</span> Perubahan nilai hanya aktif pada mapel yang Anda ajar sendiri atau akun Admin.';
+      hintEl.innerHTML = '<span class="text-amber-800">Mode Pantau' + (gNama ? (' &mdash; ' + escapeHtmlClient(gNama)) : '') + '.</span> Perubahan nilai hanya aktif pada mapel yang Anda ampu.';
     }
   }
 
@@ -2435,6 +2403,94 @@ function submitUploadSoalSasFile() {
   reader.readAsDataURL(file);
 }
 
+function filterSoalSasJenjang(jenjang) {
+  SAS_STATE.soalJenjangFilter = String(jenjang || '');
+  renderSoalSasJenjangCards(true);
+  renderSoalSasTableRows(true);
+}
+
+function renderSoalSasJenjangCards(isAdm) {
+  var wrap = document.getElementById('sasSoalJenjangWrap');
+  var grid = document.getElementById('sasSoalJenjangGrid');
+  if (!wrap || !grid) return;
+  if (!isAdm) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  wrap.classList.remove('hidden');
+  var sumArr = Array.isArray(SAS_STATE.soalJenjangSummary) ? SAS_STATE.soalJenjangSummary : [];
+  var allCount = (SAS_STATE.soalItems || []).length;
+  var curF = String(SAS_STATE.soalJenjangFilter || '');
+
+  var html = '<button type="button" onclick="filterSoalSasJenjang(\'\')" class="text-left p-2.5 rounded-xl border transition cursor-pointer ' +
+    (!curF ? 'bg-robbaniNavy text-white border-robbaniNavy shadow-xs' : 'bg-slate-50 hover:bg-white border-slate-200 text-slate-800') + '">' +
+    '<div class="text-[10.5px] font-extrabold">Semua Jenjang</div>' +
+    '<div class="text-lg font-extrabold leading-tight mt-0.5 tabular-nums">' + allCount + '</div>' +
+    '<div class="text-[9.5px] opacity-80">Total Berkas</div>' +
+  '</button>';
+
+  for (var i = 0; i < sumArr.length; i++) {
+    var s = sumArr[i];
+    var act = (curF === String(s.jenjang));
+    html += '<div class="p-2.5 rounded-xl border transition flex flex-col justify-between gap-1 ' +
+      (act ? 'bg-robbaniBlue text-white border-robbaniBlue shadow-xs' : 'bg-slate-50 hover:bg-white border-slate-200 text-slate-800') + '">' +
+      '<button type="button" onclick="filterSoalSasJenjang(\'' + escapeHtmlClient(s.jenjang) + '\')" class="text-left cursor-pointer w-full">' +
+        '<div class="text-[10.5px] font-extrabold">Folder ' + escapeHtmlClient(s.label) + '</div>' +
+        '<div class="text-lg font-extrabold leading-tight mt-0.5 tabular-nums">' + (s.total || 0) + '</div>' +
+        '<div class="text-[9.5px] opacity-80">' + (s.verified || 0) + ' verif &bull; ' + (s.pending || 0) + ' cek</div>' +
+      '</button>' +
+      (s.folderUrl ? '<a href="' + escapeHtmlClient(s.folderUrl) + '" target="_blank" rel="noopener noreferrer" class="text-[9.5px] font-extrabold underline ' + (act ? 'text-lime-200' : 'text-robbaniBlue') + '">Buka Drive &rarr;</a>' : '') +
+    '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function renderSoalSasTableRows(isAdm) {
+  var tbody = document.getElementById('tbodySoalSasList');
+  if (!tbody) return;
+  var curF = String(SAS_STATE.soalJenjangFilter || '');
+  var items = (SAS_STATE.soalItems || []).filter(function (it) {
+    return !curF || String(it.jenjang || '') === curF;
+  });
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">Belum ada soal SAS pada ' + (curF ? ('Jenjang Kelas ' + escapeHtmlClient(curF)) : 'periode ini') + '.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = items.map(function (it, idx) {
+    var stCls = (it.statusVerifikasi === 'Terverifikasi')
+      ? 'bg-emerald-100 text-emerald-800'
+      : (it.statusVerifikasi === 'Perlu Revisi' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-robbaniNavy');
+    var aksesCell = '';
+    if (isAdm) {
+      var isVer = (it.statusVerifikasi === 'Terverifikasi');
+      aksesCell = '<div class="inline-flex flex-wrap items-center justify-center gap-1">' +
+        (isVer
+          ? '<span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[10px] font-extrabold border border-emerald-200">&#10003; Sah</span>'
+          : '<button type="button" onclick="verifySoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\',\'Terverifikasi\')" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer">&#10003; Verifikasi</button>') +
+        '<button type="button" onclick="verifySoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\',\'Perlu Revisi\')" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold cursor-pointer">Revisi</button>' +
+        '<button type="button" onclick="downloadSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">Unduh</button>' +
+        (it.driveFileUrl ? '<a href="' + escapeHtmlClient(it.driveFileUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-[10px] font-extrabold">Drive</a>' : '') +
+        '<button type="button" onclick="deleteSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">&times;</button>' +
+      '</div>';
+    } else {
+      aksesCell = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Terkunci (Khusus Admin)</span>';
+    }
+    return '<tr class="hover:bg-slate-50">' +
+      '<td class="col-no-cell text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
+      '<td><div class="font-bold text-slate-900">Kls ' + escapeHtmlClient(it.namaKelas) + ' &mdash; ' + escapeHtmlClient(it.namaMapel) + '</div>' + (it.catatanGuru ? '<div class="text-[10px] text-slate-500">' + escapeHtmlClient(it.catatanGuru) + '</div>' : '') + '</td>' +
+      '<td class="text-xs font-semibold text-slate-700">' + escapeHtmlClient(it.namaGuru) + '</td>' +
+      '<td><div class="font-semibold text-slate-800">' + escapeHtmlClient(it.namaFile) + '</div><div class="text-[10px] text-slate-400">' + formatByteSizeClient(it.ukuranByte) + '</div></td>' +
+      '<td class="text-center text-[11px] text-slate-600 whitespace-nowrap">' + escapeHtmlClient(it.timestamp) + '</td>' +
+      '<td class="text-center"><span class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + stCls + '">' + escapeHtmlClient(it.statusVerifikasi) + '</span>' + (it.catatanAdmin ? '<div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtmlClient(it.catatanAdmin) + '</div>' : '') + '</td>' +
+      '<td class="text-center">' + aksesCell + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function verifySoalSasAdmin(idPengumpulan, nextStatus) {
+  updateStatusSoalSasAdmin(idPengumpulan, nextStatus);
+}
+
 function loadSoalSasList() {
   if (!APP_STATE.sessionToken) return;
   var tbody = document.getElementById('tbodySoalSasList');
@@ -2452,6 +2508,9 @@ function loadSoalSasList() {
       return;
     }
     var isAdm = Boolean(res.isAdmin);
+    SAS_STATE.soalItems = Array.isArray(res.items) ? res.items : [];
+    SAS_STATE.soalJenjangSummary = Array.isArray(res.jenjangSummary) ? res.jenjangSummary : [];
+
     var driveBtn = document.getElementById('btnSoalSasOpenDrive');
     if (driveBtn) {
       if (isAdm && res.rootFolderUrl) {
@@ -2464,44 +2523,37 @@ function loadSoalSasList() {
     var subEl = document.getElementById('soalSasTableSub');
     if (subEl) {
       subEl.textContent = isAdm
-        ? 'Mode Admin: melihat & mengunduh semua soal SAS yang telah dikumpulkan seluruh guru.'
-        : 'Mode Guru: menampilkan bukti setor pengumpulan soal milik Anda sendiri (isi file terkunci khusus Admin).';
+        ? 'Mode Admin: folder per jenjang (Kelas 1–6), verifikasi, unduh, & akses Google Drive langsung dari aplikasi.'
+        : 'Mode Guru: menampilkan bukti setor & status verifikasi soal milik Anda sendiri (isi file terkunci khusus Admin).';
     }
-    var items = Array.isArray(res.items) ? res.items : [];
-    if (!tbody) return;
-    if (items.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">Belum ada soal SAS yang dikumpulkan pada periode ini.</td></tr>';
-      return;
-    }
-    tbody.innerHTML = items.map(function (it, idx) {
-      var stCls = (it.statusVerifikasi === 'Terverifikasi')
-        ? 'bg-emerald-100 text-emerald-800'
-        : (it.statusVerifikasi === 'Perlu Revisi' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-robbaniNavy');
-      var aksesCell = '';
+    renderSoalSasJenjangCards(isAdm);
+    renderSoalSasTableRows(isAdm);
+
+    var notifBox = document.getElementById('sasGuruVerifNotif');
+    if (notifBox) {
       if (isAdm) {
-        aksesCell = '<div class="inline-flex flex-wrap items-center justify-center gap-1">' +
-          '<button type="button" onclick="downloadSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">Unduh</button>' +
-          (it.driveFileUrl ? '<a href="' + escapeHtmlClient(it.driveFileUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-robbaniBlue hover:bg-robbaniBlueDark text-white text-[10px] font-extrabold">Drive</a>' : '') +
-          '<select onchange="updateStatusSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\', this.value)" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[10px] font-bold bg-white cursor-pointer">' +
-            '<option value="Terkumpul"' + (it.statusVerifikasi === 'Terkumpul' ? ' selected' : '') + '>Terkumpul</option>' +
-            '<option value="Terverifikasi"' + (it.statusVerifikasi === 'Terverifikasi' ? ' selected' : '') + '>Terverifikasi</option>' +
-            '<option value="Perlu Revisi"' + (it.statusVerifikasi === 'Perlu Revisi' ? ' selected' : '') + '>Perlu Revisi</option>' +
-          '</select>' +
-          '<button type="button" onclick="deleteSoalSasAdmin(\'' + escapeHtmlClient(it.idPengumpulan) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer">&times;</button>' +
-        '</div>';
+        notifBox.classList.add('hidden');
+        notifBox.innerHTML = '';
       } else {
-        aksesCell = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Terkunci (Khusus Admin)</span>';
+        var verItems = SAS_STATE.soalItems.filter(function (x) {
+          return x.statusVerifikasi === 'Terverifikasi' || x.statusVerifikasi === 'Perlu Revisi';
+        });
+        if (verItems.length === 0) {
+          notifBox.classList.add('hidden');
+          notifBox.innerHTML = '';
+        } else {
+          notifBox.classList.remove('hidden');
+          notifBox.innerHTML = verItems.slice(0, 5).map(function (v) {
+            var ok = (v.statusVerifikasi === 'Terverifikasi');
+            return '<div class="p-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ' +
+              (ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900') + '">' +
+              '<span><strong>' + (ok ? 'Soal Terverifikasi:' : 'Perlu Revisi:') + '</strong> Kls ' + escapeHtmlClient(v.namaKelas) + ' &mdash; ' + escapeHtmlClient(v.namaMapel) + ' (' + escapeHtmlClient(v.namaFile) + ')' + (v.catatanAdmin ? (' &bull; Catatan Admin: ' + escapeHtmlClient(v.catatanAdmin)) : '') + '</span>' +
+              '<span class="text-[10px] font-bold opacity-80">' + escapeHtmlClient(v.updatedAt || v.timestamp) + '</span>' +
+            '</div>';
+          }).join('');
+        }
       }
-      return '<tr class="hover:bg-slate-50">' +
-        '<td class="col-no-cell text-center font-bold text-slate-500">' + (idx + 1) + '</td>' +
-        '<td><div class="font-bold text-slate-900">Kls ' + escapeHtmlClient(it.namaKelas) + ' &mdash; ' + escapeHtmlClient(it.namaMapel) + '</div>' + (it.catatanGuru ? '<div class="text-[10px] text-slate-500">' + escapeHtmlClient(it.catatanGuru) + '</div>' : '') + '</td>' +
-        '<td class="text-xs font-semibold text-slate-700">' + escapeHtmlClient(it.namaGuru) + '</td>' +
-        '<td><div class="font-semibold text-slate-800">' + escapeHtmlClient(it.namaFile) + '</div><div class="text-[10px] text-slate-400">' + formatByteSizeClient(it.ukuranByte) + '</div></td>' +
-        '<td class="text-center text-[11px] text-slate-600 whitespace-nowrap">' + escapeHtmlClient(it.timestamp) + '</td>' +
-        '<td class="text-center"><span class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + stCls + '">' + escapeHtmlClient(it.statusVerifikasi) + '</span>' + (it.catatanAdmin ? '<div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtmlClient(it.catatanAdmin) + '</div>' : '') + '</td>' +
-        '<td class="text-center">' + aksesCell + '</td>' +
-      '</tr>';
-    }).join('');
+    }
   });
 }
 

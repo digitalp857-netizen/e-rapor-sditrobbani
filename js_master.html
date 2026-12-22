@@ -1990,6 +1990,7 @@
   // 6. PENGGUNA, PERSETUJUAN PENDAFTAR & KATA SANDI
   // ============================================================================
   function loadMasterUsers() {
+    loadAdminProfileChangeRequests();
     Promise.all([
       callServer('getKelasList', APP_STATE.sessionToken),
       callServer('getMapelList', { sessionToken: APP_STATE.sessionToken, includeInactive: false }),
@@ -3108,5 +3109,208 @@
       },
       isGrad ? 'Ya, Tandai Lulus' : 'Ya, Pindahkan Siswa'
     );
+  }
+
+  // ============================================================================
+  // 12. PENGATURAN MANDIRI GURU (WALI KELAS & GURU MAPEL) + APPROVAL ADMIN
+  // ============================================================================
+  function switchGuruSettingsTab(tab) {
+    var t = (tab === 'penugasan' || tab === 'siswa') ? tab : 'akun';
+    var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { hasWaliKelas: false };
+    if (t === 'siswa' && !roles.hasWaliKelas) t = 'akun';
+    var panels = { akun: 'gsPanelAkun', penugasan: 'gsPanelPenugasan', siswa: 'gsPanelSiswa' };
+    Object.keys(panels).forEach(function (k) {
+      var el = document.getElementById(panels[k]);
+      if (el) el.classList.toggle('hidden', k !== t);
+    });
+    var btns = [
+      { id: 'btnGsTabAkun', key: 'akun' },
+      { id: 'btnGsTabPenugasan', key: 'penugasan' },
+      { id: 'btnGsTabSiswa', key: 'siswa' }
+    ];
+    btns.forEach(function (it) {
+      var b = document.getElementById(it.id);
+      if (!b) return;
+      if (it.key === t) {
+        b.className = (it.key === 'siswa' && !roles.hasWaliKelas ? 'hidden ' : '') + 'gs-subtab-btn px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer';
+      } else {
+        b.className = (it.key === 'siswa' && !roles.hasWaliKelas ? 'hidden ' : '') + 'gs-subtab-btn px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer';
+      }
+    });
+  }
+
+  function initGuruSettingsView() {
+    var u = APP_STATE.user;
+    if (!u || !APP_STATE.sessionToken) return;
+    var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { hasWaliKelas: false };
+    var btnSiswa = document.getElementById('btnGsTabSiswa');
+    if (btnSiswa) btnSiswa.classList.toggle('hidden', !roles.hasWaliKelas);
+
+    var nmIn = document.getElementById('gsNamaInput');
+    if (nmIn) nmIn.value = u.nama || '';
+    var sumEl = document.getElementById('gsCurrentRoleSummary');
+    if (sumEl) {
+      var detail = (typeof formatUserRoleDetailClient === 'function') ? formatUserRoleDetailClient(u, false) : (u.peran || '-');
+      var mpList = (typeof collectUserMapelNamesClient === 'function') ? collectUserMapelNamesClient(u) : [];
+      sumEl.innerHTML = '<div>Peran: <strong>' + escapeHtmlClient(detail) + '</strong></div>' +
+        (u.namaKelas ? ('<div class="mt-1">Kelas Binaan: <strong>Kelas ' + escapeHtmlClient(u.namaKelas) + '</strong></div>') : '') +
+        (mpList.length > 0 ? ('<div class="mt-1">Mapel Diampu: <strong>' + escapeHtmlClient(mpList.join(', ')) + '</strong></div>') : '');
+    }
+
+    var kWrap = document.getElementById('gsReqKelasWrap');
+    var kSel = document.getElementById('gsReqKelasSelect');
+    if (kWrap) kWrap.classList.toggle('hidden', !roles.hasWaliKelas);
+    var activeKelas = (APP_STATE.kelasList || []).filter(function (k) { return String(k.status || 'Aktif').toLowerCase() === 'aktif'; });
+    if (kSel && roles.hasWaliKelas) {
+      var kh = '<option value="">-- Tetap di kelas saat ini --</option>';
+      activeKelas.forEach(function (k) {
+        kh += '<option value="' + escapeHtmlClient(k.idKelas) + '"' + (k.idKelas === u.idKelas ? ' selected' : '') + '>Kelas ' + escapeHtmlClient(k.namaKelas) + '</option>';
+      });
+      kSel.innerHTML = kh;
+    }
+
+    var penBox = document.getElementById('gsReqPenugasanContainer');
+    if (penBox && typeof buildPenugasanMapelPickerHtml === 'function') {
+      var mList = (APP_STATE.mapelList && APP_STATE.mapelList.length) ? APP_STATE.mapelList : (APP_STATE.publicMapel || []);
+      var initAsg = Array.isArray(u.penugasanMapel) ? u.penugasanMapel : [];
+      penBox.innerHTML = buildPenugasanMapelPickerHtml('gsReq', mList, activeKelas, initAsg, u.idKelas || '');
+    }
+
+    switchGuruSettingsTab('akun');
+    loadGuruProfileChangeReqHistory();
+  }
+
+  function submitOwnAccountNameAction() {
+    var nmEl = document.getElementById('gsNamaInput');
+    var nextNama = nmEl ? nmEl.value.trim() : '';
+    if (nextNama.length < 3) {
+      showToast('Nama minimal 3 karakter.', 'warning');
+      return;
+    }
+    callServer('updateOwnAccountNameServer', {
+      sessionToken: APP_STATE.sessionToken,
+      nama: nextNama
+    }, { buttonId: 'btnGsSaveNama', loadingText: 'Menyimpan...' }).then(function (res) {
+      if (res && res.status === 'success') {
+        if (APP_STATE.user) APP_STATE.user.nama = res.nama || nextNama;
+        if (typeof applyAuthUIState === 'function') applyAuthUIState();
+        showToast(res.message || 'Nama berhasil diperbarui.', 'success');
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal memperbarui nama.', 'error');
+      }
+    });
+  }
+
+  function submitGuruProfileChangeReqAction() {
+    var kSel = document.getElementById('gsReqKelasSelect');
+    var alEl = document.getElementById('gsReqAlasanInput');
+    var reqPen = (typeof collectPenugasanMapelPicker === 'function') ? collectPenugasanMapelPicker('gsReq') : [];
+    var reqKelas = (kSel && !document.getElementById('gsReqKelasWrap').classList.contains('hidden')) ? kSel.value : '';
+    if (!reqKelas && reqPen.length === 0) {
+      showToast('Pilih kelas binaan atau minimal 1 mata pelajaran & kelas yang diajukan.', 'warning');
+      return;
+    }
+    for (var i = 0; i < reqPen.length; i++) {
+      if (!reqPen[i].kelasIds || reqPen[i].kelasIds.length === 0) {
+        showToast('Pilih minimal 1 kelas untuk mapel "' + reqPen[i].namaMapel + '".', 'warning');
+        return;
+      }
+    }
+    callServer('submitProfileChangeRequestServer', {
+      sessionToken: APP_STATE.sessionToken,
+      requestedIdKelas: reqKelas,
+      requestedPenugasanMapel: reqPen,
+      alasan: alEl ? alEl.value.trim() : ''
+    }, { buttonId: 'btnGsSubmitChangeReq', loadingText: 'Mengirim...' }).then(function (res) {
+      if (res && res.status === 'success') {
+        if (alEl) alEl.value = '';
+        showToast(res.message || 'Pengajuan berhasil dikirim ke Admin.', 'success');
+        loadGuruProfileChangeReqHistory();
+      } else {
+        showToast((res && res.message) ? res.message : 'Gagal mengirim pengajuan.', 'error');
+      }
+    });
+  }
+
+  function loadGuruProfileChangeReqHistory() {
+    var box = document.getElementById('gsReqHistoryList');
+    if (!box || !APP_STATE.sessionToken) return;
+    callServer('getProfileChangeRequestsServer', { sessionToken: APP_STATE.sessionToken }).then(function (res) {
+      if (!res || res.status !== 'success') return;
+      var items = Array.isArray(res.items) ? res.items : [];
+      if (items.length === 0) {
+        box.innerHTML = '<div class="text-slate-400">Belum ada riwayat pengajuan.</div>';
+        return;
+      }
+      box.innerHTML = items.map(function (it) {
+        var stCls = it.status === 'Disetujui' ? 'bg-emerald-100 text-emerald-800' : (it.status === 'Ditolak' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900');
+        var mpTxt = (it.requestedMapelNames || []).join(', ');
+        return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-start justify-between gap-2">' +
+          '<div class="space-y-0.5">' +
+            '<div class="font-bold text-slate-900">' + escapeHtmlClient(it.createdAt || '-') + (it.requestedNamaKelas ? (' &bull; Kelas Binaan: ' + escapeHtmlClient(it.requestedNamaKelas)) : '') + '</div>' +
+            (mpTxt ? ('<div class="text-[11px] text-slate-600">Mapel: ' + escapeHtmlClient(mpTxt) + '</div>') : '') +
+            (it.alasan ? ('<div class="text-[11px] text-slate-500">Alasan: ' + escapeHtmlClient(it.alasan) + '</div>') : '') +
+            (it.catatanAdmin ? ('<div class="text-[11px] font-semibold text-robbaniNavy">Catatan Admin: ' + escapeHtmlClient(it.catatanAdmin) + '</div>') : '') +
+          '</div>' +
+          '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ' + stCls + '">' + escapeHtmlClient(it.status) + '</span>' +
+        '</div>';
+      }).join('');
+    });
+  }
+
+  function loadAdminProfileChangeRequests() {
+    var card = document.getElementById('adminProfileReqCard');
+    var listEl = document.getElementById('adminProfileReqList');
+    var badge = document.getElementById('adminProfileReqBadge');
+    if (!card || !listEl || !APP_STATE.sessionToken) return;
+    callServer('getProfileChangeRequestsServer', { sessionToken: APP_STATE.sessionToken }).then(function (res) {
+      if (!res || res.status !== 'success') return;
+      var pending = (res.items || []).filter(function (it) { return it && it.status === 'Menunggu'; });
+      if (pending.length === 0) {
+        card.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+      card.classList.remove('hidden');
+      if (badge) badge.textContent = pending.length + ' menunggu';
+      listEl.innerHTML = pending.map(function (it) {
+        var mpTxt = (it.requestedMapelNames || []).join(', ');
+        var klsTxt = (it.requestedKelasLabels || []).join(', ');
+        return '<div class="p-3 rounded-xl bg-white border border-sky-200 flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="space-y-0.5 min-w-0">' +
+            '<div class="font-extrabold text-slate-900">' + escapeHtmlClient(it.namaPengguna) + ' <span class="text-[10px] font-bold text-robbaniBlue">(' + escapeHtmlClient(it.peran) + ')</span></div>' +
+            (it.requestedNamaKelas ? ('<div class="text-[11px] text-slate-700">Usulan Kelas Binaan: <strong>Kelas ' + escapeHtmlClient(it.requestedNamaKelas) + '</strong></div>') : '') +
+            (mpTxt ? ('<div class="text-[11px] text-slate-700">Mapel: <strong>' + escapeHtmlClient(mpTxt) + '</strong>' + (klsTxt ? (' &bull; ' + escapeHtmlClient(klsTxt)) : '') + '</div>') : '') +
+            (it.alasan ? ('<div class="text-[11px] text-slate-500">Alasan: ' + escapeHtmlClient(it.alasan) + '</div>') : '') +
+          '</div>' +
+          '<div class="inline-flex items-center gap-1.5 shrink-0">' +
+            '<button type="button" onclick="reviewProfileChangeAdmin(\'' + escapeHtmlClient(it.idRequest) + '\',\'approve\')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">Setujui</button>' +
+            '<button type="button" onclick="reviewProfileChangeAdmin(\'' + escapeHtmlClient(it.idRequest) + '\',\'reject\')" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">Tolak</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    });
+  }
+
+  function reviewProfileChangeAdmin(idRequest, decision) {
+    var msg = decision === 'approve'
+      ? 'Setujui pengajuan ini? Kelas/mapel aktif guru akan langsung diperbarui.'
+      : 'Tolak pengajuan perubahan kelas/mapel ini?';
+    showConfirmModal(decision === 'approve' ? 'Setujui Perubahan?' : 'Tolak Perubahan?', msg, function () {
+      callServer('reviewProfileChangeRequestAdminServer', {
+        sessionToken: APP_STATE.sessionToken,
+        idRequest: idRequest,
+        decision: decision,
+        catatanAdmin: ''
+      }).then(function (res) {
+        if (res && res.status === 'success') {
+          invalidateClientCache('all');
+          showToast(res.message, 'success');
+          loadMasterUsers();
+        } else {
+          showToast((res && res.message) ? res.message : 'Gagal memproses pengajuan.', 'error');
+        }
+      });
+    }, decision === 'approve' ? 'Ya, Setujui' : 'Ya, Tolak');
   }
 </script>

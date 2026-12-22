@@ -968,3 +968,274 @@ function archiveUsersByTahunAjaran(payload) {
     lock.releaseLock();
   }
 }
+
+// ============================================================================
+// PENGATURAN MANDIRI GURU (WALI KELAS & GURU MAPEL) + APPROVAL ADMIN
+// ============================================================================
+var PROFILE_CHANGE_REQ_PROP_KEY = 'ROS_PROFILE_CHANGE_REQ_V1';
+
+function readProfileChangeRequestsInternal() {
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty(PROFILE_CHANGE_REQ_PROP_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveProfileChangeRequestsInternal(arr) {
+  var safe = Array.isArray(arr) ? arr.slice(-150) : [];
+  PropertiesService.getScriptProperties().setProperty(PROFILE_CHANGE_REQ_PROP_KEY, JSON.stringify(safe));
+}
+
+function updateOwnAccountNameServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+    var nextNama = sanitizeInputText(payload.nama, 120);
+    if (!nextNama || nextNama.length < 3) {
+      return { status: 'error', message: 'Nama lengkap minimal 3 karakter.' };
+    }
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.PENGGUNA);
+    if (!sheet || sheet.getLastRow() <= 1) return { status: 'error', message: 'Data pengguna kosong.' };
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, DB_SCHEMA.DataPengguna.length).getDisplayValues();
+    var oldNama = '';
+    var waliKlsId = '';
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][COL_PENGGUNA.ID] || '').trim() === auth.user.idPengguna) {
+        oldNama = String(rows[i][COL_PENGGUNA.NAMA] || '').trim();
+        waliKlsId = String(rows[i][COL_PENGGUNA.ID_KELAS] || '').trim();
+        sheet.getRange(i + 2, COL_PENGGUNA.NAMA + 1).setValue(nextNama);
+        break;
+      }
+    }
+    if (!oldNama && waliKlsId === '') {
+      // tetap cek apakah ditemukan via loop di atas
+    }
+    if (waliKlsId) {
+      var kSheet = ss.getSheetByName(SHEET_NAMES.KELAS);
+      if (kSheet && kSheet.getLastRow() > 1) {
+        var kRows = kSheet.getRange(2, 1, kSheet.getLastRow() - 1, DB_SCHEMA.DataKelas.length).getDisplayValues();
+        for (var k = 0; k < kRows.length; k++) {
+          if (String(kRows[k][COL_KELAS.ID] || '').trim() === waliKlsId) {
+            kSheet.getRange(k + 2, COL_KELAS.WALI_KELAS + 1).setValue(nextNama);
+            break;
+          }
+        }
+      }
+    }
+    SpreadsheetApp.flush();
+    invalidateAppCaches();
+    return { status: 'success', nama: nextNama, message: 'Nama akun berhasil diperbarui.' };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function submitProfileChangeRequestServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+    if (auth.user.isAdmin) {
+      return { status: 'error', message: 'Admin dapat mengubah penugasan langsung di Pengaturan & Master.' };
+    }
+
+    var reqIdKelas = auth.user.hasWaliKelas ? sanitizeInputText(payload.requestedIdKelas, 40) : '';
+    var rawPen = Array.isArray(payload.requestedPenugasanMapel) ? payload.requestedPenugasanMapel : [];
+    var cleanPen = [];
+    for (var i = 0; i < rawPen.length; i++) {
+      var it = rawPen[i] || {};
+      var nm = sanitizeInputText(it.namaMapel, 120);
+      var kIds = Array.isArray(it.kelasIds) ? it.kelasIds.map(function (x) { return sanitizeInputText(x, 40); }).filter(Boolean) : [];
+      if (nm && kIds.length > 0) {
+        cleanPen.push({
+          idMapel: sanitizeInputText(it.idMapel, 40),
+          namaMapel: nm,
+          kelasIds: kIds
+        });
+      }
+    }
+    var alasan = sanitizeInputText(payload.alasan, 400);
+    if (!reqIdKelas && cleanPen.length === 0) {
+      return { status: 'error', message: 'Pilih minimal satu perubahan kelas binaan atau mata pelajaran & kelas yang diajukan.' };
+    }
+
+    var kelasMap = buildKelasMapInternal();
+    var allReqs = readProfileChangeRequestsInternal();
+    // Gantikan pengajuan Menunggu sebelumnya dari user yang sama agar antrean rapi
+    allReqs = allReqs.filter(function (rq) {
+      return !(rq && String(rq.idPengguna || '') === auth.user.idPengguna && rq.status === 'Menunggu');
+    });
+
+    var nowStr = nowJakartaStr();
+    var reqId = 'REQ-' + Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyyMMddHHmmss') + '-' + Math.floor(Math.random() * 90 + 10);
+    var mapelNames = cleanPen.map(function (p) { return p.namaMapel; });
+    var kelasLabels = [];
+    var seenKls = {};
+    cleanPen.forEach(function (p) {
+      (p.kelasIds || []).forEach(function (kid) {
+        if (!seenKls[kid]) {
+          seenKls[kid] = true;
+          kelasLabels.push((kelasMap[kid] && kelasMap[kid].namaKelas) ? ('Kls ' + kelasMap[kid].namaKelas) : kid);
+        }
+      });
+    });
+
+    var reqObj = {
+      idRequest: reqId,
+      createdAt: nowStr,
+      idPengguna: auth.user.idPengguna,
+      namaPengguna: auth.user.nama,
+      peran: auth.user.peran,
+      currentIdKelas: auth.user.idKelas || '',
+      currentNamaKelas: auth.user.namaKelas || '',
+      requestedIdKelas: reqIdKelas,
+      requestedNamaKelas: (reqIdKelas && kelasMap[reqIdKelas]) ? kelasMap[reqIdKelas].namaKelas : '',
+      requestedPenugasanMapel: cleanPen,
+      requestedMapelNames: mapelNames,
+      requestedKelasLabels: kelasLabels,
+      alasan: alasan,
+      status: 'Menunggu',
+      catatanAdmin: '',
+      reviewedAt: ''
+    };
+    allReqs.push(reqObj);
+    saveProfileChangeRequestsInternal(allReqs);
+    return {
+      status: 'success',
+      request: reqObj,
+      message: 'Pengajuan perubahan berhasil dikirim dan menunggu persetujuan Admin.'
+    };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getProfileChangeRequestsServer(payload) {
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+    var allReqs = readProfileChangeRequestsInternal();
+    var items = auth.user.isAdmin
+      ? allReqs.slice().reverse()
+      : allReqs.filter(function (rq) { return rq && String(rq.idPengguna || '') === auth.user.idPengguna; }).reverse();
+    return { status: 'success', items: items };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function reviewProfileChangeRequestAdminServer(payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken, 'Admin');
+    if (!auth.ok) return { status: 'error', message: auth.message };
+
+    var idReq = sanitizeInputText(payload.idRequest, 60);
+    var decision = sanitizeInputText(payload.decision, 20).toLowerCase();
+    var catatan = sanitizeInputText(payload.catatanAdmin, 300);
+    if (!idReq || (decision !== 'approve' && decision !== 'reject')) {
+      return { status: 'error', message: 'Parameter persetujuan tidak valid.' };
+    }
+
+    var allReqs = readProfileChangeRequestsInternal();
+    var target = null;
+    for (var i = 0; i < allReqs.length; i++) {
+      if (allReqs[i] && allReqs[i].idRequest === idReq) {
+        target = allReqs[i];
+        break;
+      }
+    }
+    if (!target) return { status: 'error', message: 'Pengajuan tidak ditemukan.' };
+    if (target.status !== 'Menunggu') {
+      return { status: 'error', message: 'Pengajuan ini sudah diproses sebelumnya.' };
+    }
+
+    if (decision === 'approve') {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var uSheet = ss.getSheetByName(SHEET_NAMES.PENGGUNA);
+      if (!uSheet || uSheet.getLastRow() <= 1) return { status: 'error', message: 'Data pengguna tidak tersedia.' };
+      var uRows = uSheet.getRange(2, 1, uSheet.getLastRow() - 1, DB_SCHEMA.DataPengguna.length).getDisplayValues();
+      var found = false;
+      for (var u = 0; u < uRows.length; u++) {
+        if (String(uRows[u][COL_PENGGUNA.ID] || '').trim() === String(target.idPengguna || '').trim()) {
+          found = true;
+          var nextRow = uRows[u].slice();
+          while (nextRow.length < DB_SCHEMA.DataPengguna.length) nextRow.push('');
+          if (target.requestedIdKelas) {
+            nextRow[COL_PENGGUNA.ID_KELAS] = target.requestedIdKelas;
+          }
+          var penList = Array.isArray(target.requestedPenugasanMapel) ? target.requestedPenugasanMapel : [];
+          if (penList.length > 0) {
+            var mpNames = [];
+            var klsIds = [];
+            var seenK = {};
+            for (var p = 0; p < penList.length; p++) {
+              if (penList[p].namaMapel && mpNames.indexOf(penList[p].namaMapel) === -1) mpNames.push(penList[p].namaMapel);
+              (penList[p].kelasIds || []).forEach(function (kid) {
+                if (kid && !seenK[kid]) { seenK[kid] = true; klsIds.push(kid); }
+              });
+            }
+            nextRow[COL_PENGGUNA.MAPEL_AMPU] = JSON.stringify(mpNames);
+            nextRow[COL_PENGGUNA.KELAS_AMPU] = JSON.stringify(klsIds);
+            nextRow[COL_PENGGUNA.PENUGASAN_MAPEL] = JSON.stringify(penList);
+          }
+          uSheet.getRange(u + 2, 1, 1, DB_SCHEMA.DataPengguna.length).setValues([nextRow]);
+          if (target.requestedIdKelas) {
+            var kSheet = ss.getSheetByName(SHEET_NAMES.KELAS);
+            if (kSheet && kSheet.getLastRow() > 1) {
+              var kRows = kSheet.getRange(2, 1, kSheet.getLastRow() - 1, DB_SCHEMA.DataKelas.length).getDisplayValues();
+              for (var kk = 0; kk < kRows.length; kk++) {
+                if (String(kRows[kk][COL_KELAS.ID] || '').trim() === target.requestedIdKelas) {
+                  kSheet.getRange(kk + 2, COL_KELAS.WALI_KELAS + 1).setValue(String(nextRow[COL_PENGGUNA.NAMA] || target.namaPengguna));
+                  break;
+                }
+              }
+            }
+          }
+          break;
+        }
+      }
+      if (!found) return { status: 'error', message: 'Akun guru tidak ditemukan di database.' };
+      SpreadsheetApp.flush();
+      invalidateAppCaches();
+      target.status = 'Disetujui';
+    } else {
+      target.status = 'Ditolak';
+    }
+
+    target.catatanAdmin = catatan;
+    target.reviewedAt = nowJakartaStr();
+    saveProfileChangeRequestsInternal(allReqs);
+    return {
+      status: 'success',
+      message: decision === 'approve'
+        ? 'Pengajuan perubahan disetujui & akun guru langsung diperbarui.'
+        : 'Pengajuan perubahan ditolak.',
+      request: target
+    };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}

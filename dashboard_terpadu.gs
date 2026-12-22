@@ -1249,12 +1249,84 @@ function getUnifiedDashboardData(payload) {
       todoItems: todoItems
     };
 
+    var waliClassProfile = null;
+    if (!auth.user.isGuruMapel && scopedKelasList.length > 0) {
+      var wcObj = scopedKelasList[0];
+      var wcId = wcObj.idKelas;
+      var wcJnj = String(wcObj.jenjang || '').trim();
+      var wcTotal = 0, wcL = 0, wcP = 0;
+      for (var wcs = 0; wcs < sRows.length; wcs++) {
+        var wcsr = sRows[wcs];
+        if (String(wcsr[COL_SISWA.STATUS] || 'Aktif').trim().toLowerCase() !== 'aktif') continue;
+        if (String(wcsr[COL_SISWA.ID_KELAS] || '').trim() !== wcId) continue;
+        wcTotal += 1;
+        var jkRaw = String(wcsr[COL_SISWA.JENIS_KELAMIN] || '').trim().toUpperCase();
+        if (jkRaw === 'L' || jkRaw.indexOf('LAKI') === 0) wcL += 1;
+        else if (jkRaw === 'P' || jkRaw.indexOf('PEREMPUAN') === 0) wcP += 1;
+      }
+      var wcGuruMap = {};
+      var wcGuruList = [];
+      for (var wgu = 0; wgu < usrRows.length; wgu++) {
+        var wgr = usrRows[wgu];
+        var wgSt = (typeof normalizeUserStatusCanonical === 'function')
+          ? normalizeUserStatusCanonical(wgr[COL_PENGGUNA.STATUS])
+          : String(wgr[COL_PENGGUNA.STATUS] || 'Aktif').trim();
+        if (wgSt !== 'Aktif') continue;
+        var wgId = String(wgr[COL_PENGGUNA.ID] || '').trim();
+        var wgNama = String(wgr[COL_PENGGUNA.NAMA] || '').trim();
+        var wgPeran = String(wgr[COL_PENGGUNA.PERAN] || '').trim();
+        var wgKelasId = String(wgr[COL_PENGGUNA.ID_KELAS] || '').trim();
+        var wgMapelAmpu = parseJsonArraySafe(wgr[COL_PENGGUNA.MAPEL_AMPU]);
+        var wgKelasAmpu = parseJsonArraySafe(wgr[COL_PENGGUNA.KELAS_AMPU]);
+        var wgPen = (typeof parsePenugasanMapelSafe === 'function')
+          ? parsePenugasanMapelSafe(wgr[COL_PENGGUNA.PENUGASAN_MAPEL], wgMapelAmpu, wgKelasAmpu)
+          : [];
+        var taughtInClass = [];
+        for (var wpi = 0; wpi < wgPen.length; wpi++) {
+          var wp = wgPen[wpi];
+          if (wp && wp.namaMapel && Array.isArray(wp.kelasIds) && wp.kelasIds.indexOf(wcId) !== -1) {
+            if (taughtInClass.indexOf(wp.namaMapel) === -1) taughtInClass.push(wp.namaMapel);
+          }
+        }
+        var isWaliHere = (wgKelasId === wcId);
+        var inKelasAmpu = Array.isArray(wgKelasAmpu) && wgKelasAmpu.indexOf(wcId) !== -1;
+        if (isWaliHere || inKelasAmpu || taughtInClass.length > 0) {
+          if (!wcGuruMap[wgId]) {
+            wcGuruMap[wgId] = true;
+            wcGuruList.push({
+              nama: wgNama || wgId,
+              peran: wgPeran || 'Guru Mapel',
+              isWali: isWaliHere,
+              mapels: taughtInClass.length > 0 ? taughtInClass : (inKelasAmpu ? wgMapelAmpu : [])
+            });
+          }
+        }
+      }
+      var wcMapelAll = allSchoolMapels.filter(function (mpIt) {
+        return !wcJnj || String(mpIt.jenjangBerlaku || '').indexOf(wcJnj) !== -1;
+      });
+      var wcMapelNas = wcMapelAll.filter(function (x) { return String(x.kelompok || '').toLowerCase().indexOf('lokal') === -1; });
+      var wcMapelLok = wcMapelAll.filter(function (x) { return String(x.kelompok || '').toLowerCase().indexOf('lokal') !== -1; });
+      waliClassProfile = {
+        idKelas: wcId,
+        namaKelas: wcObj.namaKelas,
+        jenjang: wcJnj,
+        totalSiswa: wcTotal,
+        jumlahL: wcL,
+        jumlahP: wcP,
+        totalGuruPengajar: wcGuruList.length,
+        guruPengajar: wcGuruList,
+        mapelNasional: wcMapelNas,
+        mapelLokal: wcMapelLok
+      };
+    }
+
     return {
       status: 'success',
       cacheVersion: snap.ver,
       kpis: {
         akademik: {
-          persen: totalAkademikSlots > 0 ? Math.min(100, Math.round((totalAkFilled / totalAkademikSlots) * 100)) : 0,
+          persen: totalAkademikSlots > 0 ? Math.min(100, Math.round((totalAkademikSlots > 0 ? (totalAkFilled / totalAkademikSlots) * 100 : 0))) : 0,
           filledCount: totalAkFilled,
           totalSlots: totalAkademikSlots,
           avgScore: totalAkFilled > 0 ? Math.round((sumAkRapor / totalAkFilled) * 10) / 10 : 0
@@ -1279,6 +1351,7 @@ function getUnifiedDashboardData(payload) {
         }
       },
       schoolProfile: schoolProfile,
+      waliClassProfile: waliClassProfile,
       classLedger: classLedger,
       ketuntasan: ketuntasan,
       heatmap: { mapels: hmMapels, rows: hmRows },

@@ -1242,6 +1242,18 @@
       </div>
     </div>
 
+    <!-- Panel Sorotan Persetujuan Perubahan Kelas & Mapel Guru -->
+    <div id="adminProfileReqCard" class="hidden card-surface border border-sky-300 bg-sky-50/40 overflow-hidden">
+      <div class="px-4 py-3 bg-sky-100/80 border-b border-sky-200 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-robbaniBlue"></span>
+          <h4 class="text-xs font-extrabold text-robbaniNavy">Pengajuan Perubahan Kelas &amp; Mapel Guru</h4>
+        </div>
+        <span id="adminProfileReqBadge" class="px-2 py-0.5 rounded-full bg-robbaniBlue text-white text-[10px] font-extrabold">0 menunggu</span>
+      </div>
+      <div id="adminProfileReqList" class="p-3 space-y-2 text-xs"></div>
+    </div>
+
     <!-- Panel Sorotan Persetujuan Akun Baru -->
     <div id="pendingApprovalCard" class="hidden card-surface border border-amber-300 bg-amber-50/40 overflow-hidden">
       <div class="px-4 py-3 bg-amber-100/80 border-b border-amber-200 flex items-center justify-between gap-2">
@@ -1539,4 +1551,90 @@
   </div>
   </div>
 
+</section>
+
+<!-- ======================================================================== -->
+<!-- VIEW: PENGATURAN SAYA (KHUSUS WALI KELAS & GURU MAPEL NON-ADMIN)         -->
+<!-- ======================================================================== -->
+<section id="viewGuruSettings" class="hidden space-y-4 no-print">
+  <div class="card-surface p-4 sm:p-5 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-extrabold text-slate-900">Pengaturan Saya</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Kelola akun Anda, ajukan perubahan kelas/mapel (dengan persetujuan Admin), dan kelola siswa kelas binaan.</p>
+      </div>
+      <div class="inline-flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs">
+        <button type="button" id="btnGsTabAkun" onclick="switchGuruSettingsTab('akun')" class="gs-subtab-btn px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer">1. Akun &amp; Profil</button>
+        <button type="button" id="btnGsTabPenugasan" onclick="switchGuruSettingsTab('penugasan')" class="gs-subtab-btn px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer">2. Ubah Kelas &amp; Mapel</button>
+        <button type="button" id="btnGsTabSiswa" onclick="switchGuruSettingsTab('siswa')" class="hidden gs-subtab-btn px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer">3. Tambah Siswa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub-tab 1: Akun & Profil -->
+  <div id="gsPanelAkun" class="card-surface p-5 space-y-4 text-xs">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <form onsubmit="event.preventDefault(); submitOwnAccountNameAction();" class="space-y-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Profil Akun</h3>
+          <p class="text-[11px] text-slate-500">Perbarui nama lengkap tampilan Anda (otomatis disinkronkan bila Anda Wali Kelas).</p>
+        </div>
+        <div>
+          <label for="gsNamaInput" class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Nama Lengkap &amp; Gelar</label>
+          <input type="text" id="gsNamaInput" required minlength="3" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-white">
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" id="btnGsSaveNama" class="px-4 py-2 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">Simpan Nama</button>
+          <button type="button" onclick="openChangeOwnPasswordModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Ganti Kata Sandi</button>
+        </div>
+      </form>
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+        <div class="text-[11px] font-extrabold uppercase text-slate-600">Status Peran &amp; Penugasan Saat Ini</div>
+        <div id="gsCurrentRoleSummary" class="text-xs text-slate-800 font-semibold leading-relaxed">-</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub-tab 2: Ajukan Perubahan Kelas & Mapel (Perlu Approval Admin) -->
+  <div id="gsPanelPenugasan" class="hidden space-y-4 text-xs">
+    <div class="card-surface p-5 space-y-4">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Ajukan Perubahan Kelas Binaan &amp; Mata Pelajaran</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Perubahan tidak langsung aktif sampai disetujui oleh Admin Sekolah. Anda akan menerima notifikasi begitu Admin memprosesnya.</p>
+      </div>
+      <div id="gsReqKelasWrap" class="hidden max-w-sm">
+        <label for="gsReqKelasSelect" class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Usulan Kelas Binaan (Wali Kelas)</label>
+        <select id="gsReqKelasSelect" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white cursor-pointer"></select>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[10px] font-bold uppercase text-slate-600">Usulan Mata Pelajaran &amp; Kelas yang Diajar</div>
+        <div id="gsReqPenugasanContainer" class="p-3 rounded-xl bg-slate-50 border border-slate-200 max-h-80 overflow-y-auto"></div>
+      </div>
+      <div>
+        <label for="gsReqAlasanInput" class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Alasan / Keterangan Pengajuan (Opsional)</label>
+        <input type="text" id="gsReqAlasanInput" placeholder="Mis. Penyesuaian SK mengajar semester genap" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white">
+      </div>
+      <button type="button" id="btnGsSubmitChangeReq" onclick="submitGuruProfileChangeReqAction()" class="px-5 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">
+        Ajukan Perubahan ke Admin
+      </button>
+    </div>
+
+    <div class="card-surface p-4 space-y-2.5">
+      <h4 class="text-xs font-extrabold text-slate-800 uppercase">Riwayat Pengajuan Perubahan Saya</h4>
+      <div id="gsReqHistoryList" class="space-y-2 text-xs text-slate-600">Belum ada riwayat pengajuan.</div>
+    </div>
+  </div>
+
+  <!-- Sub-tab 3: Tambah & Kelola Siswa (Khusus Wali Kelas) -->
+  <div id="gsPanelSiswa" class="hidden card-surface p-5 space-y-4 text-xs">
+    <div>
+      <h3 class="text-sm font-extrabold text-slate-900">Penambahan &amp; Pengelolaan Siswa Kelas Binaan</h3>
+      <p class="text-[11px] text-slate-500 mt-0.5">Khusus Wali Kelas: tambah siswa baru, impor massal dari Excel, atau kelola seluruh daftar siswa di kelas binaan Anda.</p>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      <button type="button" onclick="openSiswaFormModal('')" class="px-4 py-2.5 rounded-xl bg-robbaniBlue hover:bg-robbaniBlueDark text-white font-extrabold cursor-pointer">+ Tambah Siswa Baru</button>
+      <button type="button" onclick="openImportSiswaModal()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold cursor-pointer">Impor Siswa dari Excel</button>
+      <button type="button" onclick="switchMainTab('siswa_wali')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Buka Daftar Lengkap Siswa Kelas Saya &rarr;</button>
+    </div>
+  </div>
 </section>

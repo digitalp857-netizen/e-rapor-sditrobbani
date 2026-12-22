@@ -1523,6 +1523,34 @@ function getOrCreateSoalSasSubFolderInternal(parentFolder, name) {
   return sub;
 }
 
+function otorisasiDriveSekali() {
+  var rootName = DriveApp.getRootFolder().getName();
+  var sasFolder = getOrCreateSoalSasRootFolderInternal();
+  var msg = 'Otorisasi Google Drive BERHASIL. Drive root: ' + rootName + ' | Folder Soal SAS: ' + sasFolder.getName();
+  Logger.log(msg);
+  return msg;
+}
+
+function getSoalSasJenjangUrlsMapInternal() {
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty('ROS_SOAL_JENJANG_URLS_V1');
+    var parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveSoalSasJenjangUrlInternal(tahun, semester, jenjang, url) {
+  try {
+    if (!url) return;
+    var map = getSoalSasJenjangUrlsMapInternal();
+    var k = String(tahun || '').trim() + '|' + String(semester || '').trim().toLowerCase() + '|' + String(jenjang || '').trim();
+    map[k] = String(url);
+    PropertiesService.getScriptProperties().setProperty('ROS_SOAL_JENJANG_URLS_V1', JSON.stringify(map));
+  } catch (e) {}
+}
+
 function uploadSoalSasFileServer(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -1569,14 +1597,28 @@ function uploadSoalSasFileServer(payload) {
     }
 
     var kelasMap = buildKelasMapInternal();
-    var kInfo = kelasMap[idKelas] || { namaKelas: idKelas };
-    var rootFolder = getOrCreateSoalSasRootFolderInternal(settings);
-    var periodFolder = getOrCreateSoalSasSubFolderInternal(rootFolder, tahun.replace(/\//g, '-') + ' - ' + semester);
-    var classFolder = getOrCreateSoalSasSubFolderInternal(periodFolder, 'Kelas ' + kInfo.namaKelas);
+    var kInfo = kelasMap[idKelas] || { namaKelas: idKelas, jenjang: '' };
+    var jenjangStr = String(kInfo.jenjang || String(kInfo.namaKelas || '').replace(/[^0-9]/g, '') || '1').trim();
+    var jenjangFolder;
+    try {
+      var rootFolder = getOrCreateSoalSasRootFolderInternal(settings);
+      var periodFolder = getOrCreateSoalSasSubFolderInternal(rootFolder, tahun.replace(/\//g, '-') + ' - ' + semester);
+      jenjangFolder = getOrCreateSoalSasSubFolderInternal(periodFolder, 'Jenjang Kelas ' + jenjangStr);
+      saveSoalSasJenjangUrlInternal(tahun, semester, jenjangStr, jenjangFolder.getUrl());
+    } catch (driveErr) {
+      var errTxt = driveErr ? driveErr.toString() : 'Akses Google Drive ditolak';
+      if (/izin|permission|auth\/drive|authoriz/i.test(errTxt)) {
+        return {
+          status: 'error',
+          message: 'Izin Google Drive belum diaktifkan oleh Admin pemilik aplikasi. Silakan buka Google Apps Script Editor, pilih fungsi "otorisasiDriveSekali", klik Run, lalu klik Allow/Izinkan satu kali.'
+        };
+      }
+      return { status: 'error', message: 'Gagal mengakses folder Google Drive: ' + errTxt };
+    }
 
-    var safePrefix = '[' + mapelObj.namaMapel.replace(/[^a-zA-Z0-9 _-]/g, '') + '][' + auth.user.nama.replace(/[^a-zA-Z0-9 _-]/g, '') + '] ';
+    var safePrefix = '[Kelas ' + String(kInfo.namaKelas || idKelas).replace(/[^a-zA-Z0-9 _-]/g, '') + '][' + mapelObj.namaMapel.replace(/[^a-zA-Z0-9 _-]/g, '') + '][' + auth.user.nama.replace(/[^a-zA-Z0-9 _-]/g, '') + '] ';
     var blob = Utilities.newBlob(bytes, mimeType, safePrefix + fileName);
-    var driveFile = classFolder.createFile(blob);
+    var driveFile = jenjangFolder.createFile(blob);
     try { driveFile.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (eF) {}
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1642,8 +1684,13 @@ function getDaftarSoalSasServer(payload) {
     var isAdmin = Boolean(auth.user.isAdmin);
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var kelasMapList = buildKelasMapInternal();
     var rows = readSheetValuesFast(ss, SHEET_NAMES.SOAL_SAS, DB_SCHEMA.PengumpulanSoalSas.length);
     var items = [];
+    var jenjangCounts = {};
+    for (var jj = 1; jj <= 6; jj++) {
+      jenjangCounts[String(jj)] = { jenjang: String(jj), label: 'Kelas ' + jj, total: 0, verified: 0, pending: 0, revision: 0, folderUrl: '' };
+    }
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       var rId = String(r[COL_SOAL_SAS.ID] || '').trim();
@@ -1658,13 +1705,25 @@ function getDaftarSoalSasServer(payload) {
         if (mapelFilter && String(r[COL_SOAL_SAS.ID_MAPEL] || '').trim() !== mapelFilter) continue;
       }
 
+      var rKelasId = String(r[COL_SOAL_SAS.ID_KELAS] || '').trim();
+      var rNamaKls = String(r[COL_SOAL_SAS.NAMA_KELAS] || '').trim();
+      var rJenjang = String((kelasMapList[rKelasId] && kelasMapList[rKelasId].jenjang) || rNamaKls.replace(/[^0-9]/g, '') || '1').trim();
+      var rStatus = String(r[COL_SOAL_SAS.STATUS] || 'Terkumpul').trim();
+      if (jenjangCounts[rJenjang]) {
+        jenjangCounts[rJenjang].total += 1;
+        if (rStatus === 'Terverifikasi') jenjangCounts[rJenjang].verified += 1;
+        else if (rStatus === 'Perlu Revisi') jenjangCounts[rJenjang].revision += 1;
+        else jenjangCounts[rJenjang].pending += 1;
+      }
+
       items.push({
         idPengumpulan: rId,
         timestamp: String(r[COL_SOAL_SAS.TIMESTAMP] || '').trim(),
         tahunAjaran: String(r[COL_SOAL_SAS.TAHUN] || '').trim(),
         semester: String(r[COL_SOAL_SAS.SEMESTER] || '').trim(),
-        idKelas: String(r[COL_SOAL_SAS.ID_KELAS] || '').trim(),
-        namaKelas: String(r[COL_SOAL_SAS.NAMA_KELAS] || '').trim(),
+        idKelas: rKelasId,
+        namaKelas: rNamaKls,
+        jenjang: rJenjang,
         idMapel: String(r[COL_SOAL_SAS.ID_MAPEL] || '').trim(),
         namaMapel: String(r[COL_SOAL_SAS.NAMA_MAPEL] || '').trim(),
         idGuru: String(r[COL_SOAL_SAS.ID_GURU] || '').trim(),
@@ -1672,8 +1731,9 @@ function getDaftarSoalSasServer(payload) {
         namaFile: String(r[COL_SOAL_SAS.NAMA_FILE] || '').trim(),
         ukuranByte: Number(r[COL_SOAL_SAS.UKURAN]) || 0,
         catatanGuru: String(r[COL_SOAL_SAS.CATATAN_GURU] || '').trim(),
-        statusVerifikasi: String(r[COL_SOAL_SAS.STATUS] || 'Terkumpul').trim(),
+        statusVerifikasi: rStatus,
         catatanAdmin: String(r[COL_SOAL_SAS.CATATAN_ADMIN] || '').trim(),
+        updatedAt: String(r[COL_SOAL_SAS.UPDATED_AT] || '').trim(),
         driveFileId: isAdmin ? String(r[COL_SOAL_SAS.DRIVE_ID] || '').trim() : '',
         driveFileUrl: isAdmin ? String(r[COL_SOAL_SAS.DRIVE_URL] || '').trim() : ''
       });
@@ -1681,15 +1741,24 @@ function getDaftarSoalSasServer(payload) {
     items.reverse();
 
     var rootUrl = '';
+    var jenjangSummary = [];
     if (isAdmin) {
       var fid = extractDriveFolderIdServer(settings.driveFolderSoalSasId || PropertiesService.getScriptProperties().getProperty('ROS_SOAL_SAS_FOLDER_ID') || '');
       if (fid) rootUrl = 'https://drive.google.com/drive/folders/' + fid;
+      var jUrlMap = getSoalSasJenjangUrlsMapInternal();
+      for (var js = 1; js <= 6; js++) {
+        var jk = String(js);
+        var jcObj = jenjangCounts[jk];
+        jcObj.folderUrl = jUrlMap[tahun + '|' + semLow + '|' + jk] || '';
+        jenjangSummary.push(jcObj);
+      }
     }
 
     return {
       status: 'success',
       isAdmin: isAdmin,
       rootFolderUrl: rootUrl,
+      jenjangSummary: jenjangSummary,
       items: items
     };
   } catch (err) {
@@ -1813,5 +1882,73 @@ function deleteSoalSasAdminServer(payload) {
     return { status: 'error', message: err.toString() };
   } finally {
     lock.releaseLock();
+  }
+}
+
+function getGuruNotificationsServer(payload) {
+  try {
+    ensureDatabaseReady();
+    payload = payload || {};
+    var auth = requireAuthSession(payload.sessionToken);
+    if (!auth.ok) return { status: 'error', message: auth.message };
+    var settings = getRaporSettings();
+    var tahun = sanitizeInputText(payload.tahunAjaran, 20) || settings.tahunAjaran;
+    var semester = sanitizeInputText(payload.semester, 20) || settings.semester;
+    var semLow = String(semester).toLowerCase();
+    var myId = String(auth.user.idPengguna || '').trim();
+
+    var soalNotifs = [];
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var rows = readSheetValuesFast(ss, SHEET_NAMES.SOAL_SAS, DB_SCHEMA.PengumpulanSoalSas.length);
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var r = rows[i];
+      var rId = String(r[COL_SOAL_SAS.ID] || '').trim();
+      if (!rId) continue;
+      if (String(r[COL_SOAL_SAS.ID_GURU] || '').trim() !== myId) continue;
+      if (String(r[COL_SOAL_SAS.TAHUN] || '').trim() !== tahun) continue;
+      if (String(r[COL_SOAL_SAS.SEMESTER] || '').trim().toLowerCase() !== semLow) continue;
+      var st = String(r[COL_SOAL_SAS.STATUS] || '').trim();
+      if (st === 'Terverifikasi' || st === 'Perlu Revisi') {
+        soalNotifs.push({
+          key: 'SOAL|' + rId + '|' + st + '|' + String(r[COL_SOAL_SAS.UPDATED_AT] || ''),
+          idPengumpulan: rId,
+          namaKelas: String(r[COL_SOAL_SAS.NAMA_KELAS] || '').trim(),
+          namaMapel: String(r[COL_SOAL_SAS.NAMA_MAPEL] || '').trim(),
+          namaFile: String(r[COL_SOAL_SAS.NAMA_FILE] || '').trim(),
+          status: st,
+          catatanAdmin: String(r[COL_SOAL_SAS.CATATAN_ADMIN] || '').trim(),
+          updatedAt: String(r[COL_SOAL_SAS.UPDATED_AT] || '').trim()
+        });
+      }
+    }
+
+    var profileNotifs = [];
+    try {
+      var rawReq = PropertiesService.getScriptProperties().getProperty('ROS_PROFILE_CHANGE_REQ_V1');
+      var allReqs = rawReq ? JSON.parse(rawReq) : [];
+      if (Array.isArray(allReqs)) {
+        for (var j = allReqs.length - 1; j >= 0; j--) {
+          var rq = allReqs[j];
+          if (!rq || String(rq.idPengguna || '') !== myId) continue;
+          if (rq.status === 'Disetujui' || rq.status === 'Ditolak') {
+            profileNotifs.push({
+              key: 'PROF|' + rq.idRequest + '|' + rq.status + '|' + String(rq.reviewedAt || ''),
+              idRequest: rq.idRequest,
+              status: rq.status,
+              catatanAdmin: rq.catatanAdmin || '',
+              reviewedAt: rq.reviewedAt || ''
+            });
+          }
+        }
+      }
+    } catch (eReq) {}
+
+    return {
+      status: 'success',
+      soalNotifs: soalNotifs.slice(0, 12),
+      profileNotifs: profileNotifs.slice(0, 5)
+    };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
   }
 }

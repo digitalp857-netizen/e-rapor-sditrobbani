@@ -1467,12 +1467,10 @@ function initApplication() {
   }
 
   try {
-    // Sidebar desktop default TERBUKA; hanya diciutkan bila pengguna sendiri menciutkannya (kunci v2).
-    var savedCollapsed = localStorage.getItem('ros_sidebar_collapsed_v2');
-    if (savedCollapsed === '1') {
-      var sbEl = document.getElementById('appSidebar');
-      if (sbEl) sbEl.classList.add('sidebar-collapsed');
-    }
+    // Sidebar desktop selalu default TERBUKA saat aplikasi pertama kali dibuka (tetap bisa diciutkan manual).
+    var sbElBoot = document.getElementById('appSidebar');
+    if (sbElBoot) sbElBoot.classList.remove('sidebar-collapsed');
+    try { localStorage.setItem('ros_sidebar_collapsed_v2', '0'); } catch (eSb) {}
     var ssrMeta = document.getElementById('ssrPublicMeta');
     if (ssrMeta && ssrMeta.content) {
       var ssrObj = JSON.parse(ssrMeta.content);
@@ -1842,6 +1840,8 @@ function applyAuthUIState() {
   document.getElementById('authenticatedWorkspace').classList.toggle('hidden', !isLoggedIn);
 
   document.getElementById('sidebarAdminDivider').classList.toggle('hidden', !roles.isAdmin);
+  var guruSetDiv = document.getElementById('sidebarGuruSettingsDivider');
+  if (guruSetDiv) guruSetDiv.classList.toggle('hidden', !isLoggedIn || roles.isAdmin);
   if (isLoggedIn && typeof stopLoginShowcaseCarousel === 'function') stopLoginShowcaseCarousel();
   else if (!isLoggedIn && typeof startLoginShowcaseCarousel === 'function') startLoginShowcaseCarousel();
 
@@ -2653,6 +2653,9 @@ function switchMainTab(tabName) {
     showToast('Menu Pengaturan hanya untuk Admin.', 'warning');
     return;
   }
+  if (tabName === 'pengaturan_guru' && roles.isAdmin) {
+    tabName = 'pengaturan';
+  }
   if (tabName === 'siswa_wali' && !roles.hasWaliKelas) {
     showToast('Menu Siswa Kelas Saya khusus untuk Wali Kelas atau Pimpinan berkelas binaan.', 'warning');
     return;
@@ -2707,6 +2710,8 @@ function switchMainTab(tabName) {
   document.getElementById('viewRekap').classList.toggle('hidden', tabName !== 'rekap');
   document.getElementById('viewCetak').classList.toggle('hidden', tabName !== 'cetak');
   document.getElementById('viewPengaturan').classList.toggle('hidden', tabName !== 'pengaturan');
+  var vwGuruSet = document.getElementById('viewGuruSettings');
+  if (vwGuruSet) vwGuruSet.classList.toggle('hidden', tabName !== 'pengaturan_guru');
 
   document.getElementById('raporFilterSection').classList.toggle('hidden', !isOutstandingTab);
 
@@ -2749,9 +2754,82 @@ function switchMainTab(tabName) {
   else if (tabName === 'rekap') renderRekapView();
   else if (tabName === 'cetak') renderCetakPreview();
   else if (tabName === 'pengaturan') initSettingsView();
+  else if (tabName === 'pengaturan_guru' && typeof initGuruSettingsView === 'function') initGuruSettingsView();
 
   applyDownloadControlSettingsClient();
   checkAutoSyncServer();
+}
+
+function getDismissedNotifKeysClient() {
+  try {
+    var raw = localStorage.getItem('ros_dismissed_notifs_v1');
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function dismissGuruNotifItem(key) {
+  if (!key) return;
+  try {
+    var arr = getDismissedNotifKeysClient();
+    if (arr.indexOf(key) === -1) arr.push(key);
+    localStorage.setItem('ros_dismissed_notifs_v1', JSON.stringify(arr.slice(-100)));
+  } catch (e) {}
+  var el = document.querySelector('[data-notif-key="' + key.replace(/"/g, '') + '"]');
+  if (el) el.remove();
+  var box = document.getElementById('dashGuruNotifBanner');
+  if (box && box.children.length === 0) box.classList.add('hidden');
+}
+
+function loadGuruNotificationsBanner() {
+  var box = document.getElementById('dashGuruNotifBanner');
+  if (!box || !APP_STATE.sessionToken) return;
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false };
+  if (roles.isAdmin) {
+    box.classList.add('hidden');
+    return;
+  }
+  callServer('getGuruNotificationsServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: APP_STATE.selectedTahun,
+    semester: APP_STATE.selectedSemester
+  }).then(function (res) {
+    if (!res || res.status !== 'success') return;
+    var dismissed = getDismissedNotifKeysClient();
+    var all = [];
+    (res.soalNotifs || []).forEach(function (sn) {
+      if (dismissed.indexOf(sn.key) !== -1) return;
+      var isOk = (sn.status === 'Terverifikasi');
+      all.push({
+        key: sn.key,
+        cls: isOk ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900',
+        html: '<strong>' + (isOk ? 'Soal SAS Terverifikasi:' : 'Soal SAS Perlu Revisi:') + '</strong> Kls ' + escapeHtmlClient(sn.namaKelas) + ' &mdash; ' + escapeHtmlClient(sn.namaMapel) + ' (' + escapeHtmlClient(sn.namaFile) + ')' + (sn.catatanAdmin ? (' &bull; ' + escapeHtmlClient(sn.catatanAdmin)) : '')
+      });
+    });
+    (res.profileNotifs || []).forEach(function (pn) {
+      if (dismissed.indexOf(pn.key) !== -1) return;
+      var isOkP = (pn.status === 'Disetujui');
+      all.push({
+        key: pn.key,
+        cls: isOkP ? 'bg-sky-50 border-sky-200 text-robbaniNavy' : 'bg-amber-50 border-amber-200 text-amber-900',
+        html: '<strong>Pengajuan Perubahan Kelas/Mapel ' + escapeHtmlClient(pn.status) + ':</strong> ' + (isOkP ? 'Silakan keluar &amp; masuk ulang bila data tugas belum berubah.' : (escapeHtmlClient(pn.catatanAdmin || 'Ditolak oleh Admin.')))
+      });
+    });
+    if (all.length === 0) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = all.slice(0, 5).map(function (it) {
+      return '<div data-notif-key="' + escapeHtmlClient(it.key) + '" class="p-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ' + it.cls + '">' +
+        '<span>' + it.html + '</span>' +
+        '<button type="button" onclick="dismissGuruNotifItem(\'' + escapeHtmlClient(it.key) + '\')" class="px-2 py-0.5 rounded-lg bg-white/80 hover:bg-white border border-current/20 text-[10px] font-bold cursor-pointer shrink-0">Tutup</button>' +
+      '</div>';
+    }).join('');
+  }).catch(function () {});
 }
 
 function applyDownloadControlSettingsClient() {

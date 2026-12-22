@@ -512,6 +512,27 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   - Memindahkan grid 4 kartu KPI Wali Kelas (`#dashWaliKpiStickyStrip`) dan Guru Mapel (`#dashMapelKpiStickyStrip`) ke dalam `#dashStickyTopWrap` (`sticky top-[58px] md:top-[76px] z-20`) dengan latar `bg-[#f4f7fb]/95 backdrop-blur-sm` agar kartu tetap menempel rapi di bawah banner biru saat daftar tugas/siswa di-scroll.
 - **Verifikasi & Auto-release** ke versi **`@38`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
 
+### Paket 16 Revisi Brankas Soal Per Jenjang, Profil Kelas Walas, ASIK/Numerasi/Literasi/Kehadiran & Pengaturan Guru `@39`
+- **Dashboard & Sidebar ([view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html), [dashboard_terpadu.gs](dashboard_terpadu.gs), [js_core.html](js_core.html)):**
+  - Menghapus tombol **Unduh Excel** di bar header Dashboard untuk semua role dan menghapus 2 tombol pintas di banner biru **Selamat Datang**.
+  - Menambahkan kartu **Profil Kelas Saya** (`#dashWaliClassProfileCard`) di Dashboard Wali Kelas (jumlah siswa total, rincian `L` & `P`, jumlah & daftar guru pengajar beserta mapelnya, serta daftar mapel Muatan Nasional & Lokal).
+  - Sidebar desktop kini selalu default **terbuka** setiap kali aplikasi pertama kali dibuka (`sbElBoot.classList.remove('sidebar-collapsed')`).
+- **Brankas Soal SAS Per Jenjang, OAuth Drive & Verifikasi + Notifikasi Guru ([appsscript.json](appsscript.json), [sas.gs](sas.gs), [view_sas.html](view_sas.html), [js_sas.html](js_sas.html)):**
+  - Menambahkan `oauthScopes` Drive eksplisit di `appsscript.json` serta fungsi 1× Run `otorisasiDriveSekali()` di `sas.gs` agar Admin dapat menyetujui izin Google Drive satu kali.
+  - Folder soal di Google Drive diubah menjadi **per jenjang (`Jenjang Kelas 1`–`6`)** dengan 6 kartu filter folder di tampilan Admin (`#sasSoalJenjangGrid`) + tombol tautan langsung Buka Drive.
+  - Menambahkan tombol **✓ Verifikasi** & **Revisi** untuk Admin serta **notifikasi guru** (`#sasGuruVerifNotif` & `#dashGuruNotifBanner` via `getGuruNotificationsServer`) saat soal diverifikasi atau pengajuan kelas/mapel diproses.
+- **Analisis SAS Hanya Mapel Diampu Tanpa Bintang (`js_sas.html`):**
+  - Seluruh role (Admin, Wali Kelas, maupun Guru Mapel) kini hanya melihat mata pelajaran yang benar-benar diampu pada kelas tersebut tanpa `<optgroup>` `Guru Lain` dan tanpa simbol bintang `★`.
+- **Laporan Bulanan ([view_laporan_bulanan.html](view_laporan_bulanan.html), [js_laporan_bulanan.html](js_laporan_bulanan.html)):**
+  - **ASIK:** urutan kolom dibalik menjadi **English (Biru)** di kiri dan **Arabic (Hijau)** di kanan.
+  - **Numerasi:** navigasi panah `↑`/`↓` + `Enter` (`data-grid-arrow-spin="1"`), `max` mengikuti target jenjang, tombol **Isi Target** (`fillLbNumerasiTargetAll`), tombol **Reset** (`resetLbNumerasiAll`), serta pintasan Admin **Atur Target (1–6)**.
+  - **Literasi:** tombol toggle **Semua 1 ↔ Reset (Semua 0)** (`toggleLbLiterasiFillOne`) dan dukungan arrow spin.
+  - **Kehadiran:** **Hari Efektif** terisi otomatis `5 × jumlah pekan efektif kalender` (`20`/`25` hari) untuk bulan yang belum disimpan, namun tetap bisa diedit manual.
+- **Menu Pengaturan Guru & Approval Admin ([auth.gs](auth.gs), [index.html](index.html), [view_pengaturan.html](view_pengaturan.html), [js_core.html](js_core.html), [js_master.html](js_master.html)):**
+  - Menambahkan menu **Pengaturan Saya** (`#viewGuruSettings`) khusus Wali Kelas & Guru Mapel (3 tab: *Akun & Profil*, *Ajukan Perubahan Kelas & Mapel* dengan status menunggu approval Admin, serta *Tambah Siswa* khusus Wali Kelas).
+  - Menambahkan panel **Pengajuan Perubahan Kelas & Mapel Guru** (`#adminProfileReqCard`) di **Pengaturan Admin → Pengguna & Sandi** dengan tombol **Setujui** / **Tolak**.
+- **Verifikasi & Auto-release** ke versi **`@39`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
+
 
 
 

@@ -19,9 +19,6 @@
           <button type="button" id="btnDashRaporScopeSchool" onclick="setDashRaporScope('school')" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-robbaniBlue text-white cursor-pointer">Seluruh Sekolah</button>
           <button type="button" id="btnDashRaporScopeMine" onclick="setDashRaporScope('mine')" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer">Tugas Saya</button>
         </div>
-        <button type="button" id="btnDashExportMutu" onclick="exportDashboardMutuExcel()" class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold cursor-pointer">
-          Unduh Excel
-        </button>
       </div>
     </div>
 
@@ -65,14 +62,6 @@
         <div id="dashGuruHeroEyebrow" class="text-[11px] font-bold uppercase tracking-wider text-lime-300">Ringkasan Tugas &amp; Capaian Kelas Saya</div>
         <h3 class="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">Selamat Datang, <span id="dashGuruUserName">Ustadz/Ustadzah</span></h3>
         <p id="dashGuruScopeDesc" class="hidden sm:block text-xs text-sky-100/90 mt-0.5">Pantau capaian siswa dan kelengkapan tugas laporan bulan serta rapor semester Anda.</p>
-      </div>
-      <div class="flex flex-wrap gap-2 shrink-0">
-        <button type="button" id="btnGuruJumpBulanan" onclick="switchMainTab('laporan_bulanan')" class="px-3.5 py-2 rounded-xl bg-robbaniGreen hover:bg-lime-300 text-slate-950 text-xs font-extrabold cursor-pointer">
-          Buka Laporan Bulanan
-        </button>
-        <button type="button" onclick="switchMainTab('sas_analisis')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold cursor-pointer">
-          Isi SAS &amp; Nilai
-        </button>
       </div>
     </div>
 
@@ -159,8 +148,48 @@
   <!-- MODE 1: TAMPILAN WALI KELAS & GURU MAPEL (BERSIH & FOKUS PERAN)       -->
   <!-- ====================================================================== -->
   <div id="dashGuruModeWrap" class="hidden space-y-4">
+    <!-- Banner Notifikasi Guru (Soal Terverifikasi / Status Pengajuan Perubahan) -->
+    <div id="dashGuruNotifBanner" class="hidden space-y-2"></div>
+
     <!-- SUB-MODE A: WALI KELAS -->
     <div id="dashWaliSectionWrap" class="space-y-4">
+      <!-- Bar Ringkas Profil Kelas Saya (Jumlah Siswa L/P, Guru Pengajar & Mapel Nasional/Lokal) -->
+      <div id="dashWaliClassProfileCard" class="hidden card-surface overflow-hidden">
+        <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span id="waliProfKelasTitle" class="font-extrabold text-slate-900">Profil Kelas</span>
+            <span id="waliProfTotalSiswa" class="px-2.5 py-0.5 rounded-full bg-sky-50 text-robbaniNavy font-bold">0 Siswa</span>
+            <span id="waliProfLpBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 font-bold">L: 0 &bull; P: 0</span>
+            <span id="waliProfGuruCount" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold">0 Guru Pengajar</span>
+            <span id="waliProfMapelCount" class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 font-bold">0 Mapel</span>
+          </div>
+          <button type="button" aria-expanded="false" onclick="toggleCollapsibleCard('dashWaliClassProfileBody', this)"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 cursor-pointer">
+            <span>Rincian Kelas, Guru &amp; Mapel</span>
+            <svg class="w-3.5 h-3.5 card-collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+        <div id="dashWaliClassProfileBody" class="hidden p-4 border-t border-slate-100 space-y-3 bg-slate-50/50 text-xs">
+          <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase text-slate-800">Daftar Guru Pengajar di Kelas Ini</span>
+              <span id="waliProfGuruBadge" class="text-[10px] font-bold text-robbaniBlue">0 Guru</span>
+            </div>
+            <div id="waliProfGuruList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px]"></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between"><span class="text-[11px] font-extrabold text-robbaniNavy">A. Muatan Nasional</span><span id="waliProfMapelNasCount" class="text-[10px] font-bold text-robbaniBlue">0</span></div>
+              <div id="waliProfMapelNasList" class="space-y-0.5 text-[11px]"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between"><span class="text-[11px] font-extrabold text-emerald-900">B. Muatan Lokal</span><span id="waliProfMapelLokCount" class="text-[10px] font-bold text-emerald-800">0</span></div>
+              <div id="waliProfMapelLokList" class="space-y-0.5 text-[11px]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Rekap 7 Bagian Laporan Bulanan Kelas Wali -->
       <div id="dashWaliBulananRekapCard" class="card-surface p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">

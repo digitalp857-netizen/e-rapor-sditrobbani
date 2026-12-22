@@ -244,17 +244,17 @@ function renderGuruDashboardSection(res) {
   var isMapelOnly = Boolean(roles.isGuruMapel || (roles.isAdmin && _dashRaporScope === 'mine' && !roles.hasWaliKelas && roles.hasGuruMapel));
   var eyebrowEl = document.getElementById('dashGuruHeroEyebrow');
   var descEl = document.getElementById('dashGuruScopeDesc');
-  var btnJumpBul = document.getElementById('btnGuruJumpBulanan');
   var waliWrap = document.getElementById('dashWaliSectionWrap');
   var mapelWrap = document.getElementById('dashMapelSectionWrap');
   var waliKpiSticky = document.getElementById('dashWaliKpiStickyStrip');
   var mapelKpiSticky = document.getElementById('dashMapelKpiStickyStrip');
 
-  if (btnJumpBul) btnJumpBul.classList.toggle('hidden', isMapelOnly);
   if (waliWrap) waliWrap.classList.toggle('hidden', isMapelOnly);
   if (mapelWrap) mapelWrap.classList.toggle('hidden', !isMapelOnly);
   if (waliKpiSticky) waliKpiSticky.classList.toggle('hidden', isMapelOnly);
   if (mapelKpiSticky) mapelKpiSticky.classList.toggle('hidden', !isMapelOnly);
+
+  if (typeof loadGuruNotificationsBanner === 'function') loadGuruNotificationsBanner();
 
   if (eyebrowEl) {
     eyebrowEl.textContent = isMapelOnly
@@ -299,6 +299,7 @@ function renderGuruDashboardSection(res) {
   if (document.getElementById('guruKpiOutPct')) document.getElementById('guruKpiOutPct').textContent = (out.persenLengkap || 0) + '%';
   if (document.getElementById('guruKpiOutSub')) document.getElementById('guruKpiOutSub').textContent = (out.siswaLengkap || 0) + ' / ' + (out.totalSiswa || 0) + ' siswa lengkap';
 
+  renderWaliClassProfileCard(res.waliClassProfile || null);
   renderWaliBulananRekapCards(bul.waliBulananRekap || null);
 
   // Tugas belum selesai
@@ -352,6 +353,54 @@ function openLaporanBulananPartFromDash(partKey) {
   setTimeout(function () {
     if (typeof switchLbPart === 'function') switchLbPart(partKey || 'qa');
   }, 80);
+}
+
+function renderWaliClassProfileCard(prof) {
+  var card = document.getElementById('dashWaliClassProfileCard');
+  if (!card) return;
+  if (!prof) {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+  var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+  var nas = Array.isArray(prof.mapelNasional) ? prof.mapelNasional : [];
+  var lok = Array.isArray(prof.mapelLokal) ? prof.mapelLokal : [];
+  var gurus = Array.isArray(prof.guruPengajar) ? prof.guruPengajar : [];
+
+  setTxt('waliProfKelasTitle', 'Profil Kelas ' + (prof.namaKelas || '-'));
+  setTxt('waliProfTotalSiswa', (prof.totalSiswa || 0) + ' Siswa');
+  setTxt('waliProfLpBadge', 'L: ' + (prof.jumlahL || 0) + ' \u2022 P: ' + (prof.jumlahP || 0));
+  setTxt('waliProfGuruCount', (prof.totalGuruPengajar || gurus.length || 0) + ' Guru Pengajar');
+  setTxt('waliProfMapelCount', (nas.length + lok.length) + ' Mapel');
+  setTxt('waliProfGuruBadge', gurus.length + ' Guru');
+  setTxt('waliProfMapelNasCount', nas.length + ' Mapel');
+  setTxt('waliProfMapelLokCount', lok.length + ' Mapel');
+
+  var gBox = document.getElementById('waliProfGuruList');
+  if (gBox) {
+    gBox.innerHTML = gurus.length ? gurus.map(function (g) {
+      var mpTxt = (Array.isArray(g.mapels) && g.mapels.length) ? g.mapels.join(', ') : (g.isWali ? 'Wali Kelas' : '-');
+      var bCls = g.isWali ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-robbaniNavy';
+      var bTxt = g.isWali ? 'Wali Kelas' : 'Guru Mapel';
+      return '<div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">' +
+        '<div class="flex items-center justify-between gap-1.5">' +
+          '<span class="font-extrabold text-slate-900 truncate">' + escapeHtmlClient(g.nama || '-') + '</span>' +
+          '<span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold shrink-0 ' + bCls + '">' + bTxt + '</span>' +
+        '</div>' +
+        '<div class="text-[10px] text-slate-600 leading-snug">' + escapeHtmlClient(mpTxt) + '</div>' +
+      '</div>';
+    }).join('') : '<div class="col-span-full text-slate-400">Belum ada guru pengajar tercatat di kelas ini.</div>';
+  }
+  var renderMp = function (arr) {
+    return arr.length ? arr.map(function (m, idx) {
+      return '<div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-100 last:border-b-0"><span class="truncate font-semibold text-slate-700">' + (idx + 1) + '. ' + escapeHtmlClient(m.namaMapel) + '</span><span class="text-[10px] text-slate-400 shrink-0">KKM ' + (m.kkm || 80) + '</span></div>';
+    }).join('') : '<div class="text-slate-400">Kosong</div>';
+  };
+  var nBox = document.getElementById('waliProfMapelNasList');
+  var lBox = document.getElementById('waliProfMapelLokList');
+  if (nBox) nBox.innerHTML = renderMp(nas);
+  if (lBox) lBox.innerHTML = renderMp(lok);
 }
 
 function renderWaliBulananRekapCards(rekap) {

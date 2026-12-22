@@ -89,6 +89,8 @@ function initLaporanBulananView(forceReload) {
 
   var btnTarget = document.getElementById('btnLbLitAturTarget');
   if (btnTarget) btnTarget.classList.toggle('hidden', !roles.isAdmin);
+  var btnNumTarget = document.getElementById('btnLbNumAturTarget');
+  if (btnNumTarget) btnNumTarget.classList.toggle('hidden', !roles.isAdmin);
 
   switchLbPart(LB_STATE.activePart || 'qa', true);
   loadLaporanBulananWorkspace(Boolean(forceReload));
@@ -199,10 +201,11 @@ function loadLaporanBulananWorkspace(forceReload) {
     var weekBadge = document.getElementById('lbPartWeekBadge');
     if (weekBadge) weekBadge.textContent = 'Pekan Efektif (' + res.bulan + '): ' + (res.pekanEfektifBulan || 4) + ' Pekan';
 
-    var abSet = (res.settings && res.settings.aturanBulanan) ? res.settings.aturanBulanan : {};
-    var defEfektif = Number(abSet.hariEfektifDefault) > 0 ? Number(abSet.hariEfektifDefault) : 20;
+    var pekanKalender = Math.max(4, Math.min(5, Number(res.pekanEfektifBulan) || 4));
+    var autoHariEfektif = pekanKalender * 5;
+    var defEfektif = autoHariEfektif;
     var blkIn = document.getElementById('lbBulkHariEfektif');
-    if (blkIn) blkIn.value = String(defEfektif);
+    if (blkIn) blkIn.value = String(autoHariEfektif);
     populateLbTemplateCatatanSelect((res.settings && res.settings.templateCatatanWali) || (APP_STATE.settings && APP_STATE.settings.templateCatatanWali));
 
     var students = res.students || [];
@@ -256,12 +259,13 @@ function loadLaporanBulananWorkspace(forceReload) {
     });
     LB_STATE.draftBySiswa = drafts;
 
-    // Draft Kehadiran Ringkas Bulan Terpilih (prioritaskan KEHADIRAN_RINGKAS, fallback hasil hitung rincian siswa)
+    // Draft Kehadiran Ringkas Bulan Terpilih (prioritaskan KEHADIRAN_RINGKAS, fallback rincian siswa, default 5 hari/pekan kalender)
     var krD = (pd.kehadiranRingkas && pd.kehadiranRingkas.data && typeof pd.kehadiranRingkas.data === 'object') ? pd.kehadiranRingkas.data : {};
     var khCls = res.kehadiranKelas || {};
     var hasKrSaved = Boolean(krD.hariEfektif !== undefined || krD.izin !== undefined || krD.sakit !== undefined || krD.alfa !== undefined || krD.terlambat !== undefined);
+    var hasStuKehSaved = Boolean(khCls.filledCount > 0 && Number(khCls.hariEfektif) > 0);
     LB_STATE.kehadiranRingkasDraft = {
-      hariEfektif: hasKrSaved ? (Number(krD.hariEfektif) || defEfektif) : (Number(khCls.hariEfektif) || defEfektif),
+      hariEfektif: hasKrSaved ? (Number(krD.hariEfektif) || autoHariEfektif) : (hasStuKehSaved ? Number(khCls.hariEfektif) : autoHariEfektif),
       izin: hasKrSaved ? (parseInt(krD.izin, 10) || 0) : (parseInt(khCls.totalIzin, 10) || 0),
       sakit: hasKrSaved ? (parseInt(krD.sakit, 10) || 0) : (parseInt(khCls.totalSakit, 10) || 0),
       alfa: hasKrSaved ? (parseInt(krD.alfa, 10) || 0) : (parseInt(khCls.totalAlfa, 10) || 0),
@@ -546,22 +550,22 @@ function renderLbAsikPart() {
     subBan.textContent = 'Bulan ' + ws.bulan + ' memiliki ' + pekanEf + ' pekan efektif kalender (P1\u2013P' + pekanEf + '). Klik 0/1 untuk ketuntasan mingguan.';
   }
 
-  var wkHdrA = '', wkHdrE = '';
+  var wkHdrE = '', wkHdrA = '';
   for (var wh = 1; wh <= pekanEf; wh++) {
-    wkHdrA += '<th class="p-1.5 border border-slate-200 text-center bg-sky-50">P' + wh + '</th>';
-    wkHdrE += '<th class="p-1.5 border border-slate-200 text-center bg-emerald-50">P' + wh + '</th>';
+    wkHdrE += '<th class="p-1.5 border border-slate-200 text-center bg-sky-50">P' + wh + '</th>';
+    wkHdrA += '<th class="p-1.5 border border-slate-200 text-center bg-emerald-50">P' + wh + '</th>';
   }
   thead.innerHTML =
     '<tr>' +
       '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 sticky left-0 z-30 text-center w-9 min-w-[36px]">No</th>' +
       '<th rowspan="2" class="p-2 border border-slate-200 bg-slate-100 sticky left-9 z-30 text-left min-w-[165px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">Nama Siswa</th>' +
-      '<th colspan="' + (pekanEf + 1) + '" class="p-1.5 border border-slate-200 text-center bg-sky-50 text-robbaniNavy">Arabic (' + pekanEf + ' Pekan)</th>' +
-      '<th colspan="' + (pekanEf + 1) + '" class="p-1.5 border border-slate-200 text-center bg-emerald-50 text-emerald-900">English (' + pekanEf + ' Pekan)</th>' +
+      '<th colspan="' + (pekanEf + 1) + '" class="p-1.5 border border-slate-200 text-center bg-sky-50 text-robbaniNavy">English (' + pekanEf + ' Pekan)</th>' +
+      '<th colspan="' + (pekanEf + 1) + '" class="p-1.5 border border-slate-200 text-center bg-emerald-50 text-emerald-900">Arabic (' + pekanEf + ' Pekan)</th>' +
       '<th rowspan="2" class="p-2 border border-slate-200 text-center bg-indigo-50 text-indigo-900">Skor Smt<br>(/30)</th>' +
     '</tr>' +
     '<tr>' +
-      wkHdrA + '<th class="p-1.5 border border-slate-200 text-center bg-sky-100 text-robbaniNavy">Jml</th>' +
-      wkHdrE + '<th class="p-1.5 border border-slate-200 text-center bg-emerald-100 text-emerald-900">Jml</th>' +
+      wkHdrE + '<th class="p-1.5 border border-slate-200 text-center bg-sky-100 text-robbaniNavy">Jml</th>' +
+      wkHdrA + '<th class="p-1.5 border border-slate-200 text-center bg-emerald-100 text-emerald-900">Jml</th>' +
     '</tr>';
 
   var evIn = document.getElementById('lbAsikEvalInput');
@@ -578,19 +582,19 @@ function renderLbAsikPart() {
   tbody.innerHTML = students.map(function (st, idx) {
     var d = LB_STATE.asikDraft.students[st.idSiswa] || { arabic: [0, 0, 0, 0, 0], english: [0, 0, 0, 0, 0] };
     var sumA = 0, sumE = 0;
-    var arbCells = '';
     var engCells = '';
+    var arbCells = '';
     for (var w = 0; w < pekanEf; w++) {
-      var av = Number(d.arabic[w]) > 0 ? 1 : 0;
       var ev = Number(d.english[w]) > 0 ? 1 : 0;
-      sumA += av;
+      var av = Number(d.arabic[w]) > 0 ? 1 : 0;
       sumE += ev;
-      var aCls = av ? 'bg-robbaniBlue text-white font-extrabold' : 'bg-slate-100 text-slate-600 font-bold';
-      var eCls = ev ? 'bg-emerald-600 text-white font-extrabold' : 'bg-slate-100 text-slate-600 font-bold';
-      arbCells += '<td class="p-1 border border-slate-200 text-center"><button type="button" ' + (canEdit ? '' : 'disabled ') +
-        'onclick="toggleLbAsikCell(\'' + escapeHtmlClient(st.idSiswa) + '\',\'arabic\',' + w + ')" class="w-7 h-7 rounded-lg text-[11px] cursor-pointer ' + aCls + '">' + av + '</button></td>';
+      sumA += av;
+      var eCls = ev ? 'bg-robbaniBlue text-white font-extrabold' : 'bg-slate-100 text-slate-600 font-bold';
+      var aCls = av ? 'bg-emerald-600 text-white font-extrabold' : 'bg-slate-100 text-slate-600 font-bold';
       engCells += '<td class="p-1 border border-slate-200 text-center"><button type="button" ' + (canEdit ? '' : 'disabled ') +
         'onclick="toggleLbAsikCell(\'' + escapeHtmlClient(st.idSiswa) + '\',\'english\',' + w + ')" class="w-7 h-7 rounded-lg text-[11px] cursor-pointer ' + eCls + '">' + ev + '</button></td>';
+      arbCells += '<td class="p-1 border border-slate-200 text-center"><button type="button" ' + (canEdit ? '' : 'disabled ') +
+        'onclick="toggleLbAsikCell(\'' + escapeHtmlClient(st.idSiswa) + '\',\'arabic\',' + w + ')" class="w-7 h-7 rounded-lg text-[11px] cursor-pointer ' + aCls + '">' + av + '</button></td>';
     }
     var baseOther = Number(LB_STATE.asikDraft.baseOtherMonths[st.idSiswa]) || 0;
     var semTotal = Math.min(30, baseOther + sumA + sumE);
@@ -598,10 +602,10 @@ function renderLbAsikPart() {
     return '<tr class="hover:bg-slate-50">' +
       '<td class="p-1.5 border border-slate-200 text-center font-bold text-slate-500 bg-white sticky left-0 z-10 w-9 min-w-[36px]">' + (idx + 1) + '</td>' +
       '<td class="p-1.5 border border-slate-200 font-bold text-slate-900 bg-white sticky left-9 z-10 whitespace-nowrap shadow-[2px_0_4px_-2px_rgba(0,0,0,0.12)]">' + escapeHtmlClient(st.namaSiswa) + '</td>' +
-      arbCells +
-      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-sky-50 text-robbaniNavy tabular-nums">' + sumA + '</td>' +
       engCells +
-      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-900 tabular-nums">' + sumE + '</td>' +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-sky-50 text-robbaniNavy tabular-nums">' + sumE + '</td>' +
+      arbCells +
+      '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-emerald-50 text-emerald-900 tabular-nums">' + sumA + '</td>' +
       '<td class="p-1.5 border border-slate-200 text-center font-extrabold bg-indigo-50 text-indigo-900 tabular-nums">' + semTotal + '/30</td>' +
     '</tr>';
   }).join('');
@@ -717,6 +721,8 @@ function renderLbNumerasiPart() {
   if (banner) {
     banner.textContent = 'Target Jenjang Kelas ' + (tp.jenjang || ws.kelasInfo.jenjang || '1') + ': Maks ' + maxPekan + ' soal/pekan × ' + pekanEf + ' pekan kalender (' + ws.bulan + ') = ' + maxMonth + '/bulan';
   }
+  var fillBtn = document.getElementById('btnLbNumFillTarget');
+  if (fillBtn) fillBtn.textContent = 'Isi Target (' + maxPekan + ')';
   var evIn = document.getElementById('lbNumerasiEvalInput');
   if (evIn) {
     evIn.value = LB_STATE.numerasiDraft.evaluasiRtl || '';
@@ -742,7 +748,7 @@ function renderLbNumerasiPart() {
       var num = (raw !== '' && raw !== null && !isNaN(Number(raw))) ? Number(raw) : 0;
       stuSum += num;
       weekSums[w] += num;
-      wkCols += '<td class="p-1 border border-slate-200 text-center"><input type="number" min="0" max="200" value="' + (raw !== '' ? escapeHtmlClient(String(raw)) : '') + '" ' + dis +
+      wkCols += '<td class="p-1 border border-slate-200 text-center"><input type="number" min="0" max="' + maxPekan + '" value="' + (raw !== '' ? escapeHtmlClient(String(raw)) : '') + '" ' + dis +
         'placeholder="0" oninput="onLbNumerasiInput(\'' + escapeHtmlClient(st.idSiswa) + '\',' + w + ',this.value)" class="w-14 text-center py-1 border border-slate-200 rounded font-bold bg-white"></td>';
     }
     grandTot += stuSum;
@@ -806,6 +812,32 @@ function onLbNumerasiInput(idSiswa, wIdx, val) {
     if (ft) ft.textContent = String(Math.round((grandTot / students.length) * 10) / 10);
     if (fp) fp.textContent = ((students.length * maxMonth) > 0 ? Math.min(100, Math.round((grandTot / (students.length * maxMonth)) * 100)) : 0) + '%';
   }
+}
+
+function fillLbNumerasiTargetAll() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var tp = ws.targetProgram || {};
+  var maxPekan = Number(tp.numerasiMaxPerPekan) || 20;
+  var pekanEf = Math.max(4, Math.min(5, Number(ws.pekanEfektifBulan) || 4));
+  (ws.students || []).forEach(function (st) {
+    if (!LB_STATE.numerasiDraft.students[st.idSiswa]) LB_STATE.numerasiDraft.students[st.idSiswa] = { weeks: ['', '', '', '', ''] };
+    for (var w = 0; w < pekanEf; w++) LB_STATE.numerasiDraft.students[st.idSiswa].weeks[w] = maxPekan;
+  });
+  renderLbNumerasiPart();
+  showToast('Seluruh skor Numerasi diisi sesuai target jenjang (' + maxPekan + '/pekan).', 'success');
+}
+
+function resetLbNumerasiAll() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var pekanEf = Math.max(4, Math.min(5, Number(ws.pekanEfektifBulan) || 4));
+  (ws.students || []).forEach(function (st) {
+    if (!LB_STATE.numerasiDraft.students[st.idSiswa]) LB_STATE.numerasiDraft.students[st.idSiswa] = { weeks: ['', '', '', '', ''] };
+    for (var w = 0; w < pekanEf; w++) LB_STATE.numerasiDraft.students[st.idSiswa].weeks[w] = 0;
+  });
+  renderLbNumerasiPart();
+  showToast('Seluruh skor Numerasi bulan ini direset ke 0.', 'info');
 }
 
 function saveLbNumerasiAction() {
@@ -892,6 +924,42 @@ function renderLbLiterasiPart() {
     '<td id="lbLitFootPct" class="p-2 border border-slate-200 text-center bg-emerald-100 text-emerald-900 tabular-nums">' + avgLap + '%</td>' +
     '<td id="lbLitFootTuntas" class="p-2 border border-slate-200 text-center tabular-nums">' + tuntasCount + ' / ' + students.length + ' tuntas</td>' +
   '</tr>';
+  updateLbLiterasiToggleBtnUI();
+}
+
+function isLbLiterasiAllOne() {
+  var ws = LB_STATE.workspace;
+  var students = (ws && ws.students) ? ws.students : [];
+  if (students.length === 0) return false;
+  for (var i = 0; i < students.length; i++) {
+    var d = LB_STATE.literasiDraft.students[students[i].idSiswa];
+    if (!d || Number(d.dibaca) !== 1) return false;
+  }
+  return true;
+}
+
+function updateLbLiterasiToggleBtnUI() {
+  var btn = document.getElementById('btnLbLitFillOne');
+  if (!btn) return;
+  if (isLbLiterasiAllOne()) {
+    btn.textContent = 'Reset (Semua 0)';
+    btn.className = 'px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 font-bold cursor-pointer';
+  } else {
+    btn.textContent = 'Semua 1';
+    btn.className = 'px-3 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-lime-900 font-bold cursor-pointer';
+  }
+}
+
+function toggleLbLiterasiFillOne() {
+  var ws = LB_STATE.workspace;
+  if (!ws || !ws.canEdit) return;
+  var nextVal = isLbLiterasiAllOne() ? 0 : 1;
+  (ws.students || []).forEach(function (st) {
+    if (!LB_STATE.literasiDraft.students[st.idSiswa]) LB_STATE.literasiDraft.students[st.idSiswa] = { target: 1, dibaca: nextVal };
+    else LB_STATE.literasiDraft.students[st.idSiswa].dibaca = nextVal;
+  });
+  renderLbLiterasiPart();
+  showToast(nextVal === 1 ? 'Seluruh buku dibaca diisi 1.' : 'Seluruh buku dibaca direset ke 0.', 'info');
 }
 
 function onLbLiterasiInput(idSiswa, val) {
@@ -930,6 +998,7 @@ function onLbLiterasiInput(idSiswa, val) {
     if (fp) fp.textContent = Math.round(sumLap / students.length) + '%';
     if (ft) ft.textContent = tun + ' / ' + students.length + ' tuntas';
   }
+  updateLbLiterasiToggleBtnUI();
 }
 
 function saveLbLiterasiAction() {
