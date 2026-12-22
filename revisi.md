@@ -543,6 +543,10 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Kelengkapan Mock Pratinjau Lokal ([js_core.html](js_core.html)):** Menambahkan mock fallback untuk 8 endpoint terbaru (`getGuruNotificationsServer`, `updateOwnAccountNameServer`, `submitProfileChangeRequestServer`, `getProfileChangeRequestsServer`, `reviewProfileChangeRequestAdminServer`, `refineCatatanAnekdotAiServer`, `getDaftarSoalSasServer`, `updateStatusSoalSasAdminServer`).
 - **Verifikasi & Auto-release** ke versi **`@40`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
 
+### Audit Cleanup `@41`
+- **Hapus fungsi yatim ([js_dashboard.html](js_dashboard.html)):** Menghapus `exportDashboardMutuExcel()` yang tombolnya sudah dihapus di `@39` (fungsi `exportDashboardReadinessExcel()` tetap dipertahankan).
+- **Verifikasi & Auto-release** ke versi **`@41`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
+
 
 
 

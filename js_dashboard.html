@@ -1369,26 +1369,6 @@ function renderDashboardOutstandingCharts(outRes) {
   }
 }
 
-function exportDashboardMutuExcel() {
-  var res = _dashUnifiedCache;
-  if (!res || !Array.isArray(res.mapelStats) || typeof downloadExcelWorkbookClient !== 'function') {
-    showToast('Data Dashboard belum dimuat.', 'warning');
-    return;
-  }
-  var set = APP_STATE.settings || {};
-  var headers = ['No', 'Mata Pelajaran', 'Rata-rata Nilai', 'Terisi (Siswa)', 'Total Target', 'Kasus Remedial'];
-  var rows = res.mapelStats.map(function (m, idx) {
-    return [idx + 1, m.namaMapel, m.avgNilai || 0, m.filledCount || 0, m.totalSiswa || 0, m.remedialCount || 0];
-  });
-  var kt = res.ketuntasan || {};
-  downloadExcelWorkbookClient('Laporan_Mutu_Sekolah_' + (APP_STATE.selectedTahun || ''), 'MutuPendidikan', headers, rows, {
-    title: 'LAPORAN ANALITIK MUTU AKADEMIK & KESIAPAN RAPOR',
-    subtitle: 'Tahun Pelajaran ' + (APP_STATE.selectedTahun || '-') + ' | Ketuntasan KKM: ' + (kt.persenTuntas || 0) + '%',
-    schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')
-  });
-  showToast('Excel Laporan Mutu berhasil diunduh.', 'success');
-}
-
 function exportDashboardReadinessExcel() {
   if (!_dashUnifiedCache || !Array.isArray(_dashUnifiedCache.readinessMatrix) || typeof downloadExcelWorkbookClient !== 'function') {
     showToast('Data kesiapan belum dimuat.', 'warning');
