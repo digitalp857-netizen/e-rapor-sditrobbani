@@ -547,6 +547,19 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
 - **Hapus fungsi yatim ([js_dashboard.html](js_dashboard.html)):** Menghapus `exportDashboardMutuExcel()` yang tombolnya sudah dihapus di `@39` (fungsi `exportDashboardReadinessExcel()` tetap dipertahankan).
 - **Verifikasi & Auto-release** ke versi **`@41`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
 
+### Paket Revisi Lintas Jenjang, Rekap Admin, Tabel Pantau 7 Komponen Bulanan + Rapor `X/4` `@42`
+- **Pilihan Kelas Lintas Jenjang (1A–6D) di Pengaturan Guru ([rapor.gs](rapor.gs), [js_core.html](js_core.html), [js_master.html](js_master.html)):**
+  - `getInitialBundle()` kini menyertakan `allActiveKelas` (seluruh rombel aktif sekolah 1A–6D) agar Wali Kelas & Guru Mapel pada **Pengaturan Saya → Ubah Kelas & Mapel** bisa memilih kelas ajar di seluruh jenjang (Kelas 1 s.d. Kelas 6), lengkap dengan fallback `getLoginBootstrap`.
+- **Menu Laporan Bulanan Admin = Rekap Seluruh Kelas ([view_laporan_bulanan.html](view_laporan_bulanan.html), [js_laporan_bulanan.html](js_laporan_bulanan.html), [js_dashboard.html](js_dashboard.html)):**
+  - Admin murni langsung melihat **Rekap Laporan Bulanan Seluruh Kelas (1A–6D)** (`#lbAdminRekapPanel`) lengkap dengan 7 kategori, filter Bulan/Semester, ringkasan rata-rata Kelas 1–6 & Sekolah, serta tombol **Unduh Excel Rekap**.
+  - Admin yang merangkap **Wali Kelas** memperoleh switcher `#lbAdminModeSwitcher` (*Rekap Seluruh Kelas* ↔ *Input Kelas Binaan*).
+- **Tabel Pantau Dashboard Admin: 7 Komponen Laporan Bulanan Lengkap + Rapor `X/4` ([dashboard_terpadu.gs](dashboard_terpadu.gs), [view_dashboard.html](view_dashboard.html), [js_dashboard.html](js_dashboard.html)):**
+  - Menyatukan kalkulasi 7 komponen bulanan per kelas di `computeClassBulananMetricsInternal`.
+  - Kolom tabel diperbarui menjadi: `Kelas & Wali | Siswa | QA | ASIK | Num | Lit | Hadir | Anekdot | MyProj | Rapor (X/4) | Aksi`, serta Excel kesiapan disinkronkan.
+- **Perbaikan Scoping `Tugas Saya` (Outstanding KPI) ([dashboard_terpadu.gs](dashboard_terpadu.gs)):**
+  - Menambahkan `outKelasFilter` agar kartu Rapor Outstanding pada mode `Tugas Saya` milik Admin+Wali Kelas hanya menghitung siswa kelas binaannya (`6/6`, bukan `50/50`).
+- **Verifikasi & Auto-release** ke versi **`@42`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
+
 
 
 

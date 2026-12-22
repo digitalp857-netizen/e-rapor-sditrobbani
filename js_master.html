@@ -3160,20 +3160,36 @@
     var kWrap = document.getElementById('gsReqKelasWrap');
     var kSel = document.getElementById('gsReqKelasSelect');
     if (kWrap) kWrap.classList.toggle('hidden', !roles.hasWaliKelas);
-    var activeKelas = (APP_STATE.kelasList || []).filter(function (k) { return String(k.status || 'Aktif').toLowerCase() === 'aktif'; });
-    if (kSel && roles.hasWaliKelas) {
-      var kh = '<option value="">-- Tetap di kelas saat ini --</option>';
-      activeKelas.forEach(function (k) {
-        kh += '<option value="' + escapeHtmlClient(k.idKelas) + '"' + (k.idKelas === u.idKelas ? ' selected' : '') + '>Kelas ' + escapeHtmlClient(k.namaKelas) + '</option>';
+    var mList = (APP_STATE.mapelList && APP_STATE.mapelList.length) ? APP_STATE.mapelList : (APP_STATE.publicMapel || []);
+    var initAsg = Array.isArray(u.penugasanMapel) ? u.penugasanMapel : [];
+    var renderGuruKelasPickers = function (rawKelasArr) {
+      var allSchoolKelas = (Array.isArray(rawKelasArr) ? rawKelasArr : []).filter(function (k) {
+        return String(k.status || 'Aktif').toLowerCase() === 'aktif';
       });
-      kSel.innerHTML = kh;
-    }
-
-    var penBox = document.getElementById('gsReqPenugasanContainer');
-    if (penBox && typeof buildPenugasanMapelPickerHtml === 'function') {
-      var mList = (APP_STATE.mapelList && APP_STATE.mapelList.length) ? APP_STATE.mapelList : (APP_STATE.publicMapel || []);
-      var initAsg = Array.isArray(u.penugasanMapel) ? u.penugasanMapel : [];
-      penBox.innerHTML = buildPenugasanMapelPickerHtml('gsReq', mList, activeKelas, initAsg, u.idKelas || '');
+      if (kSel && roles.hasWaliKelas) {
+        var kh = '<option value="">-- Tetap di kelas saat ini --</option>';
+        allSchoolKelas.forEach(function (k) {
+          kh += '<option value="' + escapeHtmlClient(k.idKelas) + '"' + (k.idKelas === u.idKelas ? ' selected' : '') + '>Kelas ' + escapeHtmlClient(k.namaKelas) + '</option>';
+        });
+        kSel.innerHTML = kh;
+      }
+      var penBox = document.getElementById('gsReqPenugasanContainer');
+      if (penBox && typeof buildPenugasanMapelPickerHtml === 'function') {
+        penBox.innerHTML = buildPenugasanMapelPickerHtml('gsReq', mList, allSchoolKelas, initAsg, u.idKelas || '');
+      }
+    };
+    var sourceKelas = (Array.isArray(APP_STATE.allActiveKelas) && APP_STATE.allActiveKelas.length > 1)
+      ? APP_STATE.allActiveKelas
+      : ((Array.isArray(APP_STATE.publicKelas) && APP_STATE.publicKelas.length > 1) ? APP_STATE.publicKelas : (APP_STATE.kelasList || []));
+    renderGuruKelasPickers(sourceKelas);
+    if (sourceKelas.length <= 1 && APP_STATE.sessionToken) {
+      callServer('getLoginBootstrap', {}).then(function (boot) {
+        if (boot && Array.isArray(boot.publicKelas) && boot.publicKelas.length > 0) {
+          APP_STATE.publicKelas = boot.publicKelas;
+          APP_STATE.allActiveKelas = boot.publicKelas;
+          renderGuruKelasPickers(boot.publicKelas);
+        }
+      }).catch(function () {});
     }
 
     switchGuruSettingsTab('akun');

@@ -1073,6 +1073,28 @@ function getInitialBundle(payload) {
     var settings = getRaporSettings();
     var kelasRes = getKelasList(payload.sessionToken);
     var kelasList = (kelasRes && kelasRes.items) ? kelasRes.items : [];
+    var allActiveKelas = [];
+    var kRowsAll = snap.kelas || [];
+    for (var ka = 0; ka < kRowsAll.length; ka++) {
+      var kra = kRowsAll[ka];
+      var kaId = String(kra[COL_KELAS.ID] || '').trim();
+      var kaNama = String(kra[COL_KELAS.NAMA] || '').trim();
+      var kaSt = String(kra[COL_KELAS.STATUS] || 'Aktif').trim().toLowerCase();
+      if (kaId && kaNama && kaSt === 'aktif') {
+        var kaJnj = String(kra[COL_KELAS.JENJANG] || '').trim() || extractJenjangNum(kaNama) || '1';
+        allActiveKelas.push({
+          idKelas: kaId,
+          namaKelas: kaNama,
+          jenjang: kaJnj,
+          fase: tentukanFaseOtomatis(kaJnj),
+          status: 'Aktif'
+        });
+      }
+    }
+    allActiveKelas.sort(function (a, b) {
+      if (a.jenjang !== b.jenjang) return (parseInt(a.jenjang, 10) || 99) - (parseInt(b.jenjang, 10) || 99);
+      return String(a.namaKelas || '').localeCompare(String(b.namaKelas || ''), 'id', { numeric: true, sensitivity: 'base' });
+    });
 
     var activeKelasId = '';
     if (auth.user.isWaliKelas) {
@@ -1130,6 +1152,7 @@ function getInitialBundle(payload) {
       cacheVersion: snap.ver,
       settings: settings,
       kelasList: kelasList,
+      allActiveKelas: allActiveKelas,
       mapelList: (mapelRes && mapelRes.items) ? mapelRes.items : [],
       pendingUserCount: pendingUserCount,
       activeKelasId: activeKelasId,

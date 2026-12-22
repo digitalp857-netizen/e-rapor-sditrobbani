@@ -2558,6 +2558,9 @@ function bootstrapAuthenticatedWorkspace() {
     APP_STATE.selectedTahun = settings.tahunAjaran || '2025/2026';
     APP_STATE.selectedSemester = settings.semester || 'Ganjil';
     APP_STATE.kelasList = bundle.kelasList || [];
+    APP_STATE.allActiveKelas = (Array.isArray(bundle.allActiveKelas) && bundle.allActiveKelas.length)
+      ? bundle.allActiveKelas
+      : (Array.isArray(APP_STATE.publicKelas) && APP_STATE.publicKelas.length ? APP_STATE.publicKelas : (bundle.kelasList || []));
     APP_STATE.mapelList = bundle.mapelList || [];
     APP_STATE.pendingUserCount = bundle.pendingUserCount || 0;
     CLIENT_CACHE.kelasList = APP_STATE.kelasList;

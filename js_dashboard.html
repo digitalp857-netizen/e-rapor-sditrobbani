@@ -440,7 +440,7 @@ function renderWaliBulananRekapCards(rekap) {
       badge: asik.filled ? ((asik.pekanCount || 4) + ' Pekan') : 'Belum diisi',
       badgeCls: asik.filled ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-500',
       val: asik.rataPct !== null && asik.rataPct !== undefined ? (asik.rataPct + '%') : '-',
-      sub: asik.filled ? ('Arabic ' + (asik.arabicPct || 0) + '% \u2022 English ' + (asik.englishPct || 0) + '%') : 'Arabic & English belum diisi'
+      sub: asik.filled ? ('English ' + (asik.englishPct || 0) + '% \u2022 Arabic ' + (asik.arabicPct || 0) + '%') : 'English & Arabic belum diisi'
     },
     {
       part: 'numerasi',
@@ -684,24 +684,36 @@ function renderUnifiedReadinessTable(matrix, classBulananMap) {
   var tbody = document.getElementById('tbodyDashReadiness');
   if (!tbody) return;
   if (!matrix || matrix.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="9" class="p-6 text-center text-xs text-slate-500">Tidak ada data kelas pada filter ini.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-xs text-slate-500">Tidak ada data kelas pada filter ini.</td></tr>';
     return;
   }
+  var dashCellPct = function (val) {
+    return (val !== null && val !== undefined) ? pctBadgeHtml(val) : '<span class="text-slate-300 text-[11px]">-</span>';
+  };
   tbody.innerHTML = matrix.map(function (r) {
     var cb = (classBulananMap && classBulananMap[r.idKelas]) ? classBulananMap[r.idKelas] : {};
-    var hadStr = (cb.hadirPct !== null && cb.hadirPct !== undefined) ? pctBadgeHtml(cb.hadirPct) : '<span class="text-slate-400 text-[11px]">-</span>';
-    var bulDone = cb.komponenTerisi || 0;
-    var bulCls = bulDone >= 6 ? 'bg-emerald-100 text-emerald-800' : (bulDone >= 2 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600');
+    var ankCnt = Number(cb.anekdotCount || 0);
+    var ankHtml = ankCnt > 0
+      ? '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-extrabold tabular-nums">' + ankCnt + '</span>'
+      : '<span class="text-slate-300 text-[11px]">0</span>';
+    var mpHtml = (cb.myProjectAvg !== null && cb.myProjectAvg !== undefined)
+      ? '<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 text-[11px] font-extrabold tabular-nums">' + cb.myProjectAvg + '/60</span>'
+      : '<span class="text-slate-300 text-[11px]">-</span>';
+    var raporDone = (Number(r.sasPct) >= 100 ? 1 : 0) + (Number(r.pdPct) >= 100 ? 1 : 0) + (Number(r.qaPct) >= 100 ? 1 : 0) + (Number(r.outPct) >= 100 ? 1 : 0);
+    var raporCls = raporDone === 4 ? 'bg-emerald-100 text-emerald-800' : (raporDone >= 1 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600');
+    var raporTip = 'SAS ' + (r.sasPct || 0) + '% | PD ' + (r.pdPct || 0) + '% | QA ' + (r.qaPct || 0) + '% | Outstanding ' + (r.outPct || 0) + '%';
     return '<tr class="hover:bg-slate-50">' +
       '<td><div class="font-extrabold text-slate-900">Kelas ' + escapeHtmlClient(r.namaKelas) + '</div><div class="text-[10px] text-slate-500">' + escapeHtmlClient(r.namaWaliKelas || '-') + '</div></td>' +
-      '<td class="text-center font-bold">' + (r.totalSiswa || 0) + '</td>' +
-      '<td class="text-center">' + hadStr + '</td>' +
-      '<td class="text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ' + bulCls + '">' + bulDone + '/7</span></td>' +
-      '<td class="text-center">' + pctBadgeHtml(r.sasPct) + '</td>' +
-      '<td class="text-center">' + pctBadgeHtml(r.pdPct) + '</td>' +
-      '<td class="text-center">' + pctBadgeHtml(r.qaPct) + '</td>' +
-      '<td class="text-center">' + pctBadgeHtml(r.outPct) + '</td>' +
-      '<td class="text-center"><button type="button" onclick="openDashClassLedger(\'' + escapeHtmlClient(r.idKelas) + '\')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-robbaniBlue text-[11px] font-bold cursor-pointer">Leger</button></td>' +
+      '<td class="text-center font-bold tabular-nums">' + (r.totalSiswa || 0) + '</td>' +
+      '<td class="text-center">' + dashCellPct(cb.qaPct) + '</td>' +
+      '<td class="text-center">' + dashCellPct(cb.asikPct) + '</td>' +
+      '<td class="text-center">' + dashCellPct(cb.numPct) + '</td>' +
+      '<td class="text-center">' + dashCellPct(cb.litPct) + '</td>' +
+      '<td class="text-center">' + dashCellPct(cb.hadirPct) + '</td>' +
+      '<td class="text-center">' + ankHtml + '</td>' +
+      '<td class="text-center">' + mpHtml + '</td>' +
+      '<td class="text-center"><span title="' + escapeHtmlClient(raporTip) + '" class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums ' + raporCls + '">' + raporDone + '/4</span></td>' +
+      '<td class="text-center"><button type="button" onclick="openDashClassLedger(\'' + escapeHtmlClient(r.idKelas) + '\')" class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-robbaniBlue text-[11px] font-bold cursor-pointer">Leger</button></td>' +
     '</tr>';
   }).join('');
 }
@@ -802,8 +814,8 @@ function loadRekapBulananSekolah(forceReload) {
   });
 }
 
-function renderRekapBulananJenjangSummary(res, cat) {
-  var box = document.getElementById('dashRekapJenjangSummary');
+function renderRekapBulananJenjangSummary(res, cat, targetBoxId) {
+  var box = document.getElementById(targetBoxId || 'dashRekapJenjangSummary');
   if (!box || !res) return;
   if (cat === 'anekdot') {
     box.innerHTML = '';
@@ -853,16 +865,15 @@ function renderRekapBulananJenjangSummary(res, cat) {
   box.innerHTML = html;
 }
 
-function renderRekapBulananSekolahTable() {
-  var wrap = document.getElementById('dashRekapBulananTableWrap');
-  var sub = document.getElementById('dashRekapSubtitle');
-  var res = _dashRekapCache;
+function renderRekapBulananIntoDom(res, cat, summaryBoxId, tableWrapId, subtitleElId) {
+  var wrap = document.getElementById(tableWrapId);
+  var sub = subtitleElId ? document.getElementById(subtitleElId) : null;
   if (!wrap || !res) return;
   if (sub) {
     sub.textContent = 'Periode TP ' + res.tahunAjaran + ' (' + res.semester + ') \u2022 ' +
       (res.scopeMode === 'semester' ? 'Rekap 1 Semester' : ('Bulan ' + res.bulan));
   }
-  renderRekapBulananJenjangSummary(res, _dashRekapCategory);
+  renderRekapBulananJenjangSummary(res, cat, summaryBoxId);
 
   var pctCell = function (v) {
     if (v === null || v === undefined || v === '') return '<td class="text-center text-slate-300">-</td>';
@@ -871,7 +882,6 @@ function renderRekapBulananSekolahTable() {
     return '<td class="text-center tabular-nums ' + cls + '">' + n + '%</td>';
   };
 
-  var cat = _dashRekapCategory;
   var html = '';
   if (cat === 'qa') {
     var metas = res.qaAspekMeta || [];
@@ -887,11 +897,11 @@ function renderRekapBulananSekolahTable() {
       }).join('') + '</tbody></table></div>';
   } else if (cat === 'asik') {
     html = '<div class="overflow-x-auto"><table class="fluid-table text-left"><thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200"><tr>' +
-      '<th>Kelas</th><th class="text-center">Siswa</th><th class="text-center">Arabic (%)</th><th class="text-center">English (%)</th><th class="text-center bg-sky-50 text-robbaniNavy">Rata2 ASIK</th><th>Evaluasi &amp; RTL</th></tr></thead><tbody class="divide-y divide-slate-100 bg-white">' +
+      '<th>Kelas</th><th class="text-center">Siswa</th><th class="text-center">English (%)</th><th class="text-center">Arabic (%)</th><th class="text-center bg-sky-50 text-robbaniNavy">Rata2 ASIK</th><th>Evaluasi &amp; RTL</th></tr></thead><tbody class="divide-y divide-slate-100 bg-white">' +
       (res.asik || []).map(function (r) {
         return '<tr class="hover:bg-slate-50"><td class="font-extrabold text-slate-900">Kls ' + escapeHtmlClient(r.namaKelas) + '</td>' +
           '<td class="text-center font-bold">' + (r.totalSiswa || 0) + '</td>' +
-          pctCell(r.arabicPct) + pctCell(r.englishPct) + pctCell(r.rataPct) +
+          pctCell(r.englishPct) + pctCell(r.arabicPct) + pctCell(r.rataPct) +
           '<td class="text-[11px] text-slate-600">' + escapeHtmlClient(r.evaluasiRtl || '-') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   } else if (cat === 'numerasi') {
@@ -953,13 +963,15 @@ function renderRekapBulananSekolahTable() {
   wrap.innerHTML = html;
 }
 
-function exportRekapBulananSekolahExcel() {
-  var res = _dashRekapCache;
+function renderRekapBulananSekolahTable() {
+  renderRekapBulananIntoDom(_dashRekapCache, _dashRekapCategory, 'dashRekapJenjangSummary', 'dashRekapBulananTableWrap', 'dashRekapSubtitle');
+}
+
+function exportRekapBulananExcelFromRes(res, cat) {
   if (!res || typeof downloadExcelWorkbookClient !== 'function') {
     showToast('Data Rekap Bulanan belum dimuat.', 'warning');
     return;
   }
-  var cat = _dashRekapCategory;
   var set = APP_STATE.settings || {};
   var headers = [], rows = [], sheetNm = 'RekapBulanan', title = 'REKAP LAPORAN BULANAN SELURUH KELAS';
   if (cat === 'qa') {
@@ -969,8 +981,8 @@ function exportRekapBulananSekolahExcel() {
     });
     title = 'REKAP CAPAIAN QUALITY ASSURANCE (QA) SELURUH KELAS';
   } else if (cat === 'asik') {
-    headers = ['Kelas', 'Siswa', 'Arabic (%)', 'English (%)', 'Rata2 ASIK (%)', 'Evaluasi & RTL'];
-    rows = (res.asik || []).map(function (r) { return [r.namaKelas, r.totalSiswa, r.arabicPct !== null ? r.arabicPct : '-', r.englishPct !== null ? r.englishPct : '-', r.rataPct !== null ? r.rataPct : '-', r.evaluasiRtl || '']; });
+    headers = ['Kelas', 'Siswa', 'English (%)', 'Arabic (%)', 'Rata2 ASIK (%)', 'Evaluasi & RTL'];
+    rows = (res.asik || []).map(function (r) { return [r.namaKelas, r.totalSiswa, r.englishPct !== null ? r.englishPct : '-', r.arabicPct !== null ? r.arabicPct : '-', r.rataPct !== null ? r.rataPct : '-', r.evaluasiRtl || '']; });
     title = 'REKAP PROGRAM ASIK SELURUH KELAS';
   } else if (cat === 'numerasi') {
     headers = ['Kelas', 'Siswa', 'Target/Pekan', 'Rata Skor', 'Capaian (%)', 'Evaluasi & RTL'];
@@ -999,6 +1011,10 @@ function exportRekapBulananSekolahExcel() {
     schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')
   });
   showToast('Excel Rekap Seluruh Kelas berhasil diunduh.', 'success');
+}
+
+function exportRekapBulananSekolahExcel() {
+  exportRekapBulananExcelFromRes(_dashRekapCache, _dashRekapCategory);
 }
 
 // ============================================================================
@@ -1376,15 +1392,28 @@ function exportDashboardReadinessExcel() {
   }
   var set = APP_STATE.settings || {};
   var cbMap = (_dashUnifiedCache.bulananOverview && _dashUnifiedCache.bulananOverview.classBulananMap) ? _dashUnifiedCache.bulananOverview.classBulananMap : {};
-  var headers = ['Kelas', 'Wali Kelas', 'Siswa', 'Hadir (%)', 'Lap. Bulanan', 'SAS & Nilai (%)', 'Peng. Diri (%)', 'QA (%)', 'Outstanding (%)'];
+  var headers = ['Kelas', 'Wali Kelas', 'Siswa', 'QA (%)', 'ASIK (%)', 'Numerasi (%)', 'Literasi (%)', 'Hadir (%)', 'Anekdot', 'My Project (/60)', 'Rapor (X/4)'];
   var rows = _dashUnifiedCache.readinessMatrix.map(function (r) {
     var cb = cbMap[r.idKelas] || {};
-    return [r.namaKelas, r.namaWaliKelas, r.totalSiswa, (cb.hadirPct !== null && cb.hadirPct !== undefined) ? cb.hadirPct : '-', (cb.komponenTerisi || 0) + '/7', r.sasPct, r.pdPct, r.qaPct, r.outPct];
+    var raporDone = (Number(r.sasPct) >= 100 ? 1 : 0) + (Number(r.pdPct) >= 100 ? 1 : 0) + (Number(r.qaPct) >= 100 ? 1 : 0) + (Number(r.outPct) >= 100 ? 1 : 0);
+    return [
+      r.namaKelas,
+      r.namaWaliKelas,
+      r.totalSiswa,
+      cb.qaPct !== null && cb.qaPct !== undefined ? cb.qaPct : '-',
+      cb.asikPct !== null && cb.asikPct !== undefined ? cb.asikPct : '-',
+      cb.numPct !== null && cb.numPct !== undefined ? cb.numPct : '-',
+      cb.litPct !== null && cb.litPct !== undefined ? cb.litPct : '-',
+      cb.hadirPct !== null && cb.hadirPct !== undefined ? cb.hadirPct : '-',
+      cb.anekdotCount || 0,
+      cb.myProjectAvg !== null && cb.myProjectAvg !== undefined ? cb.myProjectAvg : '-',
+      raporDone + '/4'
+    ];
   });
   var thn = (document.getElementById('dashFilterTahun') || {}).value || APP_STATE.selectedTahun || '-';
   var sem = (document.getElementById('dashFilterSemester') || {}).value || APP_STATE.selectedSemester || '-';
   downloadExcelWorkbookClient('Pantau_Kesiapan_Kelas', 'KesiapanKelas', headers, rows, {
-    title: 'REKAP KELENGKAPAN & CAPAIAN SELURUH KELAS',
+    title: 'REKAP LAPORAN BULANAN & KELENGKAPAN RAPOR SELURUH KELAS',
     subtitle: 'Tahun Pelajaran ' + thn + ' | Semester ' + sem,
     schoolName: (typeof getNamaSekolahRaporClient === 'function') ? getNamaSekolahRaporClient(set) : (set.namaSekolah || 'SDIT Robbani')
   });

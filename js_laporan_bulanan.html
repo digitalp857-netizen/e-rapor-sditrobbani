@@ -20,6 +20,118 @@ var LB_STATE = {
   myProjectDraft: { students: {} }
 };
 
+var LB_ADMIN_REKAP = {
+  mode: 'rekap',
+  scope: 'bulan',
+  cat: 'qa',
+  cache: null
+};
+
+function populateLbAdmRekapMonths(semester) {
+  var blEl = document.getElementById('lbAdmRekapBulan');
+  if (!blEl) return;
+  var months = getLbActiveMonths(semester);
+  var prev = blEl.value || LB_STATE.bulan;
+  blEl.innerHTML = months.map(function (m) {
+    return '<option value="' + escapeHtmlClient(m) + '">' + escapeHtmlClient(m) + '</option>';
+  }).join('');
+  if (prev && months.indexOf(prev) !== -1) blEl.value = prev;
+  else blEl.value = months[0] || 'Juli';
+}
+
+function initLbAdminRekapView(forceReload) {
+  if (typeof populateAllTahunAjaranSelects === 'function') populateAllTahunAjaranSelects(APP_STATE.settings);
+  var thEl = document.getElementById('lbAdmRekapTahun');
+  var smEl = document.getElementById('lbAdmRekapSemester');
+  if (thEl && !thEl.value) thEl.value = APP_STATE.selectedTahun || '2025/2026';
+  if (smEl && !smEl.value) smEl.value = APP_STATE.selectedSemester || 'Ganjil';
+  populateLbAdmRekapMonths(smEl ? smEl.value : APP_STATE.selectedSemester);
+  loadLbAdminRekapData(Boolean(forceReload));
+}
+
+function switchLbAdminViewMode(mode, forceReload) {
+  LB_ADMIN_REKAP.mode = (mode === 'input') ? 'input' : 'rekap';
+  var isRekap = (LB_ADMIN_REKAP.mode === 'rekap');
+  var pRek = document.getElementById('lbAdminRekapPanel');
+  var pWali = document.getElementById('lbWaliWorkspaceWrap');
+  var bRek = document.getElementById('btnLbModeAdminRekap');
+  var bIn = document.getElementById('btnLbModeAdminInput');
+  if (pRek) pRek.classList.toggle('hidden', !isRekap);
+  if (pWali) pWali.classList.toggle('hidden', isRekap);
+  if (bRek) bRek.className = isRekap ? 'px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer';
+  if (bIn) bIn.className = !isRekap ? 'px-3 py-1.5 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer';
+  if (isRekap) {
+    initLbAdminRekapView(Boolean(forceReload));
+  } else {
+    initLaporanBulananWaliFlow(Boolean(forceReload));
+  }
+}
+
+function onLbAdminRekapFilterChange(semChanged) {
+  var smEl = document.getElementById('lbAdmRekapSemester');
+  if (semChanged) populateLbAdmRekapMonths(smEl ? smEl.value : 'Ganjil');
+  LB_ADMIN_REKAP.cache = null;
+  loadLbAdminRekapData(true);
+}
+
+function setLbAdminRekapScope(scope) {
+  LB_ADMIN_REKAP.scope = (scope === 'semester') ? 'semester' : 'bulan';
+  var bB = document.getElementById('btnLbAdmScopeBulan');
+  var bS = document.getElementById('btnLbAdmScopeSemester');
+  if (bB) bB.className = LB_ADMIN_REKAP.scope === 'bulan' ? 'px-2.5 py-1 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer' : 'px-2.5 py-1 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer';
+  if (bS) bS.className = LB_ADMIN_REKAP.scope === 'semester' ? 'px-2.5 py-1 rounded-lg font-extrabold bg-robbaniBlue text-white cursor-pointer' : 'px-2.5 py-1 rounded-lg font-bold text-slate-700 hover:bg-white cursor-pointer';
+  LB_ADMIN_REKAP.cache = null;
+  loadLbAdminRekapData(true);
+}
+
+function setLbAdminRekapCat(cat) {
+  LB_ADMIN_REKAP.cat = cat || 'qa';
+  document.querySelectorAll('.lb-adm-rekap-cat-btn').forEach(function (btn) {
+    var act = btn.getAttribute('data-lb-adm-cat') === LB_ADMIN_REKAP.cat;
+    btn.className = act
+      ? 'lb-adm-rekap-cat-btn px-3 py-1.5 rounded-xl bg-robbaniNavy text-white font-extrabold cursor-pointer'
+      : 'lb-adm-rekap-cat-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer';
+  });
+  if (LB_ADMIN_REKAP.cache && typeof renderRekapBulananIntoDom === 'function') {
+    renderRekapBulananIntoDom(LB_ADMIN_REKAP.cache, LB_ADMIN_REKAP.cat, 'lbAdmRekapJenjangSummary', 'lbAdmRekapTableWrap', 'lbAdmRekapSubtitle');
+  }
+}
+
+function loadLbAdminRekapData(forceReload) {
+  if (!APP_STATE.sessionToken) return;
+  var wrap = document.getElementById('lbAdmRekapTableWrap');
+  if (!forceReload && LB_ADMIN_REKAP.cache && typeof renderRekapBulananIntoDom === 'function') {
+    renderRekapBulananIntoDom(LB_ADMIN_REKAP.cache, LB_ADMIN_REKAP.cat, 'lbAdmRekapJenjangSummary', 'lbAdmRekapTableWrap', 'lbAdmRekapSubtitle');
+    return;
+  }
+  if (wrap) wrap.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Menghitung rekap seluruh kelas...</div>';
+  var thn = (document.getElementById('lbAdmRekapTahun') || {}).value || APP_STATE.selectedTahun || '2025/2026';
+  var sem = (document.getElementById('lbAdmRekapSemester') || {}).value || APP_STATE.selectedSemester || 'Ganjil';
+  var bln = (document.getElementById('lbAdmRekapBulan') || {}).value || '';
+  callServer('getRekapLaporanBulananSekolahServer', {
+    sessionToken: APP_STATE.sessionToken,
+    tahunAjaran: thn,
+    semester: sem,
+    bulan: bln,
+    scopeMode: LB_ADMIN_REKAP.scope
+  }).then(function (res) {
+    if (!res || res.status !== 'success') {
+      if (wrap) wrap.innerHTML = '<div class="p-6 text-center text-xs text-rose-600">' + escapeHtmlClient((res && res.message) ? res.message : 'Gagal memuat rekap.') + '</div>';
+      return;
+    }
+    LB_ADMIN_REKAP.cache = res;
+    if (typeof renderRekapBulananIntoDom === 'function') {
+      renderRekapBulananIntoDom(res, LB_ADMIN_REKAP.cat, 'lbAdmRekapJenjangSummary', 'lbAdmRekapTableWrap', 'lbAdmRekapSubtitle');
+    }
+  });
+}
+
+function exportLbAdminRekapExcel() {
+  if (typeof exportRekapBulananExcelFromRes === 'function') {
+    exportRekapBulananExcelFromRes(LB_ADMIN_REKAP.cache, LB_ADMIN_REKAP.cat);
+  }
+}
+
 function getLbActiveMonths(semester) {
   if (String(semester || '').toLowerCase() === 'genap') {
     return ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
@@ -49,9 +161,35 @@ function invalidateLbDashboardCaches() {
 
 function initLaporanBulananView(forceReload) {
   if (!APP_STATE.sessionToken) return;
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, hasWaliKelas: false };
+  var swWrap = document.getElementById('lbAdminModeSwitcher');
+  var pRek = document.getElementById('lbAdminRekapPanel');
+  var pWali = document.getElementById('lbWaliWorkspaceWrap');
+  if (roles.isAdmin && !roles.hasWaliKelas) {
+    if (swWrap) swWrap.classList.add('hidden');
+    if (pWali) pWali.classList.add('hidden');
+    if (pRek) pRek.classList.remove('hidden');
+    initLbAdminRekapView(Boolean(forceReload));
+    return;
+  }
+  if (roles.isAdmin && roles.hasWaliKelas) {
+    if (swWrap) swWrap.classList.remove('hidden');
+    var bIn = document.getElementById('btnLbModeAdminInput');
+    if (bIn) bIn.textContent = 'Input Kelas ' + ((APP_STATE.user && APP_STATE.user.namaKelas) || 'Binaan');
+    switchLbAdminViewMode(LB_ADMIN_REKAP.mode || 'rekap', Boolean(forceReload));
+    return;
+  }
+  if (swWrap) swWrap.classList.add('hidden');
+  if (pRek) pRek.classList.add('hidden');
+  if (pWali) pWali.classList.remove('hidden');
+  initLaporanBulananWaliFlow(Boolean(forceReload));
+}
+
+function initLaporanBulananWaliFlow(forceReload) {
+  if (!APP_STATE.sessionToken) return;
   if (typeof populateAllTahunAjaranSelects === 'function') populateAllTahunAjaranSelects(APP_STATE.settings);
 
-  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false };
+  var roles = (typeof getCurrentRoleFlags === 'function') ? getCurrentRoleFlags() : { isAdmin: false, isWaliKelas: false, hasWaliKelas: false };
   var thEl = document.getElementById('lbFilterTahun');
   var smEl = document.getElementById('lbFilterSemester');
   var klEl = document.getElementById('lbFilterKelas');
@@ -69,7 +207,7 @@ function initLaporanBulananView(forceReload) {
       kh += '<option value="' + escapeHtmlClient(activeKelas[i].idKelas) + '">Kelas ' + escapeHtmlClient(activeKelas[i].namaKelas) + '</option>';
     }
     klEl.innerHTML = kh || '<option value="">Belum ada kelas</option>';
-    if (roles.isWaliKelas && APP_STATE.user && APP_STATE.user.idKelas) {
+    if (roles.hasWaliKelas && APP_STATE.user && APP_STATE.user.idKelas) {
       LB_STATE.idKelas = APP_STATE.user.idKelas;
       klEl.value = LB_STATE.idKelas;
       klEl.disabled = true;
