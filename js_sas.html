@@ -422,8 +422,28 @@ function buildSasCacheKey() {
   return [SAS_STATE.tahunAjaran, SAS_STATE.semester, SAS_STATE.idKelas, SAS_STATE.idMapel].join('|');
 }
 
+function renderSasEmptyNoMapelState() {
+  SAS_STATE.workspace = null;
+  SAS_STATE.draftScoresBySiswa = {};
+  SAS_STATE.draftAkadBySiswa = {};
+  var progEl = document.getElementById('sasTabInputProg');
+  if (progEl) progEl.textContent = '0/0';
+  var msgHtml = '<tr><td colspan="12" class="p-8 text-center text-xs text-slate-500 font-semibold">Anda tidak mengampu mata pelajaran pada kelas ini.</td></tr>';
+  var tbAn = document.getElementById('sasMatrixTbody');
+  if (tbAn) tbAn.innerHTML = msgHtml;
+  var tbDn = document.getElementById('dnTbody');
+  if (tbDn) tbDn.innerHTML = msgHtml;
+  ['btnSasToggleWeights', 'btnSasOpenConfig', 'btnSasCopyConfig', 'btnSasPasteExcel', 'btnSaveSasScores', 'btnDnOpenLmConfig', 'btnDnRemedialBulk', 'btnDnAutoDesc', 'btnSaveNilaiAkad'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+}
+
 function loadSasWorkspace(forceReload) {
-  if (!SAS_STATE.idKelas || !SAS_STATE.idMapel) return;
+  if (!SAS_STATE.idKelas || !SAS_STATE.idMapel) {
+    renderSasEmptyNoMapelState();
+    return;
+  }
   var key = buildSasCacheKey();
   if (!forceReload && CLIENT_CACHE.sas && CLIENT_CACHE.sas[key]) {
     applySasWorkspace(CLIENT_CACHE.sas[key]);

@@ -430,7 +430,14 @@ function getUsersForManagement(sessionToken) {
     }
 
     list.sort(compareUsersByRoleAndClass);
-    return { status: 'success', users: list, pendingCount: pendingCount };
+    var profReqPending = 0;
+    try {
+      var prList = readProfileChangeRequestsInternal();
+      for (var pr = 0; pr < prList.length; pr++) {
+        if (prList[pr] && prList[pr].status === 'Menunggu') profReqPending += 1;
+      }
+    } catch (ePr) {}
+    return { status: 'success', users: list, pendingCount: pendingCount + profReqPending, pendingProfileReqCount: profReqPending };
   } catch (err) {
     return { status: 'error', message: err.toString(), users: [], pendingCount: 0 };
   }
@@ -1005,18 +1012,18 @@ function updateOwnAccountNameServer(payload) {
     var sheet = ss.getSheetByName(SHEET_NAMES.PENGGUNA);
     if (!sheet || sheet.getLastRow() <= 1) return { status: 'error', message: 'Data pengguna kosong.' };
     var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, DB_SCHEMA.DataPengguna.length).getDisplayValues();
-    var oldNama = '';
+    var found = false;
     var waliKlsId = '';
     for (var i = 0; i < rows.length; i++) {
       if (String(rows[i][COL_PENGGUNA.ID] || '').trim() === auth.user.idPengguna) {
-        oldNama = String(rows[i][COL_PENGGUNA.NAMA] || '').trim();
+        found = true;
         waliKlsId = String(rows[i][COL_PENGGUNA.ID_KELAS] || '').trim();
         sheet.getRange(i + 2, COL_PENGGUNA.NAMA + 1).setValue(nextNama);
         break;
       }
     }
-    if (!oldNama && waliKlsId === '') {
-      // tetap cek apakah ditemukan via loop di atas
+    if (!found) {
+      return { status: 'error', message: 'Akun Anda tidak ditemukan.' };
     }
     if (waliKlsId) {
       var kSheet = ss.getSheetByName(SHEET_NAMES.KELAS);

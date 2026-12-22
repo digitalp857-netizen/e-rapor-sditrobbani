@@ -1117,6 +1117,12 @@ function getInitialBundle(payload) {
           pendingUserCount += 1;
         }
       }
+      if (typeof readProfileChangeRequestsInternal === 'function') {
+        var reqListBoot = readProfileChangeRequestsInternal();
+        for (var rqB = 0; rqB < reqListBoot.length; rqB++) {
+          if (reqListBoot[rqB] && reqListBoot[rqB].status === 'Menunggu') pendingUserCount += 1;
+        }
+      }
     }
 
     return {

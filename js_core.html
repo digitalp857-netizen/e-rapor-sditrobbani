@@ -3598,6 +3598,30 @@ function runSafePreviewMock(fnName, arg) {
   if (fnName === 'generatePaketRaporSiswaPDFServer') {
     return { status: 'error', message: 'Penggabungan PDF server memerlukan deployment Google Apps Script.' };
   }
+  if (fnName === 'getGuruNotificationsServer') {
+    return { status: 'success', soalNotifs: [], profileNotifs: [] };
+  }
+  if (fnName === 'updateOwnAccountNameServer') {
+    return { status: 'success', nama: String(arg.nama || '').trim(), message: 'Nama akun diperbarui (Pratinjau).' };
+  }
+  if (fnName === 'submitProfileChangeRequestServer') {
+    return { status: 'success', message: 'Pengajuan perubahan tersimpan di mode Pratinjau.' };
+  }
+  if (fnName === 'getProfileChangeRequestsServer') {
+    return { status: 'success', items: [] };
+  }
+  if (fnName === 'reviewProfileChangeRequestAdminServer') {
+    return { status: 'success', message: 'Persetujuan diproses (Pratinjau).' };
+  }
+  if (fnName === 'refineCatatanAnekdotAiServer') {
+    return { status: 'success', mode: 'lokal', kejadian: String(arg.kejadian || '').trim(), tindakLanjut: String(arg.tindakLanjut || '').trim() };
+  }
+  if (fnName === 'getDaftarSoalSasServer') {
+    return { status: 'success', isAdmin: Boolean(APP_STATE.user && APP_STATE.user.peran === 'Admin'), rootFolderUrl: '', jenjangSummary: [], items: [] };
+  }
+  if (fnName === 'updateStatusSoalSasAdminServer') {
+    return { status: 'success', message: 'Status soal diperbarui (Pratinjau).' };
+  }
   return { status: 'error', message: 'Aksi ini memerlukan deployment Google Apps Script (' + fnName + ').' };
 }
 </script>

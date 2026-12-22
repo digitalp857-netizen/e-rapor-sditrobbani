@@ -533,6 +533,16 @@ Seluruh nama sheet bebas karakter underscore (`_`), diakses melalui konstanta `C
   - Menambahkan panel **Pengajuan Perubahan Kelas & Mapel Guru** (`#adminProfileReqCard`) di **Pengaturan Admin → Pengguna & Sandi** dengan tombol **Setujui** / **Tolak**.
 - **Verifikasi & Auto-release** ke versi **`@39`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
 
+### Audit Menyeluruh 11 Standar & Hardening `@40`
+- **State Kosong Analisis SAS ([js_sas.html](js_sas.html)):** Menambahkan `renderSasEmptyNoMapelState()` sehingga saat pengguna (mis. Admin murni) tidak mengampu mapel pada kelas terpilih, tabel lama dibersihkan dan tombol edit disembunyikan.
+- **Hardening Backend & Notifikasi Antrean Admin ([sas.gs](sas.gs), [auth.gs](auth.gs), [rapor.gs](rapor.gs)):**
+  - `copySasConfigFromClass` kini memanggil `invalidateAppCaches()` secara eksplisit saat salin berhasil.
+  - `updateOwnAccountNameServer` menambahkan penjaga eksplisit `if (!found)` bila akun tidak ditemukan di `DataPengguna`.
+  - `getUsersForManagement` & `getInitialBundle` ikut menghitung pengajuan perubahan kelas/mapel berstatus `Menunggu` ke `pendingCount` / `pendingUserCount` agar lencana kuning sidebar Admin akurat.
+- **Responsif 4 Zona HP (`< 768px`) ([view_dashboard.html](view_dashboard.html)):** Mengubah `#dashStickyTopWrap` menjadi `md:sticky top-[58px] md:top-[76px]` agar di tablet/desktop tetap mengambang penuh, sementara di layar HP kecil area scroll tidak tertutup blok filter + banner + 4 KPI.
+- **Kelengkapan Mock Pratinjau Lokal ([js_core.html](js_core.html)):** Menambahkan mock fallback untuk 8 endpoint terbaru (`getGuruNotificationsServer`, `updateOwnAccountNameServer`, `submitProfileChangeRequestServer`, `getProfileChangeRequestsServer`, `reviewProfileChangeRequestAdminServer`, `refineCatatanAnekdotAiServer`, `getDaftarSoalSasServer`, `updateStatusSoalSasAdminServer`).
+- **Verifikasi & Auto-release** ke versi **`@40`** pada deployment aktif `AKfycbyJ7Ae2peWLrgAygOnrmrSoKj-EzvWOU5aBMqrhFiZziDzkKbPRtBc9wkzMFCOsrF3nmg` + GitHub `origin/main` + Vercel.
+
 
 
 

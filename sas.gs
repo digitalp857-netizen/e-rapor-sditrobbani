@@ -810,7 +810,7 @@ function copySasConfigFromClass(payload) {
       return { status: 'error', message: 'Kelas sumber belum memiliki konfigurasi SAS yang tersimpan.' };
     }
     var srcCfg = buildConfigObjectFromRow(srcRow.row, mapelObj, auth.user.nama);
-    return saveSasConfig({
+    var copyRes = saveSasConfig({
       sessionToken: payload.sessionToken,
       tahunAjaran: tahun,
       semester: semester,
@@ -822,6 +822,8 @@ function copySasConfigFromClass(payload) {
       strukturSoal: srcCfg.strukturSoal,
       lingkupMateri: srcCfg.lingkupMateri
     });
+    if (copyRes && copyRes.status === 'success') invalidateAppCaches();
+    return copyRes;
   } catch (err) {
     return { status: 'error', message: err.toString() };
   } finally {
